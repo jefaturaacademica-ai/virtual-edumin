@@ -290,9 +290,21 @@ export default function ReproductorCursoPage() {
           setCursoCatalogo(null);
           setLeccionesTabla([]);
           setSlugNoEncontrado(true);
-          router.replace('/dashboard/cursos');
+          if (typeof window !== 'undefined') {
+            window.location.replace('/dashboard/cursos');
+          } else {
+            router.replace('/dashboard/cursos');
+          }
           return;
         }
+      } else {
+        setSlugNoEncontrado(true);
+        if (typeof window !== 'undefined') {
+          window.location.replace('/dashboard/cursos');
+        } else {
+          router.replace('/dashboard/cursos');
+        }
+        return;
       }
 
       let leccionesValidas: LeccionRow[] = [];

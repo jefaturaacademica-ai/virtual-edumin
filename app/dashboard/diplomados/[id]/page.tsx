@@ -827,7 +827,11 @@ export default function ReproductorClasesPage() {
         if (catItem) {
           setCatalogoMateriales(catItem);
         } else {
-          router.replace('/dashboard/diplomados');
+          if (typeof window !== 'undefined') {
+            window.location.replace('/dashboard/diplomados');
+          } else {
+            router.replace('/dashboard/diplomados');
+          }
           return;
         }
       }
@@ -990,10 +994,15 @@ export default function ReproductorClasesPage() {
           ...clasesAdicionalesProcesadas
         ];
 
+        const nombreRawMod = String(mod.nombre || '').trim();
+        const esNombreGenericoMod = !nombreRawMod || /^m[oó]dulo(\s*\d+)?$/i.test(nombreRawMod);
+        const nombreOficialSupabase = catalogoMateriales?.modulos?.[modIdx]?.nombre || nombreRawMod;
+        const nombreFinalMod = esNombreGenericoMod && nombreOficialSupabase ? String(nombreOficialSupabase).trim() : nombreRawMod;
+
         return {
           id: modCodigoKey,
           codigo: modCodigoKey,
-          nombre: mod.nombre,
+          nombre: nombreFinalMod,
           docente: mod.docente || '',
           temas: temasProcesados,
           clasesAdicionales: clasesAdicionalesProcesadas,
