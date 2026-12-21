@@ -113,7 +113,6 @@ export async function POST(request: Request) {
 
         targetDip = {
           id: newSlug,
-          slug: newSlug,
           titulo: newTitle,
           avance: 0,
           completadosMap: {},

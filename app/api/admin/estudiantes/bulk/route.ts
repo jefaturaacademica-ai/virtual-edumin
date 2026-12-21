@@ -187,7 +187,6 @@ export async function POST(request: Request) {
         const diplomadosJson = [
           {
             id: dipData?.slug || dipTitulo.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-            slug: dipData?.slug || dipTitulo.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
             titulo: dipTitulo,
             avance: 0,
             modulos: modulosList

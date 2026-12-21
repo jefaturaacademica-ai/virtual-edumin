@@ -932,7 +932,6 @@ export async function PATCH(request: Request) {
 
           return {
             id: matchedSlug,
-            slug: matchedSlug,
             titulo: matchedTitle,
             avance: 0,
             fecha_inscripcion: new Date().toISOString().split('T')[0],
@@ -1561,7 +1560,6 @@ export async function POST(request: Request) {
 
         return {
           id: dipData?.slug || dipTitulo.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-          slug: dipData?.slug || dipTitulo.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
           titulo: dipTitulo,
           avance: 0,
           fecha_inscripcion: new Date().toISOString().split('T')[0],

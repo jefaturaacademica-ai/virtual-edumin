@@ -246,7 +246,6 @@ export async function POST(request: Request) {
         const fechaHoyCanje = new Date().toISOString().split('T')[0];
         diplomadosNuevos.push({
           id: itemId,
-          slug: itemId,
           titulo: tituloProg,
           avance: 0,
           completado: false,

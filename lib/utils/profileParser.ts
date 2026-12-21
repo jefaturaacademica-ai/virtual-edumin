@@ -61,7 +61,7 @@ export function getPrimaryRoleFromProfile(profile: any): string {
 
 export interface DiplomadoJSON {
   id: string;
-  slug: string;
+  slug?: string;
   titulo: string;
   avance: number;
   completadosMap?: Record<string, boolean>;

@@ -256,7 +256,7 @@ export default function DiplomadosPage() {
 
           // 1. Diplomados JSON del perfil en Supabase (orden cronológico de matrícula/canje)
           parsedDiplomadosJson.forEach((dipJson) => {
-            const matched = getDiplomadoByTitleOrSlug(dipJson.titulo || dipJson.slug);
+            const matched = getDiplomadoByTitleOrSlug(dipJson.titulo || dipJson.id || dipJson.slug || '');
             if (matched) {
               agregarDiplomadoALista(matched, dipJson);
             }
