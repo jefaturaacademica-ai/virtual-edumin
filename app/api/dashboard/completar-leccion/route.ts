@@ -60,7 +60,10 @@ export async function POST(request: Request) {
     let cursosList: CursoJSON[] = parseCursosFromProfile(profile);
 
     const isExplicitCurso = Boolean(cursoId || cursoSlug);
-    const targetSlug = (cursoId || cursoSlug || diplomadoSlug || diplomadoTitulo || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const targetSlug = (cursoId || cursoSlug || diplomadoSlug || diplomadoTitulo || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/-\d{6,10}$/, '');
 
     let targetDip: DiplomadoJSON | undefined = undefined;
     let targetCurso: CursoJSON | undefined = undefined;
@@ -212,13 +215,17 @@ export async function POST(request: Request) {
         (targetCurso as any).rendido = Boolean(body.rendido);
       }
       const codProg = targetCurso.codigo || targetCurso.id || targetSlug;
-      const modNombre = (codProg.toUpperCase().startsWith('TAL-') || targetSlug.includes('taller')) 
-        ? 'Examen del taller' 
-        : 'Examen del curso';
+      const esTaller =
+        codProg.toUpperCase().startsWith('TAL-') ||
+        targetSlug.includes('taller') ||
+        String((targetCurso as any).tipo || '').toUpperCase() === 'TALLER' ||
+        String(body.tipo || '').toUpperCase() === 'TALLER';
+      const modNombre = esTaller ? 'Examen del taller' : 'Examen del curso';
       const confEx = obtenerConfiguracionExamen(codProg, modNombre);
-      const noAplicaExamen = confEx?.aplica_examen === false;
+      const noAplicaExamen = esTaller ? confEx?.aplica_examen !== true : confEx?.aplica_examen === false;
 
-      const tieneNotaAprobada = typeof targetCurso.nota === 'number' && targetCurso.nota >= 12;
+      const notaNum = typeof targetCurso.nota === 'number' ? targetCurso.nota : Number(targetCurso.nota || 0);
+      const tieneNotaAprobada = !Number.isNaN(notaNum) && notaNum >= 12;
       targetCurso.completado = ((targetCurso.avance || 0) === 100) && (noAplicaExamen || tieneNotaAprobada);
 
       if (targetCurso.completado && !targetCurso.fecha) {

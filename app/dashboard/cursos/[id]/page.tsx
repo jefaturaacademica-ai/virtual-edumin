@@ -277,33 +277,22 @@ export default function ReproductorCursoPage() {
 
           if (cumpleParaCert) {
             try {
-              const rCert = await fetch(`/api/admin/certificaciones?dni=${encodeURIComponent(userDni)}`);
-              const certData = rCert.ok ? await rCert.json() : null;
-              const certsDb = Array.isArray(certData?.certificaciones) ? certData.certificaciones : [];
-              const titCurNorm = normSlug(curEnPerfil.titulo);
-              const yaExisteCert = certsDb.some((c: any) => {
-                const cTipo = String(c.tipo || '').toUpperCase();
-                if (cTipo !== 'CURSO' && cTipo !== 'TALLER') return false;
-                return normSlug(c.programa_titulo) === titCurNorm;
+              await fetch('/api/dashboard/completar-leccion', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  cursoId: curEnPerfil.codigo || curEnPerfil.id || cursoId,
+                  cursoSlug: cursoId,
+                  cursoTitulo: curEnPerfil.titulo,
+                  tipo: esTallerPerfil ? 'taller' : 'curso',
+                  completado: true,
+                  avancePorcentaje: 100,
+                  dni: userDni,
+                  ...(notaCurNum > 0 ? { nota: notaCurNum } : {})
+                })
               });
-              if (!yaExisteCert) {
-                await fetch('/api/dashboard/completar-leccion', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    cursoId: curEnPerfil.codigo || curEnPerfil.id || cursoId,
-                    cursoSlug: cursoId,
-                    cursoTitulo: curEnPerfil.titulo,
-                    tipo: 'curso',
-                    completado: true,
-                    avancePorcentaje: 100,
-                    dni: userDni,
-                    ...(notaCurNum > 0 ? { nota: notaCurNum } : {})
-                  })
-                });
-                invalidateClientCache('/api/dashboard/me');
-                invalidateClientCache('/api/admin/certificaciones');
-              }
+              invalidateClientCache('/api/dashboard/me');
+              invalidateClientCache('/api/admin/certificaciones');
             } catch {
               // Ignorar si falla la re-emisión silenciosa
             }
@@ -320,12 +309,17 @@ export default function ReproductorCursoPage() {
           ...(catData.todos || [])
         ].filter((c: any) => c.tipo !== 'diplomado' && !String(c.codigo || '').toUpperCase().startsWith('DIP-'));
         const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-        const targetNorm = norm(cursoId);
-        const targetNumeric = /^\d+$/.test(cursoId.trim()) ? `cur-${cursoId.trim().padStart(2, '0')}` : '';
+        const targetLower = cursoId.toLowerCase();
+        const targetNorm = norm(cursoId).replace(/-\d{6,10}$/, '');
+        const targetNumeric = /^\d+$/.test(targetNorm) ? `cur-${targetNorm.padStart(2, '0')}` : '';
         const catItem =
           todos.find((c: any) =>
-            String(c.id || '').toLowerCase() === cursoId.toLowerCase() ||
-            (c.codigo && c.codigo.toLowerCase() === cursoId.toLowerCase()) ||
+            (c.slug && String(c.slug).toLowerCase() === targetLower) ||
+            (c.slug_codigo && targetLower.endsWith(`-${String(c.slug_codigo).toLowerCase()}`))
+          ) ||
+          todos.find((c: any) =>
+            String(c.id || '').toLowerCase() === targetNorm ||
+            (c.codigo && c.codigo.toLowerCase() === targetNorm) ||
             (targetNumeric && c.codigo && c.codigo.toLowerCase() === targetNumeric) ||
             (c.titulo && norm(c.titulo) === targetNorm)
           ) ||
@@ -427,8 +421,13 @@ export default function ReproductorCursoPage() {
     }
   }, [loading, intentoVerificado, searchParams, notaCurso, configExamenActivo]);
 
-  // Fallback si no hay filas cargadas en Supabase aún
-  const fallback = cursosDataFallback[cursoId] || cursosDataFallback['manejo-epps'];
+  // Sin datos falsos de respaldo (si no hay lecciones en Supabase, mostrar estado vacío real)
+  const fallback = {
+    titulo: cursoCatalogo?.titulo || '',
+    categoria: cursoCatalogo?.categoria || '',
+    grabaciones: [] as { id: string; titulo: string; duracion: string; videoUrl: string }[],
+    material: ''
+  };
 
   // Construir la estructura oficial del curso y sus temas
   const cursoEstructurado = useMemo(() => {
