@@ -786,7 +786,7 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
   const registrarPago = async (
     cuotaIdxParam?: number, 
     cargoExtraParam?: { concepto: string; monto: number },
-    datosExtraParam?: { nro_recibo?: string; nro_operacion?: string }
+    datosExtraParam?: { nro_recibo?: string; nro_operacion?: string; fecha_pago?: string }
   ) => {
     if (!alumnoSeleccionado) return;
     setCargandoPago(true);
@@ -807,6 +807,7 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
         comprobante: nroReciboFinal,
         nro_recibo: nroReciboFinal,
         nro_operacion: cargoExtraParam ? (datosExtraParam?.nro_operacion?.trim() || '-') : nroOperacionFinal,
+        fecha_pago: datosExtraParam?.fecha_pago || undefined,
         pago_id: pagoIdParaValidar || alumnoSeleccionado.creditos?.[selectedCreditoIdx]?.id || null,
         descuento: Number(descuento)
       };

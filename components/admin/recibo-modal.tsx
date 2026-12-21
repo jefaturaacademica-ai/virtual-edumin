@@ -3,6 +3,7 @@
 import React from 'react';
 import { Download, X } from 'lucide-react';
 import { formatearDocumentoIdentidad } from '@/lib/utils/profileParser';
+import { formatearFechaVisual } from '@/lib/utils/fechasCuotas';
 
 interface ReciboModalProps {
   reciboImprimir: any;
@@ -48,7 +49,8 @@ export default function ReciboModal({
           <div className="grid grid-cols-[minmax(130px,42%)_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)] items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-2">
             <span className="text-slate-500 dark:text-slate-400 font-semibold">Programa:</span>
             <strong className="text-right break-words text-indigo-600 dark:text-indigo-400">
-              {alumnoSeleccionado?.diplomado_actual ||
+              {reciboImprimir.programa ||
+                alumnoSeleccionado?.diplomado_actual ||
                 alumnoSeleccionado?.diplomados_json?.[0]?.titulo ||
                 alumnoSeleccionado?.cursos_json?.[0]?.titulo ||
                 (typeof alumnoSeleccionado?.diplomado_1 === 'string' && !alumnoSeleccionado.diplomado_1.startsWith('DIPLOMADOS_LIST|') ? alumnoSeleccionado.diplomado_1 : '') ||
@@ -73,7 +75,13 @@ export default function ReciboModal({
           </div>
           <div className="grid grid-cols-[minmax(130px,42%)_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)] items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-2">
             <span className="text-slate-500 dark:text-slate-400 font-semibold">Fecha de pago:</span>
-            <strong className="text-right break-words tabular-nums text-slate-900 dark:text-white">{reciboImprimir.fecha_pago || reciboImprimir.fecha || '-'}</strong>
+            <strong className="text-right break-words tabular-nums text-slate-900 dark:text-white">
+              {(() => {
+                const rawF = reciboImprimir.fecha_pago || reciboImprimir.fecha;
+                if (!rawF || rawF === '-') return '-';
+                return /^\d{4}-\d{2}-\d{2}/.test(String(rawF)) ? formatearFechaVisual(String(rawF)) : String(rawF);
+              })()}
+            </strong>
           </div>
           <div className="flex justify-between items-center gap-4 bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800 text-sm">
             <span className="text-emerald-900 dark:text-emerald-300 font-bold">Monto total pagado:</span>

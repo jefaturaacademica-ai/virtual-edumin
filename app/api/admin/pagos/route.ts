@@ -49,7 +49,7 @@ function parseCreditoRow(pag: any, auditLogs: any[]) {
   let explicitDeuda: number | undefined = undefined;
   let parsedFromMetodo = false;
   let plan_cuotas: string[] | null = null;
-  let cuotas_recibos: Record<number, { nro_recibo?: string; nro_operacion?: string; fecha?: string; metodo?: string }> = {};
+  let cuotas_recibos: Record<number, { nro_recibo?: string; nro_operacion?: string | null; fecha?: string; metodo?: string; monto?: number; concepto?: string; recibos?: Array<{ nro_recibo: string; nro_operacion?: string | null; fecha?: string; metodo?: string; monto?: number; concepto?: string }> }> = {};
   let fechas_vencimiento: string[] | null = null;
   let nro_pagare: string | undefined = pag.nro_pagare || undefined;
   let paquete: string | null = null;
@@ -244,6 +244,12 @@ export async function POST(request: Request) {
     const comprobante = body.comprobante || '';
     const nro_recibo = typeof body.nro_recibo === 'string' ? body.nro_recibo.trim() : (body.recibo || '');
     const nro_operacion = typeof body.nro_operacion === 'string' ? body.nro_operacion.trim() : (body.operacion || '');
+    const fechaPagoRawInput = typeof body.fecha_pago === 'string' ? body.fecha_pago.trim() : '';
+    const fechaPagoIso = /^\d{4}-\d{2}-\d{2}$/.test(fechaPagoRawInput)
+      ? `${fechaPagoRawInput}T12:00:00.000Z`
+      : (fechaPagoRawInput && !Number.isNaN(new Date(fechaPagoRawInput).getTime())
+          ? new Date(fechaPagoRawInput).toISOString()
+          : new Date().toISOString());
     const pagoId = body.pago_id || null;
     const numCredito = Number(body.num_credito) || 1;
     const cuotaIndex = body.cuota_index !== undefined ? Number(body.cuota_index) : null;
@@ -487,11 +493,39 @@ export async function POST(request: Request) {
           const numCorrelativoBase = parsearNumeroCorrelativo(nroReciboFinal) || 1;
           reciboCuota = formatearNroRecibo(numCorrelativoBase + aIdx);
         }
-        currentCuotasRecibos[cIdx] = {
+        const montoAntes = Number(parsedCredito!.cuotas[cIdx]) || 0;
+        const montoDespues = Number(updatedCuotas[cIdx]) || 0;
+        const abonoEnCuota = Math.max(0, montoDespues - montoAntes);
+        const previo: any = currentCuotasRecibos[cIdx];
+        const listaPrevia = Array.isArray(previo?.recibos)
+          ? [...previo.recibos]
+          : (previo?.nro_recibo
+              ? [{
+                  nro_recibo: previo.nro_recibo,
+                  nro_operacion: previo.nro_operacion ?? null,
+                  metodo: previo.metodo || metodo,
+                  fecha: previo.fecha || new Date().toISOString(),
+                  monto: Number(previo.monto ?? montoAntes),
+                }]
+              : []);
+        const nroFmtCuota = String(cIdx + 1).padStart(2, '0');
+        const totalCuotasActivas = updatedCuotas.filter((v: string) => v !== 'no corresponde').length;
+        const programaNombre = parsedCredito!.programa || '';
+        const conceptoCuota = totalCuotasActivas === 1
+          ? (programaNombre ? `Cuota única - ${programaNombre}` : 'Cuota única')
+          : (programaNombre ? `Cuota ${nroFmtCuota} - ${programaNombre}` : `Cuota ${nroFmtCuota}`);
+        const nuevoReciboObj = {
           nro_recibo: reciboCuota,
           nro_operacion: nroOperacionFinal,
           metodo,
-          fecha: new Date().toISOString()
+          fecha: fechaPagoIso,
+          monto: abonoEnCuota > 0 ? abonoEnCuota : montoDespues,
+          concepto: conceptoCuota,
+        };
+        listaPrevia.push(nuevoReciboObj);
+        currentCuotasRecibos[cIdx] = {
+          ...nuevoReciboObj,
+          recibos: listaPrevia,
         };
       });
 

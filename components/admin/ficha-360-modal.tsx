@@ -29,7 +29,7 @@ interface Ficha360ModalProps {
   onOpenEditCronograma?: () => void;
   onAbrirCronograma?: (cred?: any) => void;
   onSetPagoParaAnular: (pag: any) => void;
-  onRegistrarPago: (cuotaIdxParam?: number, cargoExtraParam?: { concepto: string; monto: number }, datosExtraParam?: { nro_recibo?: string; nro_operacion?: string }) => Promise<void>;
+  onRegistrarPago: (cuotaIdxParam?: number, cargoExtraParam?: { concepto: string; monto: number }, datosExtraParam?: { nro_recibo?: string; nro_operacion?: string; fecha_pago?: string }) => Promise<void>;
   montoPago: string;
   setMontoPago: (val: string) => void;
   comprobante: string;
@@ -110,6 +110,7 @@ export default function Ficha360Modal({
   const [editResCiudad, setEditResCiudad] = useState<string>('');
   const [editPaquete, setEditPaquete] = useState<string>('');
   const [editProrroga, setEditProrroga] = useState<string>('');
+  const [fechaPagoForm, setFechaPagoForm] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [guardandoPerfil, setGuardandoPerfil] = useState<boolean>(false);
   const [mensajePerfil, setMensajePerfil] = useState<{ texto: string; tipo: 'exito' | 'error' } | null>(null);
 
@@ -1594,6 +1595,21 @@ export default function Ficha360Modal({
                                 </span>
                               </div>
                             </div>
+
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase mb-1">
+                                Fecha de pago
+                              </label>
+                              <input
+                                type="date"
+                                value={fechaPagoForm}
+                                onChange={(e) => setFechaPagoForm(e.target.value)}
+                                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none"
+                              />
+                              <span className="text-[10px] text-slate-400 mt-0.5 block">
+                                Por defecto la fecha de hoy. Puedes cambiarla si pagó en otra fecha.
+                              </span>
+                            </div>
                           </div>
 
                           <div className="flex gap-2 justify-end pt-3 border-t border-slate-100 dark:border-slate-800">
@@ -1612,7 +1628,8 @@ export default function Ficha360Modal({
                                   undefined,
                                   {
                                     nro_recibo: comprobante,
-                                  nro_operacion: metodo === 'Efectivo' ? '-' : (nroOperacion?.trim() || undefined)
+                                    nro_operacion: metodo === 'Efectivo' ? '-' : (nroOperacion?.trim() || undefined),
+                                    fecha_pago: fechaPagoForm || new Date().toISOString().split('T')[0]
                                   }
                                 );
                                 setMostrarFormPago(false);
@@ -1675,6 +1692,18 @@ export default function Ficha360Modal({
                                 }
                               }
                               const nroOperacionCuota = reciboAsociado?.nro_operacion || (pagadoNum > 0 ? creditoSeleccionado?.nro_operacion : null);
+                              const recibosCuotaLista: Array<{ nro_recibo: string; nro_operacion?: string | null; metodo?: string; fecha?: string; monto: number }> =
+                                Array.isArray(reciboAsociado?.recibos) && reciboAsociado.recibos.length > 0
+                                  ? reciboAsociado.recibos
+                                  : (pagadoNum > 0
+                                      ? [{
+                                          nro_recibo: nroReciboCuota || creditoSeleccionado?.nro_recibo || 'Sin recibo',
+                                          nro_operacion: nroOperacionCuota,
+                                          metodo: reciboAsociado?.metodo || 'Sin registro',
+                                          fecha: reciboAsociado?.fecha || creditoSeleccionado?.created_at,
+                                          monto: pagadoNum,
+                                        }]
+                                      : []);
 
                               return (
                                 <tr key={idx} className={estaTotalmentePagada ? 'bg-emerald-50/30 dark:bg-emerald-950/20' : esPagoParcial ? 'bg-sky-50/30 dark:bg-sky-950/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}>
@@ -1697,9 +1726,13 @@ export default function Ficha360Modal({
                                   </td>
                                   <td className="py-3 px-4 text-[11px] whitespace-nowrap">
                                     {pagadoNum > 0 ? (
-                                      <span className="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
-                                        {nroReciboCuota || 'Registrado'}
-                                      </span>
+                                      <div className="flex flex-col gap-0.5">
+                                        {recibosCuotaLista.map((rec, rIdx) => (
+                                          <span key={rIdx} className="font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                                            {rec.nro_recibo || 'Registrado'}
+                                          </span>
+                                        ))}
+                                      </div>
                                     ) : (
                                       <span className="text-slate-300 dark:text-slate-600 italic text-[10px]">Por emitir</span>
                                     )}
@@ -1723,21 +1756,33 @@ export default function Ficha360Modal({
                                     <div className="flex flex-col items-end justify-center gap-1.5">
                                       {pagadoNum > 0 && (
                                         <>
-                                          <button
-                                            type="button"
-                                            onClick={() => onSetReciboImprimir({
-                                              id: nroReciboCuota || creditoSeleccionado?.nro_recibo || 'Sin recibo',
-                                              monto: pagadoNum,
-                                              metodo: creditoSeleccionado?.cuotas_recibos?.[idx]?.metodo || 'Sin registro',
-                                              comprobante: nroReciboCuota || creditoSeleccionado?.nro_recibo || 'Sin recibo',
-                                              nro_recibo: nroReciboCuota || creditoSeleccionado?.nro_recibo || 'Sin recibo',
-                                              nro_operacion: nroOperacionCuota && nroOperacionCuota !== 'N/A' ? nroOperacionCuota : '-'
-                                            })}
-                                            className="text-[10px] text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold underline cursor-pointer"
-                                            title="Ver recibo oficial"
-                                          >
-                                            Ver recibo
-                                          </button>
+                                          {recibosCuotaLista.map((rec, rIdx) => (
+                                            <button
+                                              key={rIdx}
+                                              type="button"
+                                              onClick={() => {
+                                                const progCuota = creditoSeleccionado?.programa || alumnoSeleccionado.diplomado_actual || 'Programa';
+                                                const conceptoCuota = cuotasAMostrar.length === 1
+                                                  ? `Cuota única - ${progCuota}`
+                                                  : `Cuota ${nroFmt} - ${progCuota}`;
+                                                onSetReciboImprimir({
+                                                  id: rec.nro_recibo || nroReciboCuota || creditoSeleccionado?.nro_recibo || 'Sin recibo',
+                                                  programa: progCuota,
+                                                  concepto: (rec as any).concepto || conceptoCuota,
+                                                  monto: Number(rec.monto ?? pagadoNum),
+                                                  metodo: rec.metodo || creditoSeleccionado?.cuotas_recibos?.[idx]?.metodo || 'Sin registro',
+                                                  fecha: rec.fecha || creditoSeleccionado?.cuotas_recibos?.[idx]?.fecha || creditoSeleccionado?.created_at,
+                                                  comprobante: rec.nro_recibo || nroReciboCuota || creditoSeleccionado?.nro_recibo || 'Sin recibo',
+                                                  nro_recibo: rec.nro_recibo || nroReciboCuota || creditoSeleccionado?.nro_recibo || 'Sin recibo',
+                                                  nro_operacion: rec.nro_operacion && rec.nro_operacion !== 'N/A' ? rec.nro_operacion : '-'
+                                                });
+                                              }}
+                                              className="text-[10px] text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 font-bold underline cursor-pointer"
+                                              title="Ver recibo oficial"
+                                            >
+                                              Ver recibo
+                                            </button>
+                                          ))}
                                           <button
                                             type="button"
                                             onClick={() => onSetPagoParaAnular({ id: creditoSeleccionado?.id, numero_documento: alumnoSeleccionado.numero_documento, cuota_index: idx, monto: pagadoNum })}

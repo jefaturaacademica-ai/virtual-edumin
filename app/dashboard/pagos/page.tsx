@@ -21,6 +21,7 @@ import { StudentPageHeader } from '@/components/dashboard/StudentPageHeader';
 import { formatearFechaVisual, resolverFechaVencimiento, esFechaVencida, evaluarEstadoDeuda, EvaluacionEstadoDeuda } from '@/lib/utils/fechasCuotas';
 import { getClientCachedData, fetchWithClientCache } from '@/lib/utils/clientCache';
 import { formatearDocumentoIdentidad } from '@/lib/utils/profileParser';
+import ReciboModal from '@/components/admin/recibo-modal';
 
 export default function PagosEstudiantePage() {
   const { esOscuro } = useTheme();
@@ -177,10 +178,30 @@ export default function PagosEstudiantePage() {
         const estaVencida = !esPagada && esFechaVencida(fechaCalculada);
         const estadoCuota = esPagada ? 'Pagado' : (estaVencida || profile?.bloqueado) ? 'Vencido' : 'Por vencer';
 
-        const reciboCuota = pago.cuotas_recibos?.[cIdx]?.nro_recibo || (esPagada ? (cIdx === 0 ? pago.nro_recibo : null) : null);
-        const operacionCuota = pago.cuotas_recibos?.[cIdx]?.nro_operacion || (esPagada ? (pago.nro_operacion || null) : null);
-        const fechaPagoRaw = pago.cuotas_recibos?.[cIdx]?.fecha || (esPagada ? (pago.created_at || profile?.created_at) : null);
-        const medioPagoCuota = pago.cuotas_recibos?.[cIdx]?.metodo || (pago.metodo && !pago.metodo.startsWith('PAGARE_') && !pago.metodo.startsWith('CREDITO_') ? pago.metodo : 'Sin registro');
+        const reciboObj = pago.cuotas_recibos?.[cIdx];
+        const reciboCuota = reciboObj?.nro_recibo || (esPagada ? (cIdx === 0 ? pago.nro_recibo : null) : null);
+        const operacionCuota = reciboObj?.nro_operacion || (esPagada ? (pago.nro_operacion || null) : null);
+        const fechaPagoRaw = reciboObj?.fecha || (esPagada ? (pago.created_at || profile?.created_at) : null);
+        const medioPagoCuota = reciboObj?.metodo || (pago.metodo && !pago.metodo.startsWith('PAGARE_') && !pago.metodo.startsWith('CREDITO_') ? pago.metodo : 'Sin registro');
+
+        const recibosCuotaLista: Array<{ nro_recibo: string; nro_operacion?: string | null; metodo?: string; fecha?: string; monto: number }> =
+          Array.isArray(reciboObj?.recibos) && reciboObj.recibos.length > 0
+            ? reciboObj.recibos.map((r: any) => ({
+                nro_recibo: r.nro_recibo || reciboCuota || pago.nro_recibo || '-',
+                nro_operacion: (r.nro_operacion && r.nro_operacion !== 'N/A') ? r.nro_operacion : '-',
+                metodo: r.metodo || medioPagoCuota,
+                fecha: r.fecha || fechaPagoRaw || pago.created_at,
+                monto: Number(r.monto ?? montoCuota),
+              }))
+            : (esPagada
+                ? [{
+                    nro_recibo: reciboCuota || pago.nro_recibo || '-',
+                    nro_operacion: (operacionCuota && operacionCuota !== 'N/A') ? operacionCuota : '-',
+                    metodo: medioPagoCuota,
+                    fecha: fechaPagoRaw || pago.created_at,
+                    monto: montoCuota,
+                  }]
+                : []);
 
         const cuotaItem = {
           id: `${pago.id}-c${numCuota}`,
@@ -197,7 +218,8 @@ export default function PagosEstudiantePage() {
           nro_operacion: (operacionCuota && operacionCuota !== 'N/A') ? operacionCuota : (esPagada ? '-' : null),
           medio: esPagada ? medioPagoCuota : '-',
           estado: estadoCuota,
-          esPagada
+          esPagada,
+          recibos: recibosCuotaLista,
         };
         itemsCredito.push(cuotaItem);
         allItems.push(cuotaItem);
@@ -238,13 +260,42 @@ export default function PagosEstudiantePage() {
 
   const cronogramaActual = cronogramaRealSupabase;
 
+  // Expandir recibos parciales para que cada comprobante emitido aparezca como una fila independiente
+  const expandirComprobantes = (items: any[]) => {
+    const out: any[] = [];
+    items.forEach((item: any) => {
+      if (item.cuota === 'Cargo extra') {
+        out.push(item);
+        return;
+      }
+      if (!(item.esPagada || item.estado === 'Pagado' || item.estado === 'APROBADO' || item.estado === 'Completado')) {
+        return;
+      }
+      const lista = Array.isArray(item.recibos) && item.recibos.length > 0 ? item.recibos : null;
+      if (lista) {
+        lista.forEach((rec: any, rIdx: number) => {
+          out.push({
+            ...item,
+            id: `${item.id}-r${rIdx}`,
+            comprobante: rec.nro_recibo || item.comprobante,
+            nro_operacion: rec.nro_operacion || item.nro_operacion,
+            medio: rec.metodo || item.medio,
+            monto: Number(rec.monto ?? item.monto),
+            fecha_pago: rec.fecha ? formatearFechaVisual(rec.fecha) : item.fecha_pago,
+          });
+        });
+      } else {
+        out.push(item);
+      }
+    });
+    return out;
+  };
+
   // Filtrar solo los comprobantes de cuotas pagadas o cargos extras para el Historial de Comprobantes
-  const historialComprobantes = cronogramaActual.filter(item => item.esPagada || item.estado === 'Pagado' || item.estado === 'APROBADO' || item.cuota === 'Cargo extra');
+  const historialComprobantes = expandirComprobantes(cronogramaActual);
   const comprobantesVisibles = viendoCargosExtras
     ? cargosExtrasItems
-    : (creditoActivo?.items || []).filter(
-        (item: any) => item.esPagada || item.estado === 'Pagado' || item.estado === 'APROBADO' || item.estado === 'Completado'
-      );
+    : expandirComprobantes(creditoActivo?.items || []);
 
   const selectorCreditosPills = mostrarSelectorCreditos ? (
     <div className="flex flex-wrap items-center gap-2">
@@ -586,12 +637,24 @@ export default function PagosEstudiantePage() {
                             </td>
                             <td className="py-4 px-4 text-right whitespace-nowrap">
                               {item.esPagada ? (
-                                <button
-                                  onClick={() => setReciboSeleccionado(item)}
-                                  className="bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-indigo-600 dark:text-indigo-400 px-3 py-1.5 rounded-xl font-bold text-[11px] transition inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                                >
-                                  <Eye className="size-3.5 shrink-0" /> Ver recibo
-                                </button>
+                                <div className="inline-flex flex-col items-end gap-1.5">
+                                  {(Array.isArray(item.recibos) && item.recibos.length > 0 ? item.recibos : [{ nro_recibo: item.comprobante, nro_operacion: item.nro_operacion, metodo: item.medio, fecha: item.fecha_pago, monto: item.monto }]).map((rec: any, rIdx: number) => (
+                                    <button
+                                      key={rIdx}
+                                      onClick={() => setReciboSeleccionado({
+                                        ...item,
+                                        comprobante: rec.nro_recibo || item.comprobante,
+                                        nro_operacion: rec.nro_operacion || item.nro_operacion,
+                                        medio: rec.metodo || item.medio,
+                                        monto: Number(rec.monto ?? item.monto),
+                                        fecha_pago: rec.fecha && String(rec.fecha).includes('-') ? formatearFechaVisual(rec.fecha) : (rec.fecha || item.fecha_pago),
+                                      })}
+                                      className="bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white text-indigo-600 dark:text-indigo-400 px-3 py-1.5 rounded-xl font-bold text-[11px] transition inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                                    >
+                                      <Eye className="size-3.5 shrink-0" /> Ver recibo
+                                    </button>
+                                  ))}
+                                </div>
                               ) : (
                                 <a
                                   href={`https://wa.me/51980694497?text=${encodeURIComponent(
@@ -683,91 +746,11 @@ export default function PagosEstudiantePage() {
 
       </div>
 
-      {/* MODAL RECIBO IMPRIMIBLE (IDÉNTICO AL PANEL DE ADMINISTRACIÓN) */}
-      {reciboSeleccionado && (
-        <div onClick={(e) => { if (e.target === e.currentTarget) setReciboSeleccionado(null); }} className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[10000] flex items-center justify-center p-4">
-          <div onClick={(e) => e.stopPropagation()} className="bg-white dark:bg-slate-900 w-full max-w-lg rounded-3xl shadow-2xl p-8 space-y-6 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-              <div>
-                <h2 className="text-xl font-black tracking-tight">EDUMIN</h2>
-              </div>
-              <div className="text-right shrink-0">
-                <span className="bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 tabular-nums font-black text-xs px-2.5 py-1 rounded-md border border-indigo-200 dark:border-indigo-800 inline-block">
-                  {reciboSeleccionado.comprobante}
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-[minmax(130px,42%)_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)] items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <span className="text-slate-500 font-semibold">Estudiante:</span>
-                <strong className="text-right break-words text-slate-900 dark:text-white">{profile?.nombres || 'Estudiante'} {profile?.apellidos || ''}</strong>
-              </div>
-              <div className="grid grid-cols-[minmax(130px,42%)_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)] items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <span className="text-slate-500 font-semibold">Documento de identidad:</span>
-                <strong className="text-right break-words tabular-nums text-slate-900 dark:text-white">
-                  {formatearDocumentoIdentidad(
-                    profile?.tipo_documento,
-                    profile?.numero_documento || profile?.numero_documento || profile?.dni
-                  )}
-                </strong>
-              </div>
-              <div className="grid grid-cols-[minmax(130px,42%)_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)] items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <span className="text-slate-500 font-semibold">Programa:</span>
-                <strong className="text-right break-words text-indigo-600 dark:text-indigo-400">
-                  {reciboSeleccionado.programa ||
-                    profile?.diplomado_actual ||
-                    profile?.diplomados_json?.[0]?.titulo ||
-                    profile?.cursos_json?.[0]?.titulo ||
-                    (typeof profile?.diplomado_1 === 'string' && !profile.diplomado_1.startsWith('DIPLOMADOS_LIST|') ? profile.diplomado_1 : '') ||
-                    '-'}
-                </strong>
-              </div>
-              <div className="grid grid-cols-[minmax(130px,42%)_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)] items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <span className="text-slate-500 font-semibold">Concepto:</span>
-                <strong className="text-right break-words text-slate-900 dark:text-white">{reciboSeleccionado.concepto}</strong>
-              </div>
-              <div className="grid grid-cols-[minmax(130px,42%)_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)] items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <span className="text-slate-500 font-semibold">N.º de recibo:</span>
-                <strong className="text-right break-words tabular-nums text-indigo-600 dark:text-indigo-400 font-bold">{reciboSeleccionado.comprobante}</strong>
-              </div>
-              <div className="grid grid-cols-[minmax(130px,42%)_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)] items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <span className="text-slate-500 font-semibold">Método de pago:</span>
-                <strong className="text-right break-words text-slate-800 dark:text-slate-200">{reciboSeleccionado.medio}</strong>
-              </div>
-              <div className="grid grid-cols-[minmax(130px,42%)_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)] items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <span className="text-slate-500 font-semibold">N.º de operación:</span>
-                <strong className="text-right break-words tabular-nums text-slate-900 dark:text-white">{(!reciboSeleccionado.nro_operacion || reciboSeleccionado.nro_operacion === 'N/A') ? '-' : reciboSeleccionado.nro_operacion}</strong>
-              </div>
-              <div className="grid grid-cols-[minmax(130px,42%)_minmax(0,1fr)] sm:grid-cols-[180px_minmax(0,1fr)] items-start gap-4 border-b border-slate-100 dark:border-slate-800 pb-2">
-                <span className="text-slate-500 font-semibold">Fecha de pago:</span>
-                <strong className="text-right break-words tabular-nums text-slate-900 dark:text-white">{reciboSeleccionado.fecha_pago || '-'}</strong>
-              </div>
-              <div className="flex justify-between items-center gap-4 bg-emerald-50 dark:bg-emerald-950/50 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800 text-sm">
-                <span className="text-emerald-900 dark:text-emerald-300 font-bold">Monto total pagado:</span>
-                <strong className="text-emerald-700 dark:text-emerald-400 font-black tabular-nums">S/ {Number(reciboSeleccionado.monto).toFixed(2)}</strong>
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
-              <button
-                type="button"
-                onClick={() => setReciboSeleccionado(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              >
-                Cerrar
-              </button>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl text-xs font-bold shadow-md transition flex items-center gap-1.5 cursor-pointer"
-              >
-                <Printer className="size-4" /> Imprimir / PDF
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ReciboModal
+        reciboImprimir={reciboSeleccionado}
+        alumnoSeleccionado={profile}
+        onClose={() => setReciboSeleccionado(null)}
+      />
 
     </main>
   );

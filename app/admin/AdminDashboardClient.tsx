@@ -237,7 +237,7 @@ export default function AdminDashboard360({ initialTab }: { initialTab?: 'analit
     ? Math.round(estudiantesFiltrados.reduce((acc, curr) => acc + curr.avance_porcentaje, 0) / estudiantesFiltrados.length) 
     : 0;
 
-  const registrarPago = async (cuotaIdxParam?: number, cargoExtraParam?: { concepto: string; monto: number; metodo?: string }, datosExtraParam?: { nro_recibo?: string; nro_operacion?: string }) => {
+  const registrarPago = async (cuotaIdxParam?: number, cargoExtraParam?: { concepto: string; monto: number; metodo?: string }, datosExtraParam?: { nro_recibo?: string; nro_operacion?: string; fecha_pago?: string }) => {
     if (!alumnoSeleccionado) return;
     setCargandoPago(true);
     setMensaje(null);
@@ -250,6 +250,7 @@ export default function AdminDashboard360({ initialTab }: { initialTab?: 'analit
         comprobante: nroReciboValido,
         nro_recibo: nroReciboValido,
         nro_operacion: (datosExtraParam as any)?.nro_operacion?.trim() ? (datosExtraParam as any).nro_operacion.trim() : (metodo === 'Efectivo' ? '-' : null),
+        fecha_pago: datosExtraParam?.fecha_pago || undefined,
         pago_id: pagoIdParaValidar,
         descuento: Number(descuento)
       };
