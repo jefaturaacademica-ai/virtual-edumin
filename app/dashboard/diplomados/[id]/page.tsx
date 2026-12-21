@@ -1653,7 +1653,7 @@ export default function ReproductorClasesPage() {
     }
   };
 
-  if (loading || !claseActual || !parteActiva) {
+  if (loading || !disponibilidadExamenesCargada || !claseActual || !parteActiva) {
     return <DashboardLoader />;
   }
 
@@ -2819,24 +2819,7 @@ export default function ReproductorClasesPage() {
                     </div>
                   )}                  {/* Fila del Examen del Módulo o Certificación Directa */}
                   {(() => {
-                    // Evitar parpadeo mientras se verifica si el módulo aplica examen o certificación directa
-                    if (!disponibilidadExamenesCargada) {
-                      return (
-                        <div
-                          className={`mt-2 p-3 rounded-xl border animate-pulse space-y-2 ${
-                            esOscuro ? 'bg-slate-800/40 border-slate-700/40' : 'bg-slate-100/70 border-slate-200/70'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <div className={`size-8 rounded-lg shrink-0 ${esOscuro ? 'bg-slate-700/70' : 'bg-slate-200'}`} />
-                            <div className="flex-1 space-y-1.5">
-                              <div className={`h-3 w-2/3 rounded ${esOscuro ? 'bg-slate-700/70' : 'bg-slate-200'}`} />
-                              <div className={`h-2.5 w-1/2 rounded ${esOscuro ? 'bg-slate-700/50' : 'bg-slate-200/80'}`} />
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    }
+                    if (!disponibilidadExamenesCargada) return null;
 
                     // Si el módulo no aplica examen o no tiene evaluación asignada (certificación directa)
                     const tieneExamen = esModuloConExamenDisponible(mod.codigo);
