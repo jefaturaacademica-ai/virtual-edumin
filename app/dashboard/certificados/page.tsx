@@ -665,7 +665,7 @@ function CertificadosContent() {
   };
 
   // 1. DIPLOMAS GENERALES DINÁMICOS DESDE SUPABASE (prioridad: habilitados > bloqueados por cuota > en progreso)
-  const diplomadosProgreso = useMemo(() => {
+  const diplomadosProgresoBase = useMemo(() => {
     if (!perfilEstudiante) return [];
 
     const rawDiplomados = parseDiplomadosFromProfile(perfilEstudiante);
@@ -865,6 +865,30 @@ function CertificadosContent() {
     });
     return grouped;
   }, [certificadosModulares]);
+
+  // Si todos los certificados modulares de un diplomado ya están desbloqueados por cuotas pagadas,
+  // su Diploma general también se desbloquea automáticamente.
+  const diplomadosProgreso = useMemo(() => {
+    const ajustados = diplomadosProgresoBase.map((d: any) => {
+      if (!d.aprobadoAcademico || !d.bloqueadoPorCuota) return d;
+      const modsDip = certificadosModulares.filter((m: any) =>
+        sonProgramasEquivalentes(m.diplomado, d.titulo)
+      );
+      const todosModularesDesbloqueados =
+        modsDip.length >= (d.modularesTotales || 3) &&
+        modsDip.every((m: any) => !m.bloqueadoPorCuota);
+      if (todosModularesDesbloqueados) {
+        return {
+          ...d,
+          bloqueadoPorCuota: false,
+          completado: true,
+        };
+      }
+      return d;
+    });
+    const prioridadPeso = (d: any) => (d.completado ? 0 : d.bloqueadoPorCuota ? 1 : 2);
+    return [...ajustados].sort((a, b) => prioridadPeso(a) - prioridadPeso(b));
+  }, [diplomadosProgresoBase, certificadosModulares]);
 
   // 3. CERTIFICADOS DE CURSOS Y TALLERES DINÁMICOS DESDE SUPABASE
   // Talleres de regalo: se habilitan al completarlos en cualquier momento sin bloqueo por cuotas.
