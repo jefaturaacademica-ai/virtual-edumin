@@ -241,6 +241,7 @@ export default function CursosPage() {
             : (localMatch?.categoria || '');
           return {
             id: liveMatch?.id,
+            slug: liveMatch?.slug,
             codigo: liveMatch?.codigo,
             tipo: liveMatch?.tipo,
             categoria: catFinal,

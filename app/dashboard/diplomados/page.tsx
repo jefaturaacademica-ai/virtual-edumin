@@ -242,6 +242,7 @@ export default function DiplomadosPage() {
 
             listMap.push({
               id: matched.slug,
+              slug: liveDip?.slug || matched.slug,
               codigo: liveDip?.codigo || dipJson?.codigo || '',
               titulo: (liveDip?.titulo || matched.titulo).toUpperCase(),
               avance: avanceFinal,
@@ -343,7 +344,7 @@ export default function DiplomadosPage() {
       return !base.some(b => `DIP-${String(b.numId).padStart(2, '0')}` === cod || b.titulo.toUpperCase() === String(c.titulo || '').toUpperCase());
     }).map((c: any, idx: number) => ({
       id: c.id,
-      slug: c.id,
+      slug: c.slug || c.id,
       numId: Number(String(c.codigo || '').replace(/[^0-9]/g, '')) || (base.length + idx + 1),
       titulo: c.titulo,
       categoria: c.categoria || '',
