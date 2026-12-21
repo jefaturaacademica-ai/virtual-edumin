@@ -225,7 +225,9 @@ export async function POST(request: Request) {
         String(body.tipo || '').toUpperCase() === 'TALLER';
       const modNombre = esTaller ? 'Examen del taller' : 'Examen del curso';
       const confEx = obtenerConfiguracionExamen(codProg, modNombre);
-      const noAplicaExamen = esTaller ? confEx?.aplica_examen !== true : confEx?.aplica_examen === false;
+      const noAplicaExamen = esTaller
+        ? (confEx?.aplica_examen !== true || !String(confEx?.codigo_programa || '').toUpperCase().startsWith('TAL-'))
+        : confEx?.aplica_examen === false;
 
       const notaNum = typeof targetCurso.nota === 'number' ? targetCurso.nota : Number(targetCurso.nota || 0);
       const tieneNotaAprobada = !Number.isNaN(notaNum) && notaNum >= 12;

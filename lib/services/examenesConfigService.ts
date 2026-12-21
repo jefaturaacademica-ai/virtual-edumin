@@ -125,7 +125,7 @@ export function obtenerConfiguracionExamen(codigoPrograma: string, modulo?: stri
   }
 
   // 3. Fallback por defecto si es completamente nuevo
-  const esTaller = codNorm.startsWith('TAL-');
+  const esTaller = codNorm.startsWith('TAL-') || codNorm.includes('TALLER') || modNorm.toLowerCase().includes('taller');
   const esCurso = codNorm.startsWith('CUR-');
 
   return {
