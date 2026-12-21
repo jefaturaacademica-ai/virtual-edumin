@@ -170,6 +170,18 @@ export default function ReproductorCursoPage() {
     preguntasExamenRef.current = preguntasExamenDinamicas;
   }, [preguntasExamenDinamicas]);
 
+  // Sincronizar ?accion=examen en la URL al abrir o cerrar el examen del curso
+  useEffect(() => {
+    if (typeof window === 'undefined' || loading) return;
+    const url = new URL(window.location.href);
+    if (examenActivoModal) {
+      url.searchParams.set('accion', 'examen');
+    } else if (url.searchParams.get('accion') === 'examen') {
+      url.searchParams.delete('accion');
+    }
+    window.history.replaceState(null, '', url.toString());
+  }, [examenActivoModal, loading]);
+
   // Base de datos de fallback para cursos cortos cuando aún no se conectan a Supabase
   const cursosDataFallback: Record<string, { titulo: string; categoria: string; grabaciones: { id: string; titulo: string; duracion: string; videoUrl: string }[]; material: string }> = {
     'manejo-epps': {

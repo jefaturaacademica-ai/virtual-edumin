@@ -233,6 +233,54 @@ export default function ReproductorClasesPage() {
   }, [modulosConExamenDisponibles]);
 
   const examenPersistidoRevisadoRef = useRef(false);
+  const reemisionModulosRevisadaRef = useRef(false);
+
+  // Sincronizar ?modulo=...&accion=examen en la URL al abrir o cerrar el examen del módulo
+  useEffect(() => {
+    if (typeof window === 'undefined' || loading) return;
+    const url = new URL(window.location.href);
+    if (examenActivoModal) {
+      if (examenActivoModal.moduloCodigo) {
+        url.searchParams.set('modulo', examenActivoModal.moduloCodigo);
+      }
+      url.searchParams.set('accion', 'examen');
+    } else if (url.searchParams.get('accion') === 'examen') {
+      url.searchParams.delete('accion');
+    }
+    window.history.replaceState(null, '', url.toString());
+  }, [examenActivoModal, loading]);
+
+  // Al entrar a un diplomado/módulo con módulos ya aprobados, asegurar que sus certificados (si fueron anulados) se re-emitan automáticamente
+  useEffect(() => {
+    if (loading || !intentosCargados || !dniAlumno || !codigoDipActual || reemisionModulosRevisadaRef.current) return;
+    const entradasNotas = Object.entries(notasModulosMap).filter(([, n]) => typeof n === 'number' && n >= 12);
+    if (entradasNotas.length === 0) return;
+
+    reemisionModulosRevisadaRef.current = true;
+    const [modKey, notaVal] = entradasNotas[0];
+    fetch('/api/dashboard/completar-leccion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        diplomadoSlug: diplomadoId,
+        moduloId: modKey,
+        moduloNombre: modKey,
+        moduloIndex: 0,
+        nota: notaVal,
+        rendido: true,
+        completado: true,
+        completadosMap,
+        dni: dniAlumno
+      })
+    })
+      .then(() => {
+        invalidateClientCache('/api/dashboard/me');
+        invalidateClientCache('/api/admin/certificaciones');
+      })
+      .catch(() => {
+        // Silencioso
+      });
+  }, [loading, intentosCargados, dniAlumno, codigoDipActual, diplomadoId, notasModulosMap, completadosMap]);
 
   // Restaurar examen activo o enviar automáticamente si expiró mientras el alumno estuvo fuera
   useEffect(() => {

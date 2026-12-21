@@ -66,60 +66,46 @@ export async function POST(request: Request) {
         .from('modelos_certificados')
         .upsert(rows, { onConflict: 'id' });
 
-      if (!upsertErr) {
-        sincronizadoEnTabla = true;
-        // Eliminar de la tabla los modelos que ya no están en la lista enviada
-        const { data: existentes } = await admin.from('modelos_certificados').select('id');
-        const idsVigentes = new Set(rows.map((r) => r.id));
-        const idsAEliminar = (existentes || [])
-          .map((e: any) => String(e.id))
-          .filter((id: string) => !idsVigentes.has(id));
-        if (idsAEliminar.length > 0) {
-          await admin.from('modelos_certificados').delete().in('id', idsAEliminar);
-        }
-      } else {
-        tablaErrMsg = upsertErr.message;
-        if (upsertErr.code !== 'PGRST205' && upsertErr.code !== '42P01') {
-          console.error('Error guardando modelos en modelos_certificados:', upsertErr);
-          return NextResponse.json({ error: upsertErr.message }, { status: 500 });
-        }
+      if (upsertErr) {
+        console.error('Error guardando modelos en modelos_certificados:', upsertErr);
+        return NextResponse.json({ error: upsertErr.message }, { status: 500 });
       }
+
+      sincronizadoEnTabla = true;
+      // Eliminar de la tabla los modelos que ya no están en la lista enviada
+      const { data: existentes } = await admin.from('modelos_certificados').select('id');
+      const idsVigentes = new Set(rows.map((r) => r.id));
+      const idsAEliminar = (existentes || [])
+        .map((e: any) => String(e.id))
+        .filter((id: string) => !idsVigentes.has(id));
+      if (idsAEliminar.length > 0) {
+        await admin.from('modelos_certificados').delete().in('id', idsAEliminar);
+      }
+    } else {
+      // Si se envía lista vacía, limpiar tabla modelos_certificados
+      await admin.from('modelos_certificados').delete().neq('id', '');
+      sincronizadoEnTabla = true;
     }
 
-    // Registrar en audit_logs: si la tabla dedicada ya existe, guardar solo metadata de auditoría;
-    // si aún no existe (transición), mantener el respaldo completo en detalles.modelos.
-    const detallesAudit = sincronizadoEnTabla
-      ? {
-          tabla: 'modelos_certificados',
-          ids: rows.map((r) => r.id),
-          total: rows.length,
-          timestamp: new Date().toISOString(),
-        }
-      : {
-          modelos,
-          total: modelos.length,
-          nota: tablaErrMsg || 'Tabla modelos_certificados pendiente de creación',
-          timestamp: new Date().toISOString(),
-        };
-
+    // audit_logs solo registra el historial de la acción realizada (nunca almacena modelos ni configuraciones)
     const { error: logErr } = await admin.from('audit_logs').insert({
       usuario_email: usuarioEmail || auth.email,
       accion: 'CONFIG_MODELOS_CERTIFICADOS',
-      detalles: detallesAudit,
+      detalles: {
+        tabla: 'modelos_certificados',
+        ids: rows.map((r) => r.id),
+        total: rows.length,
+        timestamp: new Date().toISOString(),
+      },
     });
 
     if (logErr) {
       console.error('Error guardando auditoría de modelos en audit_logs:', logErr);
-      if (!sincronizadoEnTabla) {
-        return NextResponse.json({ error: logErr.message }, { status: 500 });
-      }
     }
 
     return NextResponse.json({
       success: true,
-      message: sincronizadoEnTabla
-        ? 'Modelos de certificados guardados en modelos_certificados.'
-        : 'Modelos guardados en audit_logs (pendiente crear tabla modelos_certificados).',
+      message: 'Modelos de certificados guardados en modelos_certificados.',
       total: modelos.length,
       sincronizadoEnTabla,
     });

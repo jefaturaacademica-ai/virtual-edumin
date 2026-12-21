@@ -5,6 +5,7 @@ import { parseDiplomadosFromProfile, parseCursosFromProfile, DiplomadoJSON, Curs
 import { getDiplomadoByTitleOrSlug } from '@/lib/data/diplomadosData';
 import { obtenerConfiguracionExamen } from '@/lib/services/examenesConfigService';
 import { generarCodigoUnicoCertificado, formatearNombreCertificado, normalizarCodigoCertificado, formatearHorasModulo } from '@/lib/utils/certificateUtils';
+import { obtenerModelosCertificados } from '@/lib/utils/modelosCertificados';
 
 export async function POST(request: Request) {
   try {
@@ -59,21 +60,24 @@ export async function POST(request: Request) {
     let diplomadosList: DiplomadoJSON[] = parseDiplomadosFromProfile(profile);
     let cursosList: CursoJSON[] = parseCursosFromProfile(profile);
 
+    const normKey = (s?: string) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
     const isExplicitCurso = Boolean(cursoId || cursoSlug);
-    const targetSlug = (cursoId || cursoSlug || diplomadoSlug || diplomadoTitulo || '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/-\d{6,10}$/, '');
+    const targetSlug = normKey(cursoId || cursoSlug || diplomadoSlug || diplomadoTitulo || '').replace(/-\d{6,10}$/, '');
 
     let targetDip: DiplomadoJSON | undefined = undefined;
     let targetCurso: CursoJSON | undefined = undefined;
 
     if (isExplicitCurso) {
       targetCurso = cursosList.find(c => 
-        (c.id && c.id.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlug) ||
-        (c.codigo && c.codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlug) ||
-        (c.titulo && c.titulo.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlug)
+        (c.id && normKey(c.id) === targetSlug) ||
+        (c.codigo && normKey(c.codigo) === targetSlug) ||
+        (c.titulo && normKey(c.titulo) === targetSlug)
       );
+
+      if (!targetCurso && body.cursoTitulo) {
+        const titKey = normKey(body.cursoTitulo);
+        targetCurso = cursosList.find(c => c.titulo && normKey(c.titulo) === titKey);
+      }
 
       if (!targetCurso && targetSlug) {
         targetCurso = {
@@ -253,18 +257,12 @@ export async function POST(request: Request) {
     // 5. REGISTRAR DIRECTAMENTE EN LA TABLA certificaciones DE SUPABASE (Certificado Modular, Diploma y Cursos)
     let modelosConfig: any[] = [];
     try {
-      const { data: logData } = await admin
-        .from('audit_logs')
-        .select('detalles')
-        .eq('accion', 'CONFIG_MODELOS_CERTIFICADOS')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (logData?.detalles?.modelos && Array.isArray(logData.detalles.modelos)) {
-        modelosConfig = logData.detalles.modelos;
+      const { modelos } = await obtenerModelosCertificados(admin);
+      if (Array.isArray(modelos)) {
+        modelosConfig = modelos;
       }
-    } catch {
-      // Ignorar fallback
+    } catch (errMod) {
+      console.error('Error cargando modelos_certificados en completar-leccion:', errMod);
     }
 
     function resolverModeloCertificado(modelos: any[], tipo: string, productoTitulo?: string, productoId?: string) {
@@ -639,9 +637,14 @@ export async function POST(request: Request) {
               plantilla_snapshot: snapshotCurso
             };
             const { error: errCur } = await admin.from('certificaciones').insert(payloadCur);
-            if (errCur && /creditos/i.test(errCur.message || '')) {
-              const { creditos: _omit, ...sinCred } = payloadCur;
-              await admin.from('certificaciones').insert(sinCred);
+            if (errCur) {
+              if (/creditos/i.test(errCur.message || '')) {
+                const { creditos: _omit, ...sinCred } = payloadCur;
+                const { error: errCur2 } = await admin.from('certificaciones').insert(sinCred);
+                if (errCur2) console.error('Error reintentando insertar certificado de curso sin creditos:', errCur2);
+              } else {
+                console.error('Error insertando certificado de curso en certificaciones:', errCur);
+              }
             }
           }
         }

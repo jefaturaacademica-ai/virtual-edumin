@@ -401,14 +401,7 @@ export async function POST(request: Request) {
         let snapshotFinal = plantilla_snapshot || {};
         if (!snapshotFinal.imagenFondoUrl || !snapshotFinal.disenoCoordenadas) {
           try {
-            const { data: logData } = await admin
-              .from('audit_logs')
-              .select('detalles')
-              .eq('accion', 'CONFIG_MODELOS_CERTIFICADOS')
-              .order('created_at', { ascending: false })
-              .limit(1)
-              .maybeSingle();
-            const modelos = logData?.detalles?.modelos || [];
+            const { modelos } = await obtenerModelosCertificados(admin);
             const mMatch = (modelo_id ? modelos.find((m: any) => m.id === modelo_id) : null) ||
               modelos.find((m: any) => String(m.tipo).toUpperCase() === String(tipo || 'DIPLOMA').toUpperCase() && (m.asignacionAlcance === 'SUPERPLANTILLA_GLOBAL' || m.esPredeterminado)) ||
               modelos.find((m: any) => String(m.tipo).toUpperCase() === String(tipo || 'DIPLOMA').toUpperCase());
