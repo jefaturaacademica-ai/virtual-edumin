@@ -1130,6 +1130,7 @@ function CertificadosContent() {
           } else {
             const nuevoSlot = {
               dip,
+              cred,
               diplomadosDelSlot: [dip],
               codPkg,
               pkgCfg,
@@ -1144,6 +1145,7 @@ function CertificadosContent() {
         } else {
           slots.push({
             dip,
+            cred,
             diplomadosDelSlot: [dip],
             codPkg,
             pkgCfg,
@@ -2110,9 +2112,24 @@ function CertificadosContent() {
                 const diplomadosDelSlot: any[] = Array.isArray(slot.diplomadosDelSlot) && slot.diplomadosDelSlot.length > 0
                   ? slot.diplomadosDelSlot
                   : (dipSlot ? [dipSlot] : []);
-                const diplomadosElegiblesSlot = diplomadosDelSlot.filter((d: any) => d.completado && !d.bloqueadoPorCuota);
-                const tituloDipSlot = diplomadosElegiblesSlot[0]?.titulo || dipSlot?.titulo || diplomadosProgreso[0]?.titulo || 'DIPLOMADO';
-                const dipSlotElegible = diplomadosElegiblesSlot.length > 0;
+                // Regla CIP y MIAMI:
+                // 1. Sin ningún diplomado aprobado -> En progreso
+                // 2. Al menos 1 diplomado aprobado + deuda en pagaré -> Bloqueado por deuda
+                // 3. Al menos 1 diplomado aprobado + pagaré pagado al 100% -> Por solicitar (mostrando todos los aprobados en paquetes renovables)
+                const diplomadosAprobadosSlot = diplomadosDelSlot.filter((d: any) => d.aprobadoAcademico || d.completado);
+                const credSlot = slot.cred;
+                const pagareSlotPagado =
+                  reglasCertificados.sinRestriccionPago ||
+                  (credSlot
+                    ? (Number(credSlot.total_deuda || 0) <= 0 &&
+                        !(Array.isArray(credSlot.cuotas) && credSlot.cuotas.some((c: string) => c !== 'no corresponde' && Number(c) === 0)))
+                    : estaDiplomadoPagadoEnCreditos(dipSlot?.titulo));
+                const tieneAprobadoSlot = diplomadosAprobadosSlot.length > 0;
+                const dipSlotElegible = tieneAprobadoSlot && pagareSlotPagado;
+                const dipBloqueadoPorCuotaSlot = tieneAprobadoSlot && !pagareSlotPagado;
+                const dipEnProgresoSlot = !tieneAprobadoSlot;
+                const diplomadosElegiblesSlot = dipSlotElegible ? diplomadosAprobadosSlot : [];
+                const tituloDipSlot = diplomadosAprobadosSlot[0]?.titulo || dipSlot?.titulo || diplomadosProgreso[0]?.titulo || 'DIPLOMADO';
 
                 const buscarCertPorTipoYDiplomado = (tipoBuscado: 'CIP' | 'MIAMI') => {
                   const delTipo = certificadosEmitidosDb.filter((c: any) => String(c.tipo || '').toUpperCase() === tipoBuscado);
@@ -2150,9 +2167,6 @@ function CertificadosContent() {
                   horas: certMiamiDb?.horas_lectivas,
                   modelo_id: certMiamiDb?.plantilla_snapshot?.modelo_id
                 });
-
-                const dipBloqueadoPorCuotaSlot = !dipSlotElegible && diplomadosDelSlot.some((d: any) => d.bloqueadoPorCuota);
-                const dipEnProgresoSlot = !dipSlotElegible && !dipBloqueadoPorCuotaSlot && diplomadosDelSlot.some((d: any) => !d.completado && !d.bloqueadoPorCuota);
 
                 const waCipUrl = `https://wa.me/51980694497?text=${encodeURIComponent(`Hola, deseo información de costos para adquirir el Certificado CIP del diplomado: ${limpiarTituloDiplomado(tituloDipSlot)}.`)}`;
                 const waMiamiUrl = `https://wa.me/51980694497?text=${encodeURIComponent(`Hola, deseo información de costos para adquirir la Certificación Internacional (Miami) del diplomado: ${limpiarTituloDiplomado(tituloDipSlot)}.`)}`;
