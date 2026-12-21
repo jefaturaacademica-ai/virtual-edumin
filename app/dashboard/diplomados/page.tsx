@@ -327,6 +327,7 @@ export default function DiplomadosPage() {
       if (!live) return dip;
       return {
         ...dip,
+        slug: live.slug || dip.slug,
         titulo: live.titulo || dip.titulo,
         categoria: live.categoria || dip.categoria,
         nivel: live.nivel ?? dip.nivel,
@@ -667,7 +668,7 @@ export default function DiplomadosPage() {
                                   barraBg: 'bg-rose-600',
                                   botonBg: 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/20 text-white font-bold cursor-pointer',
                                   botonTexto: 'Pagar sustitutorio',
-                                  enlaceHref: `/dashboard/diplomados/${diplomado.id}?modulo=${modulo.id}&accion=examen`
+                                  enlaceHref: `/dashboard/diplomados/${diplomado.slug || diplomado.id}?modulo=${modulo.id}&accion=examen`
                                 }
                               : tieneExamenPendiente
                               ? {
@@ -679,7 +680,7 @@ export default function DiplomadosPage() {
                                   barraBg: 'bg-amber-500',
                                   botonBg: 'bg-amber-500 group-hover:bg-amber-600 shadow-amber-500/20 text-white font-bold',
                                   botonTexto: 'Dar examen',
-                                  enlaceHref: `/dashboard/diplomados/${diplomado.id}?modulo=${modulo.id}&accion=examen`
+                                  enlaceHref: `/dashboard/diplomados/${diplomado.slug || diplomado.id}?modulo=${modulo.id}&accion=examen`
                                 }
                               : esModuloCompletado
                               ? {
@@ -691,7 +692,7 @@ export default function DiplomadosPage() {
                                   barraBg: 'bg-emerald-600',
                                   botonBg: 'bg-emerald-600 group-hover:bg-emerald-700 shadow-emerald-600/20 text-white font-bold',
                                   botonTexto: 'Repasar clases',
-                                  enlaceHref: `/dashboard/diplomados/${diplomado.id}?modulo=${modulo.id}`
+                                  enlaceHref: `/dashboard/diplomados/${diplomado.slug || diplomado.id}?modulo=${modulo.id}`
                                 }
                               : esModuloPorIniciar
                               ? {
@@ -703,7 +704,7 @@ export default function DiplomadosPage() {
                                   barraBg: 'bg-slate-700',
                                   botonBg: 'bg-slate-700 group-hover:bg-slate-800 text-white font-bold shadow-slate-700/20',
                                   botonTexto: 'Iniciar clases',
-                                  enlaceHref: `/dashboard/diplomados/${diplomado.id}?modulo=${modulo.id}`
+                                  enlaceHref: `/dashboard/diplomados/${diplomado.slug || diplomado.id}?modulo=${modulo.id}`
                                 }
                               : {
                                   label: 'En progreso',
@@ -714,7 +715,7 @@ export default function DiplomadosPage() {
                                   barraBg: 'bg-indigo-600',
                                   botonBg: 'bg-indigo-600 group-hover:bg-indigo-700 shadow-indigo-600/20 text-white font-bold',
                                   botonTexto: 'Continuar clases',
-                                  enlaceHref: `/dashboard/diplomados/${diplomado.id}?modulo=${modulo.id}`
+                                  enlaceHref: `/dashboard/diplomados/${diplomado.slug || diplomado.id}?modulo=${modulo.id}`
                                 };
 
                             const IconoEstadoMod = infoEstadoModulo.Icono;

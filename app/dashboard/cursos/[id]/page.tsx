@@ -37,6 +37,13 @@ import { useProfile } from '@/context/profile-context';
 import { DashboardLoader } from '@/components/dashboard/dashboard-loader';
 import { parseCursosFromProfile } from '@/lib/utils/profileParser';
 import { fetchWithClientCache, invalidateClientCache } from '@/lib/utils/clientCache';
+import {
+  guardarEstadoExamenActivo,
+  actualizarRespuestasExamenActivo,
+  leerEstadoExamenActivo,
+  limpiarEstadoExamenActivo,
+  calcularSegundosRestantes,
+} from '@/lib/utils/examenPersistencia';
 import { PreguntaExamenEstudiante, DetalleCalificacionPregunta } from '@/lib/types/examenes';
 import {
   ExamenBarraSuperior,
@@ -269,37 +276,37 @@ export default function ReproductorCursoPage() {
           const cumpleParaCert = Boolean(curEnPerfil.completado) || (esTallerPerfil ? Number(curEnPerfil.avance || 0) >= 100 : notaCurNum >= 12);
 
           if (cumpleParaCert) {
-            fetch(`/api/admin/certificaciones?dni=${encodeURIComponent(userDni)}`)
-              .then((r) => (r.ok ? r.json() : null))
-              .then((certData) => {
-                const certsDb = Array.isArray(certData?.certificaciones) ? certData.certificaciones : [];
-                const titCurNorm = normSlug(curEnPerfil.titulo);
-                const yaExisteCert = certsDb.some((c: any) => {
-                  const cTipo = String(c.tipo || '').toUpperCase();
-                  if (cTipo !== 'CURSO' && cTipo !== 'TALLER') return false;
-                  return normSlug(c.programa_titulo) === titCurNorm;
+            try {
+              const rCert = await fetch(`/api/admin/certificaciones?dni=${encodeURIComponent(userDni)}`);
+              const certData = rCert.ok ? await rCert.json() : null;
+              const certsDb = Array.isArray(certData?.certificaciones) ? certData.certificaciones : [];
+              const titCurNorm = normSlug(curEnPerfil.titulo);
+              const yaExisteCert = certsDb.some((c: any) => {
+                const cTipo = String(c.tipo || '').toUpperCase();
+                if (cTipo !== 'CURSO' && cTipo !== 'TALLER') return false;
+                return normSlug(c.programa_titulo) === titCurNorm;
+              });
+              if (!yaExisteCert) {
+                await fetch('/api/dashboard/completar-leccion', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    cursoId: curEnPerfil.codigo || curEnPerfil.id || cursoId,
+                    cursoSlug: cursoId,
+                    cursoTitulo: curEnPerfil.titulo,
+                    tipo: 'curso',
+                    completado: true,
+                    avancePorcentaje: 100,
+                    dni: userDni,
+                    ...(notaCurNum > 0 ? { nota: notaCurNum } : {})
+                  })
                 });
-                if (!yaExisteCert) {
-                  return fetch('/api/dashboard/completar-leccion', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      cursoId: curEnPerfil.codigo || curEnPerfil.id || cursoId,
-                      cursoSlug: cursoId,
-                      cursoTitulo: curEnPerfil.titulo,
-                      tipo: 'curso',
-                      completado: true,
-                      avancePorcentaje: 100,
-                      dni: userDni,
-                      ...(notaCurNum > 0 ? { nota: notaCurNum } : {})
-                    })
-                  }).then(() => {
-                    invalidateClientCache('/api/dashboard/me');
-                    invalidateClientCache('/api/admin/certificaciones');
-                  });
-                }
-              })
-              .catch(() => {});
+                invalidateClientCache('/api/dashboard/me');
+                invalidateClientCache('/api/admin/certificaciones');
+              }
+            } catch {
+              // Ignorar si falla la re-emisión silenciosa
+            }
           }
         }
       }
@@ -723,6 +730,34 @@ export default function ReproductorCursoPage() {
     }
   };
 
+  // Recuperar o auto-enviar examen en curso al recargar la página
+  const examenPersistidoRevisadoRef = useRef(false);
+  useEffect(() => {
+    if (loading || !dniAlumno || !codigoCursoActual || examenPersistidoRevisadoRef.current) return;
+    examenPersistidoRevisadoRef.current = true;
+    const persistido = leerEstadoExamenActivo(dniAlumno, codigoCursoActual, 'Examen del Curso');
+    if (!persistido) return;
+
+    const restante = calcularSegundosRestantes(persistido.startedAtMs, persistido.durationSec);
+    if (persistido.config) setConfigExamenActivo(persistido.config);
+    fechaInicioExamenRef.current = persistido.fechaInicioIso;
+    preguntasExamenRef.current = persistido.preguntas;
+    respuestasExamenRef.current = persistido.respuestas || {};
+    setPreguntasExamenDinamicas(persistido.preguntas);
+    setRespuestasExamenDinamicas(persistido.respuestas || {});
+    setExamenActivoModal(true);
+
+    if (restante > 0) {
+      setTiempoRestanteSegundos(restante);
+      setPasoModalExamen('cuestionario');
+    } else {
+      setTiempoRestanteSegundos(0);
+      setPasoModalExamen('cuestionario');
+      rendirExamenCurso();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, dniAlumno, codigoCursoActual]);
+
   // Temporizador para el examen
   useEffect(() => {
     if (pasoModalExamen !== 'cuestionario' || cargandoPreguntasExamen || guardandoExamen) {
@@ -828,13 +863,37 @@ export default function ReproductorCursoPage() {
 
   // Iniciar cuestionario: mantiene la barra superior y carga las preguntas en la segunda parte
   const comenzarExamenCurso = async () => {
+    // Si ya existe un intento activo guardado para este examen, reanudarlo o auto-enviarlo si venció
+    const persistido = leerEstadoExamenActivo(dniAlumno || '71234567', codigoCursoActual, 'Examen del Curso');
+    if (persistido) {
+      const restante = calcularSegundosRestantes(persistido.startedAtMs, persistido.durationSec);
+      if (persistido.config) setConfigExamenActivo(persistido.config);
+      fechaInicioExamenRef.current = persistido.fechaInicioIso;
+      preguntasExamenRef.current = persistido.preguntas;
+      respuestasExamenRef.current = persistido.respuestas || {};
+      setPreguntasExamenDinamicas(persistido.preguntas);
+      setRespuestasExamenDinamicas(persistido.respuestas || {});
+      setPasoModalExamen('cuestionario');
+      if (restante > 0) {
+        setTiempoRestanteSegundos(restante);
+        scrollExamenArriba();
+        return;
+      } else {
+        setTiempoRestanteSegundos(0);
+        await rendirExamenCurso();
+        return;
+      }
+    }
+
     setPasoModalExamen('cuestionario');
     setRespuestasExamenDinamicas({});
     setPreguntasExamenDinamicas([]);
     setErrorCargaExamen(null);
     setMostrarRetroalimentacion(false);
     setCargandoPreguntasExamen(true);
-    fechaInicioExamenRef.current = new Date().toISOString();
+    const ahoraMs = Date.now();
+    const inicioIso = new Date(ahoraMs).toISOString();
+    fechaInicioExamenRef.current = inicioIso;
     setTiempoRestanteSegundos((configExamenActivo?.tiempo_minutos || 30) * 60);
     scrollExamenArriba();
 
@@ -843,12 +902,13 @@ export default function ReproductorCursoPage() {
         `/api/dashboard/examenes?codigoDiplomado=${encodeURIComponent(codigoCursoActual)}&modulo=${encodeURIComponent('Examen del Curso')}&dni=${encodeURIComponent(dniAlumno || '71234567')}`
       );
       const data = await res.json();
+      const minutosFinal = data.config?.tiempo_minutos || configExamenActivo?.tiempo_minutos || 30;
       if (data.config) {
         setConfigExamenActivo(data.config);
-        const minutos = data.config.tiempo_minutos || 30;
-        setTiempoRestanteSegundos(minutos * 60);
+        setTiempoRestanteSegundos(minutosFinal * 60);
       }
       if (data.intentoAgotado && data.intento) {
+        limpiarEstadoExamenActivo(dniAlumno || '71234567', codigoCursoActual, 'Examen del Curso');
         const notaGuardada = Number(data.intento.nota ?? 0);
         setNotaCurso(notaGuardada);
         setDetallesCalificacionExamen(data.intento.detalles_examen || null);
@@ -872,8 +932,23 @@ export default function ReproductorCursoPage() {
         setErrorCargaExamen(data?.error || 'No se pudo cargar el examen. Verifica tu sesión e intenta nuevamente.');
         setPreguntasExamenDinamicas([]);
       } else if (data.preguntas && data.preguntas.length > 0) {
-        fechaInicioExamenRef.current = new Date().toISOString();
+        const startMs = Date.now();
+        const startIso = new Date(startMs).toISOString();
+        fechaInicioExamenRef.current = startIso;
         setPreguntasExamenDinamicas(data.preguntas);
+        guardarEstadoExamenActivo(
+          {
+            startedAtMs: startMs,
+            fechaInicioIso: startIso,
+            durationSec: minutosFinal * 60,
+            preguntas: data.preguntas,
+            respuestas: {},
+            config: data.config || configExamenActivo || null,
+            codigoPrograma: codigoCursoActual,
+            modulo: 'Examen del Curso',
+          },
+          dniAlumno || '71234567'
+        );
       } else {
         setPreguntasExamenDinamicas([]);
       }
@@ -930,13 +1005,11 @@ export default function ReproductorCursoPage() {
   const seleccionarOpcionDinamica = (preguntaId: string, indice: number, esMultiple: boolean) => {
     setRespuestasExamenDinamicas(prevMap => {
       const actual = prevMap[preguntaId] || [];
-      if (esMultiple) {
-        const yaExiste = actual.includes(indice);
-        const siguiente = yaExiste ? actual.filter(i => i !== indice) : [...actual, indice];
-        return { ...prevMap, [preguntaId]: siguiente };
-      } else {
-        return { ...prevMap, [preguntaId]: [indice] };
-      }
+      const nextMap = esMultiple
+        ? { ...prevMap, [preguntaId]: actual.includes(indice) ? actual.filter(i => i !== indice) : [...actual, indice] }
+        : { ...prevMap, [preguntaId]: [indice] };
+      actualizarRespuestasExamenActivo(dniAlumno || '71234567', codigoCursoActual, 'Examen del Curso', nextMap);
+      return nextMap;
     });
   };
 
@@ -965,6 +1038,7 @@ export default function ReproductorCursoPage() {
 
       const data = await res.json();
       if (data.intentoAgotado && data.intento) {
+        limpiarEstadoExamenActivo(dniAlumno || '71234567', codigoCursoActual, 'Examen del Curso');
         const notaGuardada = Number(data.intento.nota ?? 0);
         setNotaCurso(notaGuardada);
         setDetallesCalificacionExamen(data.intento.detalles_examen || null);
@@ -983,6 +1057,7 @@ export default function ReproductorCursoPage() {
       }
 
       if (data.success && data.resultado) {
+        limpiarEstadoExamenActivo(dniAlumno || '71234567', codigoCursoActual, 'Examen del Curso');
         const { nota, aprobado, detalles, fechaInicio, fechaFin } = data.resultado;
         setNotaCurso(nota);
         setResultadoExamen({ nota, aprobado });

@@ -269,6 +269,7 @@ export default function CursosPage() {
               : (catMatch.id || catMatch.codigo ? (catMatch.categoria || '') : (cj.categoria || ''));
             cursosEnrolados.push({
               id: idSlug,
+              slug: (catMatch as any).slug || idSlug,
               codigo: catMatch.codigo || cj.codigo,
               titulo: catMatch.titulo || cj.titulo,
               tipo: esTaller ? 'TALLER' : 'CURSO',
@@ -294,6 +295,7 @@ export default function CursosPage() {
               const esTaller = Boolean(tipoCat === 'TALLER' || m.es_regalo || idSlug.startsWith('tal-'));
               cursosEnrolados.push({
                 id: idSlug,
+                slug: (catMatch as any).slug || idSlug,
                 codigo: catMatch.codigo,
                 titulo: catMatch.titulo || m.titulo || 'Curso de Especialización',
                 tipo: esTaller ? 'TALLER' : 'CURSO',
@@ -761,7 +763,7 @@ export default function CursosPage() {
                           esOscuro ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
                         }`}
                       >
-                        <Link href={`/dashboard/cursos/${curso.id}?accion=examen`} className="flex-1 flex flex-col cursor-pointer">
+                        <Link href={`/dashboard/cursos/${curso.slug || curso.id}?accion=examen`} className="flex-1 flex flex-col cursor-pointer">
                           <div className="relative h-44 w-full bg-slate-800 overflow-hidden">
                             <img
                               src={curso.imagen}
@@ -816,7 +818,7 @@ export default function CursosPage() {
                   return (
                     <Link
                       key={curso.id}
-                      href={`/dashboard/cursos/${curso.id}`}
+                      href={`/dashboard/cursos/${curso.slug || curso.id}`}
                       className={`group rounded-2xl overflow-hidden shadow-sm border flex flex-col justify-between transition-all hover:shadow-md cursor-pointer ${
                         esOscuro ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
                       }`}

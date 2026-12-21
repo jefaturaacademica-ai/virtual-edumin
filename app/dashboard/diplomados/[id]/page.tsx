@@ -39,6 +39,14 @@ import { parseDiplomadosFromProfile, formatearCodigoModulo } from '@/lib/utils/p
 import { fetchWithClientCache, invalidateClientCache } from '@/lib/utils/clientCache';
 import { PreguntaExamenEstudiante, DetalleCalificacionPregunta } from '@/lib/types/examenes';
 import {
+  guardarEstadoExamenActivo,
+  actualizarRespuestasExamenActivo,
+  leerEstadoExamenActivo,
+  limpiarEstadoExamenActivo,
+  listarExamenesActivosPorPrograma,
+  calcularSegundosRestantes,
+} from '@/lib/utils/examenPersistencia';
+import {
   ExamenBarraSuperior,
   ExamenIndicacionesPanel,
   ExamenResultadoYRetroalimentacion,
@@ -156,11 +164,12 @@ export default function ReproductorClasesPage() {
     if (leccionesTabla && leccionesTabla[0]?.CodigoDiplomado) {
       return leccionesTabla[0].CodigoDiplomado;
     }
-    if (/^dip-\d+$/i.test(diplomadoId)) {
-      const num = diplomadoId.replace(/[^0-9]/g, '').padStart(2, '0');
+    const dipIdSinToken = diplomadoId.replace(/-\d{6,10}$/, '');
+    if (/^dip-\d+$/i.test(dipIdSinToken)) {
+      const num = dipIdSinToken.replace(/[^0-9]/g, '').padStart(2, '0');
       return `DIP-${num}`;
     }
-    const matched = getDiplomadoBySlug(diplomadoId);
+    const matched = getDiplomadoBySlug(dipIdSinToken);
     if (matched && (matched as any).numId) {
       return `DIP-${(matched as any).numId.toString().padStart(2, '0')}`;
     }
@@ -222,6 +231,46 @@ export default function ReproductorClasesPage() {
     const norm = modCodigo.toLowerCase().replace('ó', 'o');
     return modulosConExamenDisponibles.some(m => m.toLowerCase().replace('ó', 'o').includes(norm));
   }, [modulosConExamenDisponibles]);
+
+  const examenPersistidoRevisadoRef = useRef(false);
+
+  // Restaurar examen activo o enviar automáticamente si expiró mientras el alumno estuvo fuera
+  useEffect(() => {
+    if (loading || !dniAlumno || !codigoDipActual || examenPersistidoRevisadoRef.current) return;
+    examenPersistidoRevisadoRef.current = true;
+
+    const activos = listarExamenesActivosPorPrograma(dniAlumno, codigoDipActual);
+    if (activos.length === 0) return;
+    const activo = activos.sort((a, b) => b.startedAtMs - a.startedAtMs)[0];
+
+    const restantes = calcularSegundosRestantes(activo.startedAtMs, activo.durationSec);
+    const modMeta = {
+      moduloCodigo: activo.modulo,
+      moduloNombre: activo.moduloNombre || activo.modulo,
+      moduloIdx: activo.moduloIdx ?? 0,
+    };
+
+    setExamenActivoModal(modMeta);
+    setPreguntasExamenDinamicas(activo.preguntas);
+    preguntasExamenRef.current = activo.preguntas;
+    setRespuestasExamenDinamicas(activo.respuestas || {});
+    respuestasExamenRef.current = activo.respuestas || {};
+    if (activo.config) setConfigExamenActivo(activo.config);
+    fechaInicioExamenRef.current = activo.fechaInicioIso;
+    setErrorCargaExamen(null);
+    setMostrarRetroalimentacion(false);
+    setCargandoPreguntasExamen(false);
+
+    if (restantes <= 0) {
+      setTiempoRestanteSegundos(0);
+      setPasoModalExamen('cuestionario');
+      rendirExamenModulo(modMeta);
+    } else {
+      setTiempoRestanteSegundos(restantes);
+      setPasoModalExamen('cuestionario');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, dniAlumno, codigoDipActual]);
 
   // Contador de tiempo regresivo para el examen
   useEffect(() => {
@@ -385,15 +434,41 @@ export default function ReproductorClasesPage() {
   const comenzarExamenModulo = async () => {
     if (!examenActivoModal) return;
     const modCodigo = examenActivoModal.moduloCodigo;
+    const dniActual = dniAlumno || '71234567';
     setPasoModalExamen('cuestionario');
-    setRespuestasExamenDinamicas({});
-    setPreguntasExamenDinamicas([]);
     setErrorCargaExamen(null);
     setMostrarRetroalimentacion(false);
+    scrollExamenArriba();
+
+    const persistido = leerEstadoExamenActivo(dniActual, codigoDipActual, modCodigo);
+    if (persistido && persistido.preguntas.length > 0) {
+      const restantes = calcularSegundosRestantes(persistido.startedAtMs, persistido.durationSec);
+      setPreguntasExamenDinamicas(persistido.preguntas);
+      preguntasExamenRef.current = persistido.preguntas;
+      setRespuestasExamenDinamicas(persistido.respuestas || {});
+      respuestasExamenRef.current = persistido.respuestas || {};
+      if (persistido.config) setConfigExamenActivo(persistido.config);
+      fechaInicioExamenRef.current = persistido.fechaInicioIso;
+      setCargandoPreguntasExamen(false);
+
+      if (restantes <= 0) {
+        setTiempoRestanteSegundos(0);
+        rendirExamenModulo({
+          moduloCodigo: modCodigo,
+          moduloNombre: examenActivoModal.moduloNombre,
+          moduloIdx: examenActivoModal.moduloIdx,
+        });
+      } else {
+        setTiempoRestanteSegundos(restantes);
+      }
+      return;
+    }
+
+    setRespuestasExamenDinamicas({});
+    setPreguntasExamenDinamicas([]);
     setCargandoPreguntasExamen(true);
     fechaInicioExamenRef.current = new Date().toISOString();
     setTiempoRestanteSegundos((configExamenActivo?.tiempo_minutos || 30) * 60);
-    scrollExamenArriba();
 
     try {
       const res = await fetch(
@@ -425,8 +500,25 @@ export default function ReproductorClasesPage() {
         setErrorCargaExamen(data?.error || 'No se pudo cargar el examen. Verifica tu sesión e intenta nuevamente.');
         setPreguntasExamenDinamicas([]);
       } else if (data.preguntas && data.preguntas.length > 0) {
-        fechaInicioExamenRef.current = new Date().toISOString();
+        const ahoraIso = new Date().toISOString();
+        fechaInicioExamenRef.current = ahoraIso;
         setPreguntasExamenDinamicas(data.preguntas);
+        const duracionSeg = (data.config?.tiempo_minutos || configExamenActivo?.tiempo_minutos || 30) * 60;
+        guardarEstadoExamenActivo(
+          {
+            startedAtMs: Date.now(),
+            fechaInicioIso: ahoraIso,
+            durationSec: duracionSeg,
+            preguntas: data.preguntas,
+            respuestas: {},
+            config: data.config || configExamenActivo,
+            codigoPrograma: codigoDipActual,
+            modulo: modCodigo,
+            moduloNombre: examenActivoModal.moduloNombre,
+            moduloIdx: examenActivoModal.moduloIdx,
+          },
+          dniActual
+        );
       } else {
         setPreguntasExamenDinamicas([]);
       }
@@ -478,12 +570,13 @@ export default function ReproductorClasesPage() {
     }
   };
 
-  const rendirExamenModulo = async () => {
-    if (!examenActivoModal) return;
+  const rendirExamenModulo = async (overrideMod?: { moduloCodigo: string; moduloNombre: string; moduloIdx: number }) => {
+    const modObjetivo = overrideMod || examenActivoModal;
+    if (!modObjetivo) return;
 
     setGuardandoExamen(true);
     try {
-      const modCodigo = examenActivoModal.moduloCodigo;
+      const modCodigo = modObjetivo.moduloCodigo;
       const codDip = codigoDipActual;
       const preguntasActuales = preguntasExamenRef.current;
       const respuestasActuales = respuestasExamenRef.current;
@@ -507,6 +600,7 @@ export default function ReproductorClasesPage() {
 
       const dataCalificacion = await resCalificacion.json();
       if (dataCalificacion.intentoAgotado && dataCalificacion.intento) {
+        limpiarEstadoExamenActivo(dniAlumno || '71234567', codDip, modCodigo);
         const notaGuardada = Number(dataCalificacion.intento.nota ?? 0);
         setNotasModulosMap(prev => ({ ...prev, [modCodigo]: notaGuardada }));
         setDetallesCalificacionExamen(dataCalificacion.intento.detalles_examen || null);
@@ -529,6 +623,7 @@ export default function ReproductorClasesPage() {
       let detalles = null;
 
       if (dataCalificacion.success && dataCalificacion.resultado) {
+        limpiarEstadoExamenActivo(dniAlumno || '71234567', codDip, modCodigo);
         notaFinal = dataCalificacion.resultado.nota;
         aprobado = dataCalificacion.resultado.aprobado;
         detalles = dataCalificacion.resultado.detalles;
@@ -590,8 +685,8 @@ export default function ReproductorClasesPage() {
           diplomadoSlug: diplomadoId,
           diplomadoTitulo: diplomadoActual?.titulo,
           moduloId: modCodigo,
-          moduloNombre: examenActivoModal.moduloNombre,
-          moduloIndex: examenActivoModal.moduloIdx,
+          moduloNombre: modObjetivo.moduloNombre,
+          moduloIndex: modObjetivo.moduloIdx,
           nota: notaFinal,
           rendido: true,
           completado: aprobado,
@@ -626,7 +721,7 @@ export default function ReproductorClasesPage() {
           : parseDiplomadosFromProfile(profile);
         
         // Buscar el diplomado actual en el perfil del alumno
-        const targetSlugNorm = diplomadoId.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const targetSlugNorm = diplomadoId.replace(/-\d{6,10}$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
         const dipEnPerfil = Array.isArray(diplomados) 
           ? diplomados.find((d: any) =>
               (d.slug || '').toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlugNorm ||
@@ -673,7 +768,7 @@ export default function ReproductorClasesPage() {
 
       if (catData) {
         const todos = catData.diplomados || catData.cursos || catData.todos || [];
-        const targetSlugNorm = diplomadoId.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        const targetSlugNorm = diplomadoId.replace(/-\d{6,10}$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
         const catItem = todos.find((c: any) => 
           c.id === diplomadoId || 
           (c.codigo && c.codigo.toLowerCase() === diplomadoId.toLowerCase()) ||
@@ -1705,15 +1800,23 @@ export default function ReproductorClasesPage() {
                                       onClick={() => {
                                         setRespuestasExamenDinamicas(prev => {
                                           const prevList = prev[q.id] || [];
+                                          let nextMap: Record<string, number[]>;
                                           if (esMultiple) {
                                             const yaEsta = prevList.includes(optIdx);
-                                            const nueva = yaEsta 
-                                              ? prevList.filter(x => x !== optIdx) 
+                                            const nueva = yaEsta
+                                              ? prevList.filter(x => x !== optIdx)
                                               : [...prevList, optIdx];
-                                            return { ...prev, [q.id]: nueva };
+                                            nextMap = { ...prev, [q.id]: nueva };
                                           } else {
-                                            return { ...prev, [q.id]: [optIdx] };
+                                            nextMap = { ...prev, [q.id]: [optIdx] };
                                           }
+                                          actualizarRespuestasExamenActivo(
+                                            dniAlumno || '71234567',
+                                            codigoDipActual,
+                                            examenActivoModal?.moduloCodigo || '',
+                                            nextMap
+                                          );
+                                          return nextMap;
                                         });
                                       }}
                                       className={`w-full text-left p-3.5 sm:p-4 rounded-xl text-xs sm:text-sm flex items-center gap-3.5 transition-colors border cursor-pointer ${

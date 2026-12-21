@@ -441,6 +441,10 @@ function reconstruirDiplomadosDesdeLecciones(leccionesRows: any[], cursosSupabas
       nivel: cursoExistente?.nivel ?? null,
       precio: cursoExistente?.precio ?? localDip?.precio ?? 150.00,
       mostrar_en_catalogo: cursoExistente?.mostrar_en_catalogo !== false,
+      slug_codigo: cursoExistente?.slug_codigo || null,
+      slug: cursoExistente?.slug_codigo
+        ? `${String(titulo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}-${cursoExistente.slug_codigo}`
+        : id,
       modulos
     };
   });
@@ -554,6 +558,10 @@ export async function GET(request?: Request) {
         nivel: c.nivel ?? null,
         precio: c.precio ?? (tipo === 'taller' ? 100.00 : 150.00),
         mostrar_en_catalogo: c.mostrar_en_catalogo !== false,
+        slug_codigo: c.slug_codigo || null,
+        slug: c.slug_codigo
+          ? `${String(c.titulo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}-${c.slug_codigo}`
+          : c.id,
         modulos: [],
         temas: temasOficiales,
         lecciones: leccionesDetalladas

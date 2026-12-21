@@ -753,6 +753,23 @@ export async function GET(req: Request) {
     const fotoPerfilAutenticado = await resolverFotoPerfil(admin, profile);
     const accesoRestringido = evaluarVigenciaAccesoEstudiante(profile, rawPagos || [], Object.values(paquetesMap));
 
+    const rawPagosById = new Map<string, any>((rawPagos || []).map((rp: any) => [String(rp.id), rp]));
+    parsedPagos = parsedPagos.map((pago: any) => {
+      const rawRow = rawPagosById.get(String(pago.id));
+      const pkgKey = String(rawRow?.paquete_id || pago.paquete || '').toUpperCase().trim();
+      const pkgMatch = pkgKey
+        ? (paquetesMap[pkgKey] || Object.values(paquetesMap).find(
+            (p: any) => String(p.id || '').toUpperCase() === pkgKey || String(p.nombre || '').toUpperCase() === pkgKey
+          ))
+        : null;
+      const paqueteNombre = pkgMatch?.nombre || rawRow?.paquete_snapshot?.nombre || pago.paquete_nombre || pago.paquete || null;
+      return {
+        ...pago,
+        paquete_id: rawRow?.paquete_id || pago.paquete_id || null,
+        paquete_nombre: paqueteNombre,
+      };
+    });
+
     return NextResponse.json({
       user,
       profile: {

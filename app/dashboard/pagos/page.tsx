@@ -207,6 +207,8 @@ export default function PagosEstudiantePage() {
         id: pago.id,
         num_credito: creditosList.length + 1,
         paquete: pago.paquete || null,
+        paquete_id: pago.paquete_id || null,
+        paquete_nombre: pago.paquete_nombre || null,
         programa: programaCredito,
         nro_pagare: pago.nro_pagare || null,
         monto: Number(pago.monto || 0),
