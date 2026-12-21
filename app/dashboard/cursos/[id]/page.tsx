@@ -644,13 +644,19 @@ export default function ReproductorCursoPage() {
       const totalContadas = todasLasPartes.length;
       const nuevoAvance = totalContadas > 0 ? Math.round((completadasCount / totalContadas) * 100) : 0;
 
+      const esTallerActual =
+        String(cursoCatalogo?.tipo || '').toLowerCase().includes('taller') ||
+        String(codigoCursoActual || '').toUpperCase().startsWith('TAL-') ||
+        String(cursoEstructurado.titulo || '').toUpperCase().includes('TALLER');
+
       await fetch('/api/dashboard/completar-leccion', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          cursoId: cursoId,
+          cursoId: codigoCursoActual || cursoId,
           cursoSlug: cursoId,
           cursoTitulo: cursoEstructurado.titulo,
+          tipo: esTallerActual ? 'taller' : 'curso',
           claseId: targetId,
           sesionId: targetId,
           completado: true,
@@ -659,6 +665,10 @@ export default function ReproductorCursoPage() {
           dni: dniAlumno
         })
       });
+      if (nuevoAvance >= 100) {
+        invalidateClientCache('/api/dashboard/me');
+        invalidateClientCache('/api/admin/certificaciones');
+      }
     } catch (err) {
       console.warn('Error al guardar avance automático:', err);
     }
@@ -2150,6 +2160,25 @@ export default function ReproductorCursoPage() {
 
               {/* Fila del Examen del Curso o Certificación Directa */}
               {(() => {
+                // Evitar parpadeo mientras se confirma si el curso/taller aplica examen o certificación directa
+                if (!intentoVerificado) {
+                  return (
+                    <div
+                      className={`mt-4 p-3 rounded-xl border animate-pulse space-y-2 ${
+                        esOscuro ? 'bg-slate-800/40 border-slate-700/40' : 'bg-slate-100/70 border-slate-200/70'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className={`size-8 rounded-lg shrink-0 ${esOscuro ? 'bg-slate-700/70' : 'bg-slate-200'}`} />
+                        <div className="flex-1 space-y-1.5">
+                          <div className={`h-3 w-2/3 rounded ${esOscuro ? 'bg-slate-700/70' : 'bg-slate-200'}`} />
+                          <div className={`h-2.5 w-1/2 rounded ${esOscuro ? 'bg-slate-700/50' : 'bg-slate-200/80'}`} />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
+
                 const esExamenActivo = Boolean(examenActivoModal);
 
                 // Si este curso no aplica examen (certificación directa)

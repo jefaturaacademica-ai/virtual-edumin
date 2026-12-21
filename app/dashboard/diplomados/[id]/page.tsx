@@ -127,6 +127,7 @@ export default function ReproductorClasesPage() {
   const [cargandoConfigExamen, setCargandoConfigExamen] = useState(false);
   const [detallesCalificacionExamen, setDetallesCalificacionExamen] = useState<DetalleCalificacionPregunta[] | null>(null);
   const [modulosConExamenDisponibles, setModulosConExamenDisponibles] = useState<string[]>([]);
+  const [disponibilidadExamenesCargada, setDisponibilidadExamenesCargada] = useState(false);
   const [tiempoRestanteSegundos, setTiempoRestanteSegundos] = useState<number>(30 * 60);
   const [configExamenActivo, setConfigExamenActivo] = useState<ConfigExamenEstudiante | null>(null);
   const [respuestasPorModulo, setRespuestasPorModulo] = useState<Record<string, Record<number, number>>>({});
@@ -190,7 +191,8 @@ export default function ReproductorClasesPage() {
           setConfigsModulosMap(d.configsPorModulo);
         }
       })
-      .catch(err => console.warn('Error al verificar modulos con examen:', err));
+      .catch(err => console.warn('Error al verificar modulos con examen:', err))
+      .finally(() => setDisponibilidadExamenesCargada(true));
   }, [codigoDipActual]);
 
   // Hidratar notas guardadas directamente desde public.notas_modulos en Supabase
@@ -251,28 +253,47 @@ export default function ReproductorClasesPage() {
     window.history.replaceState(null, '', url.toString());
   }, [examenActivoModal, loading]);
 
-  // Al entrar a un diplomado/módulo con módulos ya aprobados, asegurar que sus certificados (si fueron anulados) se re-emitan automáticamente
+  // Al entrar a un diplomado/módulo con módulos ya aprobados (con examen o sin examen al 100%),
+  // asegurar que sus certificados (si fueron anulados) se re-emitan automáticamente
   useEffect(() => {
-    if (loading || !intentosCargados || !dniAlumno || !codigoDipActual || reemisionModulosRevisadaRef.current) return;
+    if (loading || !intentosCargados || !disponibilidadExamenesCargada || !dniAlumno || !codigoDipActual || reemisionModulosRevisadaRef.current) return;
     const entradasNotas = Object.entries(notasModulosMap).filter(([, n]) => typeof n === 'number' && n >= 12);
-    if (entradasNotas.length === 0) return;
+    const moduloSinExamenCompletado = Object.entries(completadosMap).find(([k, v]) => {
+      if (!v) return false;
+      const keyUp = k.toUpperCase();
+      if (!keyUp.startsWith('MÓDULO') && !keyUp.startsWith('MODULO')) return false;
+      const cfg = configsModulosMap[k] || configsModulosMap[keyUp];
+      return cfg?.aplica_examen === false || !esModuloConExamenDisponible(k);
+    });
+    if (entradasNotas.length === 0 && !moduloSinExamenCompletado) return;
 
     reemisionModulosRevisadaRef.current = true;
-    const [modKey, notaVal] = entradasNotas[0];
+    const payload = entradasNotas.length > 0
+      ? {
+          diplomadoSlug: diplomadoId,
+          moduloId: entradasNotas[0][0],
+          moduloNombre: entradasNotas[0][0],
+          moduloIndex: 0,
+          nota: entradasNotas[0][1],
+          rendido: true,
+          completado: true,
+          completadosMap,
+          dni: dniAlumno
+        }
+      : {
+          diplomadoSlug: diplomadoId,
+          moduloId: moduloSinExamenCompletado![0],
+          moduloNombre: moduloSinExamenCompletado![0],
+          moduloIndex: 0,
+          completado: true,
+          completadosMap,
+          dni: dniAlumno
+        };
+
     fetch('/api/dashboard/completar-leccion', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        diplomadoSlug: diplomadoId,
-        moduloId: modKey,
-        moduloNombre: modKey,
-        moduloIndex: 0,
-        nota: notaVal,
-        rendido: true,
-        completado: true,
-        completadosMap,
-        dni: dniAlumno
-      })
+      body: JSON.stringify(payload)
     })
       .then(() => {
         invalidateClientCache('/api/dashboard/me');
@@ -281,7 +302,7 @@ export default function ReproductorClasesPage() {
       .catch(() => {
         // Silencioso
       });
-  }, [loading, intentosCargados, dniAlumno, codigoDipActual, diplomadoId, notasModulosMap, completadosMap]);
+  }, [loading, intentosCargados, disponibilidadExamenesCargada, dniAlumno, codigoDipActual, diplomadoId, notasModulosMap, completadosMap, configsModulosMap, esModuloConExamenDisponible]);
 
   // Restaurar examen activo o enviar automáticamente si expiró mientras el alumno estuvo fuera
   useEffect(() => {
@@ -2798,6 +2819,25 @@ export default function ReproductorClasesPage() {
                     </div>
                   )}                  {/* Fila del Examen del Módulo o Certificación Directa */}
                   {(() => {
+                    // Evitar parpadeo mientras se verifica si el módulo aplica examen o certificación directa
+                    if (!disponibilidadExamenesCargada) {
+                      return (
+                        <div
+                          className={`mt-2 p-3 rounded-xl border animate-pulse space-y-2 ${
+                            esOscuro ? 'bg-slate-800/40 border-slate-700/40' : 'bg-slate-100/70 border-slate-200/70'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <div className={`size-8 rounded-lg shrink-0 ${esOscuro ? 'bg-slate-700/70' : 'bg-slate-200'}`} />
+                            <div className="flex-1 space-y-1.5">
+                              <div className={`h-3 w-2/3 rounded ${esOscuro ? 'bg-slate-700/70' : 'bg-slate-200'}`} />
+                              <div className={`h-2.5 w-1/2 rounded ${esOscuro ? 'bg-slate-700/50' : 'bg-slate-200/80'}`} />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    }
+
                     // Si el módulo no aplica examen o no tiene evaluación asignada (certificación directa)
                     const tieneExamen = esModuloConExamenDisponible(mod.codigo);
                     if (!tieneExamen && notasModulosMap[mod.codigo] === undefined) {
