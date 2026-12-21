@@ -28,7 +28,7 @@ import {
   AlertCircle,
   X
 } from 'lucide-react';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getDiplomadoBySlug } from '@/lib/data/diplomadosData';
 import { getDriveVideoForClass } from '@/lib/data/driveVideos';
@@ -96,6 +96,7 @@ export interface ClaseCompleta {
 export default function ReproductorClasesPage() {
   const params = useParams();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const diplomadoId = params.id as string;
   const moduloQuery = searchParams.get('modulo');
 
@@ -755,10 +756,11 @@ export default function ReproductorClasesPage() {
   const cargarDatosSupabase = useCallback(async () => {
     try {
       setLoading(true);
+      const dipIdBase = diplomadoId.replace(/-\d{6,10}$/, '');
       const [meData, catData, leccData] = await Promise.all([
         fetchWithClientCache('/api/dashboard/me').catch(() => null),
         fetchWithClientCache('/api/admin/catalogo').catch(() => null),
-        fetchWithClientCache(`/api/admin/diplomados-lecciones?slug=${encodeURIComponent(diplomadoId)}`).catch(() => null)
+        fetchWithClientCache(`/api/admin/diplomados-lecciones?slug=${encodeURIComponent(dipIdBase)}`).catch(() => null)
       ]);
 
       if (meData) {
@@ -816,15 +818,17 @@ export default function ReproductorClasesPage() {
 
       if (catData) {
         const todos = catData.diplomados || catData.cursos || catData.todos || [];
-        const targetSlugNorm = diplomadoId.replace(/-\d{6,10}$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        const catItem = todos.find((c: any) => 
-          c.id === diplomadoId || 
-          (c.codigo && c.codigo.toLowerCase() === diplomadoId.toLowerCase()) ||
-          (c.titulo && c.titulo.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlugNorm) ||
-          (c.titulo && c.titulo.toLowerCase().includes(targetSlugNorm))
+        const targetLower = diplomadoId.toLowerCase();
+        const targetSlugNorm = diplomadoId.replace(/-\d{6,10}$/, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const catItem = todos.find((c: any) =>
+          (c.slug && String(c.slug).toLowerCase() === targetLower) ||
+          (c.slug_codigo && targetLower.endsWith(`-${String(c.slug_codigo).toLowerCase()}`))
         );
         if (catItem) {
           setCatalogoMateriales(catItem);
+        } else {
+          router.replace('/dashboard/diplomados');
+          return;
         }
       }
     } catch (e) {
@@ -844,8 +848,9 @@ export default function ReproductorClasesPage() {
 
   // Generar datos combinados con el diplomado base
   const diplomadoActual = useMemo(() => {
-    const dip = getDiplomadoBySlug(diplomadoId) || getDiplomadoBySlug('derecho-minero');
-    const tituloBase = dip?.titulo || diplomadoId.toUpperCase().replace(/-/g, ' ');
+    const dipIdBase = diplomadoId.replace(/-\d{6,10}$/, '');
+    const dip = getDiplomadoBySlug(dipIdBase);
+    const tituloBase = dip?.titulo || dipIdBase.toUpperCase().replace(/-/g, ' ');
     
     let totalClasesContadas = 0;
     let clasesCompletadasContadas = 0;
@@ -883,7 +888,7 @@ export default function ReproductorClasesPage() {
 
             const claseId = `${modCodigoKey}-t${tIdx + 1}-c${claseIdx + 1}`;
             const videoUrlFromTable = isObj ? (claseRow.VideoUrl || claseRow.videoUrl || claseRow.iframe_url) : null;
-            const driveVideoUrl = videoUrlFromTable || (getDriveVideoForClass(diplomadoId, modIdx, totalClasesContadas) || 'https://www.youtube.com/embed/dQw4w9WgXcQ');
+            const driveVideoUrl = videoUrlFromTable || (getDriveVideoForClass(diplomadoId, modIdx, totalClasesContadas) || '');
 
             totalClasesContadas++;
 
@@ -938,7 +943,7 @@ export default function ReproductorClasesPage() {
           const claseTitle = isObj ? (caRow.titulo || caRow.Sesion || `Clase Adicional`) : String(caRow);
           const claseId = `${modCodigoKey}-adic-${cIdx + 1}`;
           const videoUrlFromTable = isObj ? (caRow.VideoUrl || caRow.videoUrl || caRow.iframe_url) : null;
-          const driveVideoUrl = videoUrlFromTable || (getDriveVideoForClass(diplomadoId, modIdx, totalClasesContadas) || 'https://www.youtube.com/embed/dQw4w9WgXcQ');
+          const driveVideoUrl = videoUrlFromTable || (getDriveVideoForClass(diplomadoId, modIdx, totalClasesContadas) || '');
 
           totalClasesContadas++;
 
@@ -1121,7 +1126,7 @@ export default function ReproductorClasesPage() {
           const driveVideoUrl = isObj && (claseTitleStr.videoUrl || claseTitleStr.iframe_url)
             ? (claseTitleStr.videoUrl || claseTitleStr.iframe_url)
             : (getDriveVideoForClass(diplomadoId, modIdx, totalClasesContadas) || mod.videoUrl);
-          const videoUrlFromCatalog = driveVideoUrl || 'https://www.youtube.com/embed/dQw4w9WgXcQ';
+          const videoUrlFromCatalog = driveVideoUrl || '';
           const pdfUrlFromCatalog = isObj ? (claseTitleStr.pdfUrl || claseTitleStr.pdf_url) : mod.pdfUrl;
           const excelUrlFromCatalog = isObj ? (claseTitleStr.excelUrl || claseTitleStr.excel_url) : mod.excelUrl;
 
@@ -1175,16 +1180,8 @@ export default function ReproductorClasesPage() {
         };
       });
 
-      // Clases adicionales (presentes en todos los módulos de forma uniforme)
-      let rawAdicionalesInput = Array.isArray(mod.clasesAdicionales) ? mod.clasesAdicionales : [];
-      if (rawAdicionalesInput.length === 0) {
-        rawAdicionalesInput = [
-          {
-            titulo: 'Clase Adicional: Sesión Especial de Refuerzo y Casuística Práctica',
-            videoUrl: getDriveVideoForClass(diplomadoId, modIdx, 6) || mod.videoUrl
-          }
-        ];
-      }
+      // Sin clases adicionales hardcodeadas (solo contenido real configurado en Supabase)
+      const rawAdicionalesInput: any[] = [];
 
       let clasesAdicionalesProcesadas: ClaseCompleta[] = [];
       if (rawAdicionalesInput.length > 0) {
@@ -1195,7 +1192,7 @@ export default function ReproductorClasesPage() {
           const driveVideoUrl = typeof claseTitleStr === 'object' && claseTitleStr.videoUrl 
             ? claseTitleStr.videoUrl 
             : (getDriveVideoForClass(diplomadoId, modIdx, totalClasesContadas) || mod.videoUrl);
-          const videoUrlFromCatalog = driveVideoUrl || 'https://www.youtube.com/embed/dQw4w9WgXcQ';
+          const videoUrlFromCatalog = driveVideoUrl || '';
           const pdfUrlFromCatalog = typeof claseTitleStr === 'object' ? claseTitleStr.pdfUrl : mod.pdfUrl;
           const excelUrlFromCatalog = typeof claseTitleStr === 'object' ? claseTitleStr.excelUrl : mod.excelUrl;
 
@@ -2749,46 +2746,6 @@ export default function ReproductorClasesPage() {
                         );
                       })}
 
-                      {mod.clasesAdicionales && mod.clasesAdicionales.length > 0 && (
-                        <div className="space-y-1.5 pt-2 border-t border-slate-200/50 dark:border-slate-800/50 mt-2">
-                          <span className="text-[10px] font-bold text-amber-500 uppercase tracking-widest block px-1">
-                            ⭐ CLASE ADICIONAL
-                          </span>
-                          {mod.clasesAdicionales.map((clase: ClaseCompleta) => {
-                            const esClaseSeleccionada = !examenActivoModal && (claseActual?.id === clase.id);
-                            const estaCompletada = estaModCompletado || Boolean(completadosMap[clase.id]);
-
-                            return (
-                              <button 
-                                key={clase.id} 
-                                onClick={() => seleccionarSesion(mod.id, clase)}
-                                className={`w-full p-2.5 rounded-xl flex items-center gap-2.5 text-left transition-all cursor-pointer border ${
-                                  esClaseSeleccionada 
-                                    ? 'bg-indigo-600 text-white border-indigo-500 shadow-md font-bold' 
-                                    : esOscuro 
-                                      ? 'bg-slate-800/60 border-slate-700/60 text-slate-300 hover:bg-slate-800' 
-                                      : 'bg-amber-50/50 border-amber-200/80 text-amber-900 hover:bg-amber-100/80'
-                                }`}
-                              >
-                                <div className="shrink-0">
-                                  {estaCompletada ? (
-                                    <CheckCircle2 className={`w-4 h-4 shrink-0 ${
-                                      esClaseSeleccionada 
-                                        ? '[&>circle]:fill-white [&>circle]:stroke-white [&>path]:stroke-indigo-600 [&>path]:stroke-[2.5]' 
-                                        : '[&>circle]:fill-emerald-500 [&>circle]:stroke-emerald-500 [&>path]:stroke-white [&>path]:stroke-[2.5]'
-                                    }`} strokeWidth={2.2} />
-                                  ) : (
-                                    <CheckCircle2 className={`w-4 h-4 shrink-0 ${esClaseSeleccionada ? 'text-white/70' : 'text-slate-400'}`} strokeWidth={1.8} />
-                                  )}
-                                </div>
-                                <span className="text-xs leading-snug truncate uppercase font-bold flex-1 min-w-0">
-                                  {clase.tituloClase?.toUpperCase()}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
                     </div>
                   ) : (
                     <div className="space-y-1">

@@ -121,14 +121,7 @@ function getLocalCatalogoData() {
         docente: docente,
         temas: temasFormat,
         clases: clasesFormat,
-        clasesAdicionales: Array.isArray(m.clasesAdicionales) && m.clasesAdicionales.length > 0
-          ? m.clasesAdicionales
-          : [
-              {
-                titulo: 'Clase Adicional: Sesión Especial de Refuerzo y Casuística Práctica',
-                videoUrl: ''
-              }
-            ]
+        clasesAdicionales: []
       };
     });
 

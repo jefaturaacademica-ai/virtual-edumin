@@ -30,7 +30,7 @@ import {
   Code,
   X
 } from 'lucide-react';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTheme } from '@/context/theme-context';
 import { useProfile } from '@/context/profile-context';
@@ -110,6 +110,7 @@ function formatearUrlVideoEmbed(url?: string): string {
 export default function ReproductorCursoPage() {
   const params = useParams();
   const searchParams = useSearchParams();
+  const router = useRouter();
   const cursoId = (params.id as string) || '';
 
   const { esOscuro } = useTheme();
@@ -117,6 +118,7 @@ export default function ReproductorCursoPage() {
 
   // Estados de datos de Supabase y Catálogo
   const [loading, setLoading] = useState(true);
+  const [slugNoEncontrado, setSlugNoEncontrado] = useState(false);
   const [completadosMap, setCompletadosMap] = useState<Record<string, boolean>>({});
   const [cursoCatalogo, setCursoCatalogo] = useState<any>(null);
   const [leccionesTabla, setLeccionesTabla] = useState<LeccionRow[]>([]);
@@ -181,51 +183,6 @@ export default function ReproductorCursoPage() {
     }
     window.history.replaceState(null, '', url.toString());
   }, [examenActivoModal, loading]);
-
-  // Base de datos de fallback para cursos cortos cuando aún no se conectan a Supabase
-  const cursosDataFallback: Record<string, { titulo: string; categoria: string; grabaciones: { id: string; titulo: string; duracion: string; videoUrl: string }[]; material: string }> = {
-    'manejo-epps': {
-      titulo: "MANEJO DE EPPS SEGÚN LA NORMA TÉCNICA PERUANA LEY 29783",
-      categoria: "Seguridad Industrial",
-      grabaciones: [
-        { id: 'g1', titulo: 'Sesión 1: Marco normativo de EPPs en la Ley 29783', duracion: '35 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-        { id: 'g2', titulo: 'Sesión 2: Clasificación y categorización de equipos de protección', duracion: '42 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-        { id: 'g3', titulo: 'Sesión 3: Inspección, mantenimiento y casos prácticos', duracion: '38 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      ],
-      material: 'Guia_Practica_EPPs_Ley29783.pdf'
-    },
-    'big-data': {
-      titulo: "FUNDAMENTOS DE BIG DATA Y ANALÍTICA PREDICTIVA PARA OPERACIONES",
-      categoria: "Tecnología Minera",
-      grabaciones: [
-        { id: 'g1', titulo: 'Sesión 1: Introducción al Big Data en entornos industriales', duracion: '45 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-        { id: 'g2', titulo: 'Sesión 2: Recopilación y limpieza de datos operativos', duracion: '50 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-        { id: 'g3', titulo: 'Sesión 3: Modelos predictivos para mantenimiento', duracion: '40 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-        { id: 'g4', titulo: 'Sesión 4: Visualización de KPIs con herramientas modernas', duracion: '35 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      ],
-      material: 'Manual_BigData_Operaciones.pdf'
-    },
-    'riesgos-criticos': {
-      titulo: "GESTIÓN DE RIESGOS CRÍTICOS Y AST",
-      categoria: "Seguridad Industrial",
-      grabaciones: [
-        { id: 'g1', titulo: 'Sesión 1: Identificación de peligros y evaluación de riesgos', duracion: '40 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-        { id: 'g2', titulo: 'Sesión 2: Elaboración y aplicación correcta del AST', duracion: '45 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      ],
-      material: 'Formato_AST_Guia.pdf'
-    },
-    'logistica-minera': {
-      titulo: "INTRODUCCIÓN A LA CADENA DE SUMINISTRO Y LOGÍSTICA MINERA",
-      categoria: "Logística",
-      grabaciones: [
-        { id: 'g1', titulo: 'Sesión 1: Ecosistema logístico en proyectos mineros', duracion: '50 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-        { id: 'g2', titulo: 'Sesión 2: Gestión de inventarios críticos en locación', duracion: '45 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-        { id: 'g3', titulo: 'Sesión 3: Cadena de suministro y selección de proveedores', duracion: '40 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-        { id: 'g4', titulo: 'Sesión 4: Optimización de transporte de minerales', duracion: '45 min', videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ' },
-      ],
-      material: 'Separata_Logistica_Minera.pdf'
-    }
-  };
 
   // Cargar datos de Supabase (/api/dashboard/me, /api/admin/catalogo y /api/admin/diplomados-lecciones)
   const cargarDatosSupabase = useCallback(async () => {
@@ -320,25 +277,21 @@ export default function ReproductorCursoPage() {
           ...(catData.cursos || []),
           ...(catData.todos || [])
         ].filter((c: any) => c.tipo !== 'diplomado' && !String(c.codigo || '').toUpperCase().startsWith('DIP-'));
-        const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
         const targetLower = cursoId.toLowerCase();
-        const targetNorm = norm(cursoId).replace(/-\d{6,10}$/, '');
-        const targetNumeric = /^\d+$/.test(targetNorm) ? `cur-${targetNorm.padStart(2, '0')}` : '';
-        const catItem =
-          todos.find((c: any) =>
-            (c.slug && String(c.slug).toLowerCase() === targetLower) ||
-            (c.slug_codigo && targetLower.endsWith(`-${String(c.slug_codigo).toLowerCase()}`))
-          ) ||
-          todos.find((c: any) =>
-            String(c.id || '').toLowerCase() === targetNorm ||
-            (c.codigo && c.codigo.toLowerCase() === targetNorm) ||
-            (targetNumeric && c.codigo && c.codigo.toLowerCase() === targetNumeric) ||
-            (c.titulo && norm(c.titulo) === targetNorm)
-          ) ||
-          todos.find((c: any) => c.titulo && targetNorm.length > 3 && norm(c.titulo).includes(targetNorm));
+        const catItem = todos.find((c: any) =>
+          (c.slug && String(c.slug).toLowerCase() === targetLower) ||
+          (c.slug_codigo && targetLower.endsWith(`-${String(c.slug_codigo).toLowerCase()}`))
+        );
         if (catItem) {
           resolvedCatItem = catItem;
           setCursoCatalogo(catItem);
+          setSlugNoEncontrado(false);
+        } else {
+          setCursoCatalogo(null);
+          setLeccionesTabla([]);
+          setSlugNoEncontrado(true);
+          router.replace('/dashboard/cursos');
+          return;
         }
       }
 
@@ -1114,7 +1067,7 @@ export default function ReproductorCursoPage() {
     }
   };
 
-  if (loading || !temaActual || !parteActiva) {
+  if (loading || slugNoEncontrado || !temaActual || !parteActiva) {
     return <DashboardLoader />;
   }
 
