@@ -62,7 +62,7 @@ export async function validateCatalogSelection(
     const { data: dipItem } = await admin
       .from('diplomados_y_cursos')
       .select('id, tipo, codigo')
-      .or(`slug.eq.${dipSlug},titulo.ilike.${dipUpper},codigo.ilike.${dipUpper}`)
+      .or(`id.eq.${dipSlug},slug_codigo.eq.${dipSlug},titulo.ilike.${dipUpper},codigo.ilike.${dipUpper}`)
       .limit(1)
       .maybeSingle();
 
@@ -85,7 +85,7 @@ export async function validateCatalogSelection(
     const { data: cursoItem } = await admin
       .from('diplomados_y_cursos')
       .select('id, tipo, codigo')
-      .or(`slug.eq.${cSlug},titulo.ilike.${cUpper},codigo.ilike.${cUpper}`)
+      .or(`id.eq.${cSlug},slug_codigo.eq.${cSlug},titulo.ilike.${cUpper},codigo.ilike.${cUpper}`)
       .limit(1)
       .maybeSingle();
 
@@ -117,8 +117,8 @@ export async function buildDiplomadoEntry(
 
   const { data: catalogItem } = await admin
     .from('diplomados_y_cursos')
-    .select('id, slug, titulo, modulos')
-    .or(`slug.eq.${slug},titulo.ilike.${upper}`)
+    .select('id, slug_codigo, codigo, titulo, modulos')
+    .or(`id.eq.${slug},slug_codigo.eq.${slug},titulo.ilike.${upper},codigo.ilike.${upper}`)
     .limit(1)
     .maybeSingle();
 
@@ -132,8 +132,8 @@ export async function buildDiplomadoEntry(
   }));
 
   return {
-    id: catalogItem?.slug || catalogItem?.id || slug,
-    slug: catalogItem?.slug || slug,
+    id: catalogItem?.slug_codigo || catalogItem?.id || slug,
+    slug: catalogItem?.slug_codigo || slug,
     titulo: catalogItem?.titulo || upper,
     avance: 0,
     fecha_inscripcion: fechaInscripcion,
@@ -153,20 +153,20 @@ export async function buildCursoEntry(
 
   const { data: catalogItem } = await admin
     .from('diplomados_y_cursos')
-    .select('id, slug, codigo, titulo, tipo, categoria, horas, duracion')
-    .or(`slug.eq.${slug},titulo.ilike.${upper},codigo.ilike.${upper}`)
+    .select('id, slug_codigo, codigo, titulo, tipo, categoria, horas')
+    .or(`id.eq.${slug},slug_codigo.eq.${slug},titulo.ilike.${upper},codigo.ilike.${upper}`)
     .limit(1)
     .maybeSingle();
 
   return {
-    id: catalogItem?.slug || catalogItem?.id || slug,
-    slug: catalogItem?.slug || slug,
+    id: catalogItem?.slug_codigo || catalogItem?.id || slug,
+    slug: catalogItem?.slug_codigo || slug,
     codigo: catalogItem?.codigo || slug.toUpperCase(),
     titulo: catalogItem?.titulo || upper,
     tipo: catalogItem?.tipo || 'CURSO',
     categoria: catalogItem?.categoria || 'Curso',
     horas: catalogItem?.horas || '',
-    duracion: catalogItem?.duracion || '',
+    duracion: catalogItem?.horas || '',
     avance: 0,
     nota: 0,
     completado: false,
