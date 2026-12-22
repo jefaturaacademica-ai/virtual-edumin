@@ -595,7 +595,7 @@ export default function PerfilEstudiante() {
           <div className={`mt-8 pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-4 ${esOscuro ? 'border-slate-800' : 'border-slate-100'}`}>
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <ShieldAlert className="w-5 h-5 text-amber-500 shrink-0" />
-              <p className={`text-sm leading-relaxed ${esOscuro ? 'text-slate-400' : 'text-slate-500'}`}>
+              <p className={`text-sm leading-relaxed text-balance ${esOscuro ? 'text-slate-400' : 'text-slate-500'}`}>
                 {solicitudPendiente
                   ? 'Tienes una solicitud pendiente de validación administrativa. Puedes editarla si necesitas corregir algún dato antes de su aprobación.'
                   : 'Tus datos son utilizados para la emisión oficial de tus certificados y diplomas digitales. La modificación pasará a validación de administración.'}
@@ -691,7 +691,7 @@ export default function PerfilEstudiante() {
           <div className={`pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-4 ${esOscuro ? 'border-slate-800' : 'border-slate-100'}`}>
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <Phone className="w-5 h-5 text-emerald-500 shrink-0" />
-              <p className={`text-sm leading-relaxed ${esOscuro ? 'text-slate-400' : 'text-slate-500'}`}>
+              <p className={`text-sm leading-relaxed text-balance ${esOscuro ? 'text-slate-400' : 'text-slate-500'}`}>
                 Mantén actualizados tus canales de contacto directo para recibir notificaciones académicas, cronogramas y alertas del aula virtual.
               </p>
             </div>

@@ -258,7 +258,7 @@ export async function GET(request?: Request) {
     const profiles = (rawProfiles || []).filter((p: any) => {
       const rolesObj = p.roles && typeof p.roles === 'object' ? p.roles : null;
       if (rolesObj) {
-        return rolesObj.academico === 'ESTUDIANTE' || Boolean(rolesObj.administrativo);
+        return rolesObj.academico === 'ESTUDIANTE';
       }
       return Boolean(p.paquete_adquirido);
     });
@@ -2070,18 +2070,16 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'Perfil de estudiante no encontrado.' }, { status: 404 });
     }
 
-    const rolAdmin = String((targetProfile as any).roles?.administrativo || '').toUpperCase();
-    if (rolAdmin === 'SUPERADMIN' || rolAdmin === 'ADMIN') {
-      return NextResponse.json(
-        { error: 'No está permitido eliminar cuentas administrativas desde este módulo.' },
-        { status: 403 }
-      );
-    }
+    const rolesObj = (targetProfile as any).roles && typeof (targetProfile as any).roles === 'object'
+      ? (targetProfile as any).roles
+      : {};
+    const rolAdmin = String(rolesObj?.administrativo || '').trim().toUpperCase();
+    const tieneRolAdministrativo = Boolean(rolAdmin && rolAdmin !== 'NONE' && rolAdmin !== 'NULL');
 
     const targetId = targetProfile.id;
     const targetDni = String(targetProfile.numero_documento || numero_documento || '').trim();
 
-    // Borrado total (Opción B): limpiar todas las tablas asociadas al estudiante
+    // Limpiar registros académicos y pagos del estudiante
     if (targetId) {
       await admin.from('certificaciones').delete().eq('profile_id', targetId);
     }
@@ -2094,7 +2092,50 @@ export async function DELETE(request: Request) {
       await admin.from('pagos').delete().eq('profile_id', targetId);
     }
 
-    // Eliminar perfil y usuario en Supabase Auth
+    if (tieneRolAdministrativo) {
+      // Cuenta dual (académico + administrativo): solo eliminar la parte académica y conservar el usuario administrativo
+      const nuevosRoles = { ...rolesObj, academico: null };
+      const { error: updProfErr } = await admin
+        .from('profiles')
+        .update({
+          diplomados: [],
+          cursos: [],
+          roles: nuevosRoles,
+        })
+        .eq('id', targetId);
+
+      if (updProfErr) {
+        return NextResponse.json(
+          { error: `Error al limpiar perfil académico en Supabase: ${updProfErr.message}` },
+          { status: 500 }
+        );
+      }
+
+      try {
+        await admin.from('audit_logs').insert({
+          usuario_email: 'admin@edumin.pe',
+          accion: 'PERFIL_ACADEMICO_ELIMINADO_CUENTA_DUAL',
+          detalles: {
+            studentId: targetId,
+            numero_documento: targetDni,
+            estudiante: `${targetProfile.nombres || ''} ${targetProfile.apellidos || ''}`.trim(),
+            rol_administrativo_conservado: rolAdmin,
+          },
+        });
+      } catch (e) {
+        console.error('Error registrando auditoría de limpieza académica:', e);
+      }
+
+      invalidateEstudiantesCache();
+
+      return NextResponse.json({
+        success: true,
+        soloAcademico: true,
+        message: 'Se eliminó el perfil académico del estudiante. Su cuenta y permisos administrativos se mantuvieron intactos.',
+      });
+    }
+
+    // Cuenta únicamente académica: borrado total (profiles + auth.users)
     const { error: delProfErr } = await admin.from('profiles').delete().eq('id', targetId);
     if (delProfErr) {
       return NextResponse.json(

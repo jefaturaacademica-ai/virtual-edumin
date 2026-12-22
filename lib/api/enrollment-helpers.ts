@@ -117,12 +117,17 @@ export async function buildDiplomadoEntry(
 
   const { data: catalogItem } = await admin
     .from('diplomados_y_cursos')
-    .select('id, slug_codigo, codigo, titulo, modulos')
+    .select('id, slug_codigo, codigo, titulo, tipo, modulos')
     .or(`id.eq.${slug},slug_codigo.eq.${slug},titulo.ilike.${upper},codigo.ilike.${upper}`)
+    .ilike('tipo', 'diplomado')
     .limit(1)
     .maybeSingle();
 
-  const rawModulos = Array.isArray(catalogItem?.modulos) ? catalogItem.modulos : [];
+  if (!catalogItem) {
+    throw new Error(`El diplomado "${clean}" no existe en el catálogo oficial de diplomados.`);
+  }
+
+  const rawModulos = Array.isArray(catalogItem.modulos) ? catalogItem.modulos : [];
   const modulos = rawModulos.map((m: any, idx: number) => ({
     id: m?.id || m?.codigo || `MÓDULO ${String(idx + 1).padStart(2, '0')}`,
     codigo: m?.codigo || m?.id || `MÓDULO ${String(idx + 1).padStart(2, '0')}`,
@@ -132,9 +137,10 @@ export async function buildDiplomadoEntry(
   }));
 
   return {
-    id: catalogItem?.slug_codigo || catalogItem?.id || slug,
-    slug: catalogItem?.slug_codigo || slug,
-    titulo: catalogItem?.titulo || upper,
+    id: catalogItem.slug_codigo || catalogItem.id || slug,
+    slug: catalogItem.slug_codigo || slug,
+    ...(catalogItem.codigo ? { codigo: catalogItem.codigo } : {}),
+    titulo: catalogItem.titulo,
     avance: 0,
     fecha_inscripcion: fechaInscripcion,
     modulos,
@@ -158,15 +164,19 @@ export async function buildCursoEntry(
     .limit(1)
     .maybeSingle();
 
+  if (!catalogItem) {
+    throw new Error(`El curso o taller "${clean}" no existe en el catálogo oficial.`);
+  }
+
   return {
-    id: catalogItem?.slug_codigo || catalogItem?.id || slug,
-    slug: catalogItem?.slug_codigo || slug,
-    codigo: catalogItem?.codigo || slug.toUpperCase(),
-    titulo: catalogItem?.titulo || upper,
-    tipo: catalogItem?.tipo || 'CURSO',
-    categoria: catalogItem?.categoria || 'Curso',
-    horas: catalogItem?.horas || '',
-    duracion: catalogItem?.horas || '',
+    id: catalogItem.slug_codigo || catalogItem.id || slug,
+    slug: catalogItem.slug_codigo || slug,
+    codigo: catalogItem.codigo || slug.toUpperCase(),
+    titulo: catalogItem.titulo,
+    tipo: catalogItem.tipo || 'CURSO',
+    categoria: catalogItem.categoria || 'Curso',
+    horas: catalogItem.horas || '',
+    duracion: catalogItem.horas || '',
     avance: 0,
     nota: 0,
     completado: false,

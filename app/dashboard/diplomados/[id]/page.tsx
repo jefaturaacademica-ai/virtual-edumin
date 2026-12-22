@@ -1615,6 +1615,26 @@ export default function ReproductorClasesPage() {
           dni: '71234567'
         })
       });
+
+      // Si el módulo NO aplica examen y acaba de completar todas sus clases, mostrar encuesta automáticamente
+      const modObj = diplomadoActual?.modulos?.find((m: any) => m.id === modId || m.codigo === modId);
+      if (modObj && Array.isArray(modObj.clases) && modObj.clases.length > 0 && !esModuloConExamenDisponible(modObj.codigo || modId)) {
+        const modCompleto = modObj.clases.every((c: any) =>
+          nuevoMap[c.id] !== undefined ? Boolean(nuevoMap[c.id]) : Boolean(c.completada)
+        );
+        if (modCompleto) {
+          const modTitEnc = modObj.nombre || modObj.codigo || modId;
+          const encRes = await fetch(
+            `/api/dashboard/encuestas?tipo_programa=MODULO&programa_codigo=${encodeURIComponent(codigoDipActual || diplomadoId)}&programa_titulo=${encodeURIComponent(diplomadoActual?.titulo || '')}&modulo_titulo=${encodeURIComponent(modTitEnc)}`
+          );
+          if (encRes.ok) {
+            const encData = await encRes.json();
+            if (encData?.pendiente && encData?.modelo) {
+              setEncuestaModuloModal({ modelo: encData.modelo, moduloTitulo: modTitEnc });
+            }
+          }
+        }
+      }
     } catch (err) {
       console.error('Error al autocompletar lección:', err);
     } finally {

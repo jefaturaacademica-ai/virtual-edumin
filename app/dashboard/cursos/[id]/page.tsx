@@ -707,6 +707,33 @@ export default function ReproductorCursoPage() {
     }
   }, [parteActiva, loading, completadosMap, marcarLeccionCompletadaAuto]);
 
+  // Si el curso/taller NO aplica examen, disparar la encuesta automáticamente al llegar al 100% de avance
+  const encuestaSinExamenVerificadaRef = useRef(false);
+  useEffect(() => {
+    if (
+      loading ||
+      encuestaSinExamenVerificadaRef.current ||
+      configExamenActivo?.aplica_examen !== false ||
+      avancePorcentaje < 100 ||
+      !cursoEstructurado.titulo
+    ) {
+      return;
+    }
+    encuestaSinExamenVerificadaRef.current = true;
+    const esTallerCur = String(codigoCursoActual || '').toUpperCase().startsWith('TAL-');
+    const tipoEnc: 'CURSO' | 'TALLER' = esTallerCur ? 'TALLER' : 'CURSO';
+    fetch(
+      `/api/dashboard/encuestas?tipo_programa=${tipoEnc}&programa_codigo=${encodeURIComponent(codigoCursoActual || cursoId)}&programa_titulo=${encodeURIComponent(cursoEstructurado.titulo)}`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((encData) => {
+        if (encData?.pendiente && encData?.modelo) {
+          setEncuestaCursoModal({ modelo: encData.modelo, tipoPrograma: tipoEnc });
+        }
+      })
+      .catch(() => {});
+  }, [loading, configExamenActivo?.aplica_examen, avancePorcentaje, codigoCursoActual, cursoId, cursoEstructurado.titulo]);
+
   const irAAnterior = () => {
     if (itemAnterior) {
       seleccionarParte(itemAnterior.tema, itemAnterior.parte.numero);
