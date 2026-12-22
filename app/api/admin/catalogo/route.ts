@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { construirSlugPrograma } from '@/lib/utils/slugCatalogo';
 import { ALL_DIPLOMADOS } from '@/lib/data/diplomadosData';
 import { obtenerTallerParaDiplomado } from '@/lib/utils/tallerAsignado';
 import { 
@@ -434,10 +435,7 @@ function reconstruirDiplomadosDesdeLecciones(leccionesRows: any[], cursosSupabas
       nivel: cursoExistente?.nivel ?? null,
       precio: cursoExistente?.precio ?? localDip?.precio ?? 150.00,
       mostrar_en_catalogo: cursoExistente?.mostrar_en_catalogo !== false,
-      slug_codigo: cursoExistente?.slug_codigo || null,
-      slug: cursoExistente?.slug_codigo
-        ? `${String(titulo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}-${cursoExistente.slug_codigo}`
-        : id,
+      slug: construirSlugPrograma({ titulo, id: cursoExistente?.id || id }),
       modulos
     };
   });
@@ -551,10 +549,7 @@ export async function GET(request?: Request) {
         nivel: c.nivel ?? null,
         precio: c.precio ?? (tipo === 'taller' ? 100.00 : 150.00),
         mostrar_en_catalogo: c.mostrar_en_catalogo !== false,
-        slug_codigo: c.slug_codigo || null,
-        slug: c.slug_codigo
-          ? `${String(c.titulo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}-${c.slug_codigo}`
-          : c.id,
+        slug: construirSlugPrograma({ titulo: c.titulo, id: c.id }),
         modulos: [],
         temas: temasOficiales,
         lecciones: leccionesDetalladas
@@ -707,7 +702,6 @@ export async function POST(request: Request) {
       nivel: nivel !== undefined && nivel !== '' ? nivel : null,
       precio: Number(precio) || 150.00,
       mostrar_en_catalogo: body.mostrar_en_catalogo !== undefined ? Boolean(body.mostrar_en_catalogo) : true,
-      slug_codigo: body.slug_codigo || String(Math.floor(10000000 + Math.random() * 90000000)),
       ...(tipoNormalizado === 'diplomado' && Array.isArray(modulos) ? {
         modulos: modulos.map((m: any, idx: number) => ({
           codigo: m.codigo ? String(m.codigo).trim() : `Módulo ${String(idx + 1).padStart(2, '0')}`,
@@ -724,11 +718,10 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (error) {
-      // Si mostrar_en_catalogo o slug_codigo aún no existen en Supabase, reintentar sin ellas
-      if (error.message?.includes('mostrar_en_catalogo') || error.message?.includes('slug_codigo') || error.code === 'PGRST204') {
+      // Si mostrar_en_catalogo aún no existe en Supabase, reintentar sin ella
+      if (error.message?.includes('mostrar_en_catalogo') || error.code === 'PGRST204') {
         const withoutOptional = { ...productoData };
         delete withoutOptional.mostrar_en_catalogo;
-        delete withoutOptional.slug_codigo;
         const retry = await admin.from('diplomados_y_cursos').upsert(withoutOptional).select().maybeSingle();
         if (!retry.error) {
           data = retry.data || withoutOptional;

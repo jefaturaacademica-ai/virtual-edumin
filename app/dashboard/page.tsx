@@ -112,7 +112,7 @@ export default async function DashboardPage() {
   try {
     const { data: catData } = await admin
       .from('diplomados_y_cursos')
-      .select('id, codigo, titulo, slug_codigo');
+      .select('id, codigo, titulo');
     if (Array.isArray(catData)) catalogoItems = catData;
   } catch {
     // Continuar con respaldo si falla la consulta

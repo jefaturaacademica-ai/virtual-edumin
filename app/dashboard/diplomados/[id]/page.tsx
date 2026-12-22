@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { limpiarSufijoSlug } from '@/lib/utils/slugCatalogo';
 import EncuestaModal from '@/components/dashboard/EncuestaModal';
 import type { EncuestaModelo } from '@/lib/types/encuestas';
 import { 
@@ -809,7 +810,7 @@ export default function ReproductorClasesPage() {
   const cargarDatosSupabase = useCallback(async () => {
     try {
       setLoading(true);
-      const dipIdBase = diplomadoId.replace(/-\d{6,10}$/, '');
+      const dipIdBase = limpiarSufijoSlug(diplomadoId);
       const [meData, catData, leccData] = await Promise.all([
         fetchWithClientCache('/api/dashboard/me').catch(() => null),
         fetchWithClientCache('/api/admin/catalogo').catch(() => null),

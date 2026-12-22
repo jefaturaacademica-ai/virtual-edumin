@@ -8,20 +8,38 @@ export function slugificarTitulo(titulo?: string | null): string {
 }
 
 /**
+ * Extrae los primeros 8 caracteres antes del primer guion de un UUID
+ * (ej. "8b3c1f2a-9d10-4c2b-b3a1-..." -> "8b3c1f2a").
+ */
+export function extraerPrefijoUuid(id?: string | null): string | null {
+  const clean = String(id || '').trim().toLowerCase();
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(clean)) {
+    return clean.split('-')[0];
+  }
+  return null;
+}
+
+/**
+ * Limpia el sufijo de 8 caracteres (hex de UUID o numérico legado) al final de un slug de URL.
+ */
+export function limpiarSufijoSlug(slug?: string | null): string {
+  return String(slug || '').replace(/-(?:[0-9a-f]{8}|\d{6,10})$/i, '');
+}
+
+/**
  * Construye el slug final oficial de un programa del catálogo:
- * `${slugificarTitulo(titulo)}-${slug_codigo}` si tiene `slug_codigo`, o `fallbackId` en caso contrario.
+ * `${slugificarTitulo(titulo)}-${id.split('-')[0]}` usando el primer bloque del UUID.
  */
 export function construirSlugPrograma(params: {
   titulo?: string | null;
-  slug_codigo?: string | null;
   id?: string | null;
 }): string {
-  const codigo = String(params.slug_codigo || '').trim();
+  const prefijo = extraerPrefijoUuid(params.id);
   const base = slugificarTitulo(params.titulo);
-  if (codigo) {
-    return base ? `${base}-${codigo}` : codigo;
+  if (prefijo) {
+    return base ? `${base}-${prefijo}` : prefijo;
   }
-  return String(params.id || base || '').trim();
+  return String(base || params.id || '').trim();
 }
 
 function normTituloComparacion(s?: string | null): string {
@@ -38,7 +56,7 @@ function normTituloComparacion(s?: string | null): string {
  */
 export function resolverSlugProgramaDesdeCatalogo(
   item: { id?: string; slug?: string; codigo?: string; titulo?: string } | null,
-  catalogoItems: Array<{ id?: string; codigo?: string; titulo?: string; slug_codigo?: string | null }>
+  catalogoItems: Array<{ id?: string; codigo?: string; titulo?: string }>
 ): string | null {
   if (!item || !Array.isArray(catalogoItems) || catalogoItems.length === 0) return null;
   const codUp = String(item.codigo || '').trim().toUpperCase();
@@ -47,12 +65,9 @@ export function resolverSlugProgramaDesdeCatalogo(
 
   const match = catalogoItems.find((c) => {
     if (codUp && c.codigo && String(c.codigo).trim().toUpperCase() === codUp) return true;
-    if (
-      idLow &&
-      (String(c.id || '').trim().toLowerCase() === idLow ||
-        String(c.slug_codigo || '').trim().toLowerCase() === idLow)
-    ) {
-      return true;
+    if (idLow && c.id) {
+      const cIdLow = String(c.id).trim().toLowerCase();
+      if (cIdLow === idLow || extraerPrefijoUuid(cIdLow) === idLow) return true;
     }
     if (titNorm && c.titulo && normTituloComparacion(c.titulo) === titNorm) return true;
     return false;
@@ -61,7 +76,6 @@ export function resolverSlugProgramaDesdeCatalogo(
   if (!match) return null;
   return construirSlugPrograma({
     titulo: match.titulo || item.titulo,
-    slug_codigo: match.slug_codigo,
     id: match.id,
   });
 }

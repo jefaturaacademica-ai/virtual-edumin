@@ -62,7 +62,7 @@ export async function validateCatalogSelection(
     const { data: dipItem } = await admin
       .from('diplomados_y_cursos')
       .select('id, tipo, codigo')
-      .or(`id.eq.${dipSlug},slug_codigo.eq.${dipSlug},titulo.ilike.${dipUpper},codigo.ilike.${dipUpper}`)
+      .or(`titulo.ilike.${dipUpper},codigo.ilike.${dipUpper}`)
       .limit(1)
       .maybeSingle();
 
@@ -85,7 +85,7 @@ export async function validateCatalogSelection(
     const { data: cursoItem } = await admin
       .from('diplomados_y_cursos')
       .select('id, tipo, codigo')
-      .or(`id.eq.${cSlug},slug_codigo.eq.${cSlug},titulo.ilike.${cUpper},codigo.ilike.${cUpper}`)
+      .or(`titulo.ilike.${cUpper},codigo.ilike.${cUpper}`)
       .limit(1)
       .maybeSingle();
 
@@ -117,8 +117,8 @@ export async function buildDiplomadoEntry(
 
   const { data: catalogItem } = await admin
     .from('diplomados_y_cursos')
-    .select('id, slug_codigo, codigo, titulo, tipo, modulos')
-    .or(`id.eq.${slug},slug_codigo.eq.${slug},titulo.ilike.${upper},codigo.ilike.${upper}`)
+    .select('id, codigo, titulo, tipo, modulos')
+    .or(`titulo.ilike.${upper},codigo.ilike.${upper}`)
     .ilike('tipo', 'diplomado')
     .limit(1)
     .maybeSingle();
@@ -129,7 +129,6 @@ export async function buildDiplomadoEntry(
 
   const rawModulos = Array.isArray(catalogItem.modulos) ? catalogItem.modulos : [];
   const modulos = rawModulos.map((m: any, idx: number) => ({
-    id: m?.id || m?.codigo || `MÓDULO ${String(idx + 1).padStart(2, '0')}`,
     codigo: m?.codigo || m?.id || `MÓDULO ${String(idx + 1).padStart(2, '0')}`,
     nombre: m?.nombre || m?.titulo || `Módulo ${idx + 1}`,
     nota: 0,
@@ -137,9 +136,7 @@ export async function buildDiplomadoEntry(
   }));
 
   return {
-    id: catalogItem.slug_codigo || catalogItem.id || slug,
-    slug: catalogItem.slug_codigo || slug,
-    ...(catalogItem.codigo ? { codigo: catalogItem.codigo } : {}),
+    codigo: catalogItem.codigo || slug.toUpperCase(),
     titulo: catalogItem.titulo,
     avance: 0,
     fecha_inscripcion: fechaInscripcion,
@@ -159,8 +156,8 @@ export async function buildCursoEntry(
 
   const { data: catalogItem } = await admin
     .from('diplomados_y_cursos')
-    .select('id, slug_codigo, codigo, titulo, tipo, categoria, horas')
-    .or(`id.eq.${slug},slug_codigo.eq.${slug},titulo.ilike.${upper},codigo.ilike.${upper}`)
+    .select('id, codigo, titulo, tipo, categoria, horas')
+    .or(`titulo.ilike.${upper},codigo.ilike.${upper}`)
     .limit(1)
     .maybeSingle();
 
@@ -169,8 +166,6 @@ export async function buildCursoEntry(
   }
 
   return {
-    id: catalogItem.slug_codigo || catalogItem.id || slug,
-    slug: catalogItem.slug_codigo || slug,
     codigo: catalogItem.codigo || slug.toUpperCase(),
     titulo: catalogItem.titulo,
     tipo: catalogItem.tipo || 'CURSO',
