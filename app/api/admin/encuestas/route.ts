@@ -130,6 +130,7 @@ export async function POST(request: NextRequest) {
 
     const nombre = String(body?.nombre || '').trim();
     const descripcion = String(body?.descripcion || '').trim() || null;
+    const indicaciones = String(body?.indicaciones || '').trim() || null;
     const tipoAplicacion: TipoAplicacionEncuesta = TIPOS_APLICACION_VALIDOS.includes(body?.tipo_aplicacion)
       ? body.tipo_aplicacion
       : 'GLOBAL_CURSO';
@@ -161,6 +162,7 @@ export async function POST(request: NextRequest) {
         registro_tipo: 'MODELO',
         nombre,
         descripcion,
+        indicaciones,
         tipo_aplicacion: tipoAplicacion,
         programas_codigos: tipoAplicacion === 'ESPECIFICA' ? programasCodigos : [],
         activa,
@@ -211,6 +213,9 @@ export async function PATCH(request: NextRequest) {
     }
     if (body.descripcion !== undefined) {
       updates.descripcion = String(body.descripcion || '').trim() || null;
+    }
+    if (body.indicaciones !== undefined) {
+      updates.indicaciones = String(body.indicaciones || '').trim() || null;
     }
     if (body.tipo_aplicacion !== undefined && TIPOS_APLICACION_VALIDOS.includes(body.tipo_aplicacion)) {
       updates.tipo_aplicacion = body.tipo_aplicacion;

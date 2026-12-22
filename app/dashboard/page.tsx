@@ -23,6 +23,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { calculateEduminCredits, derivePaymentStateForCredits, sumarCreditosDesdePagos } from "@/lib/utils/credits";
 import { parsearDetalleFinanciero } from "@/lib/utils/detalleFinanciero";
+import { resolverSlugProgramaDesdeCatalogo } from "@/lib/utils/slugCatalogo";
 import { formatearFechaVisual, resolverFechaVencimiento, evaluarEstadoDeuda } from "@/lib/utils/fechasCuotas";
 import { getDiplomadoByTitleOrSlug } from "@/lib/data/diplomadosData";
 import {
@@ -106,6 +107,20 @@ export default async function DashboardPage() {
   const paqueteKey = (safeProfile.paquete_adquirido || '').toUpperCase();
   const configPaqueteActual = paqueteKey ? resolverConfigPaqueteEstudiante(safeProfile, paquetesConfig) : null;
 
+  // Consultar catálogo oficial para resolver los slugs actuales (`slug_codigo`) en las tarjetas del dashboard
+  let catalogoItems: any[] = [];
+  try {
+    const { data: catData } = await admin
+      .from('diplomados_y_cursos')
+      .select('id, codigo, titulo, slug_codigo');
+    if (Array.isArray(catData)) catalogoItems = catData;
+  } catch {
+    // Continuar con respaldo si falla la consulta
+  }
+
+  const resolverSlugCatalogo = (item: { id?: string; slug?: string; codigo?: string; titulo?: string } | null): string | null =>
+    resolverSlugProgramaDesdeCatalogo(item, catalogoItems);
+
   // 1. DIPLOMADO DINÁMICO DEL ESTUDIANTE:
   const parsedDips = parseDiplomadosFromProfile(safeProfile);
   
@@ -160,13 +175,20 @@ export default async function DashboardPage() {
       moduloTexto = nombre && nombre.toLowerCase() !== codigo.toLowerCase() ? `${codigo}: ${nombre}` : codigo;
     }
 
+    const slugCatalogoDip = resolverSlugCatalogo({
+      id: activeDip.id,
+      slug: slugOficial,
+      codigo: (activeDip as any).codigo,
+      titulo: tituloOficial,
+    });
+
     diplomadoData = {
       tiene: true,
       titulo: tituloOficial,
-      slug: slugOficial,
+      slug: slugCatalogoDip || slugOficial,
       avance: Math.min(100, Math.max(0, Number(activeDip.avance || 0))),
       moduloTexto,
-      link: `/dashboard/diplomados/${activeDip.id || slugOficial}`
+      link: `/dashboard/diplomados/${slugCatalogoDip || activeDip.id || slugOficial}`
     };
   } else {
     diplomadoData = {
@@ -201,23 +223,34 @@ export default async function DashboardPage() {
 
   if (activeCur) {
     const curId = activeCur.id || activeCur.codigo || 'cur-01';
+    const slugCatalogoCur = resolverSlugCatalogo({
+      id: activeCur.id,
+      slug: (activeCur as any).slug,
+      codigo: activeCur.codigo,
+      titulo: activeCur.titulo,
+    });
     cursoData = {
       tiene: true,
       titulo: activeCur.titulo || 'Mi Curso',
-      id: curId,
+      id: slugCatalogoCur || curId,
       avance: Math.min(100, Math.max(0, Number(activeCur.avance || 0))),
       sesionTexto: activeCur.tipo ? `${activeCur.tipo} DE ESPECIALIZACIÓN` : 'CURSO DE ESPECIALIZACIÓN',
-      link: `/dashboard/cursos/${curId}`
+      link: `/dashboard/cursos/${slugCatalogoCur || curId}`
     };
   } else if (diplomadoData.tiene) {
     const tallerOficial = obtenerTallerParaDiplomado(diplomadoData.titulo);
+    const slugCatalogoTal = resolverSlugCatalogo({
+      id: tallerOficial.id,
+      codigo: (tallerOficial as any).codigo,
+      titulo: tallerOficial.titulo,
+    });
     cursoData = {
       tiene: true,
       titulo: tallerOficial.titulo,
-      id: tallerOficial.id,
+      id: slugCatalogoTal || tallerOficial.id,
       avance: 0,
       sesionTexto: 'TALLER OFICIAL DE REGALO',
-      link: `/dashboard/cursos/${tallerOficial.id}`
+      link: `/dashboard/cursos/${slugCatalogoTal || tallerOficial.id}`
     };
   } else {
     cursoData = {

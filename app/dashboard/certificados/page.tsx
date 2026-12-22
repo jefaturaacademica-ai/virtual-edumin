@@ -1012,7 +1012,7 @@ function CertificadosContent() {
     programaCodigo: string;
     programaTitulo: string;
     moduloTitulo?: string;
-    certParams: {
+    certParams?: {
       tipo: 'Diplomado' | 'Modular' | 'Curso' | 'Taller';
       titulo: string;
       subtitulo?: string;
@@ -1022,6 +1022,20 @@ function CertificadosContent() {
       fechaFin?: string;
       codigo: string;
       modelo_id?: string;
+    };
+    previewParams?: {
+      titulo: string;
+      subtitulo: string;
+      categoria?: string;
+      fecha: string;
+      fechaInicio?: string;
+      fechaFin?: string;
+      codigo: string;
+      horas?: string;
+      modelo_id?: string;
+      nota?: number;
+      modulosEn?: string[];
+      tipo: 'Diplomado' | 'Modular' | 'Curso' | 'Taller' | 'CIP' | 'MIAMI';
     };
   } | null>(null);
 
@@ -1321,20 +1335,55 @@ function CertificadosContent() {
     }, 1200);
   };
 
-  const abrirVistaPrevia = (certData: {
-    titulo: string;
-    subtitulo: string;
-    categoria?: string;
-    fecha: string;
-    fechaInicio?: string;
-    fechaFin?: string;
-    codigo: string;
-    horas?: string;
-    modelo_id?: string;
-    nota?: number;
-    modulosEn?: string[];
-    tipo: 'Diplomado' | 'Modular' | 'Curso' | 'Taller' | 'CIP' | 'MIAMI';
-  }) => {
+  const abrirVistaPrevia = async (
+    certData: {
+      titulo: string;
+      subtitulo: string;
+      categoria?: string;
+      fecha: string;
+      fechaInicio?: string;
+      fechaFin?: string;
+      codigo: string;
+      horas?: string;
+      modelo_id?: string;
+      nota?: number;
+      modulosEn?: string[];
+      tipo: 'Diplomado' | 'Modular' | 'Curso' | 'Taller' | 'CIP' | 'MIAMI';
+    },
+    omitirVerificacionEncuesta = false
+  ) => {
+    if (!omitirVerificacionEncuesta && ['Diplomado', 'Modular', 'Curso', 'Taller'].includes(certData.tipo)) {
+      const tipoProgramaMap: Record<string, 'MODULO' | 'CURSO' | 'TALLER' | 'DIPLOMADO'> = {
+        Diplomado: 'DIPLOMADO',
+        Modular: 'MODULO',
+        Curso: 'CURSO',
+        Taller: 'TALLER',
+      };
+      const tipoProg = tipoProgramaMap[certData.tipo] || 'CURSO';
+      const progTit = certData.tipo === 'Modular' ? (certData.subtitulo || certData.titulo) : certData.titulo;
+      const modTit = certData.tipo === 'Modular' ? certData.titulo : '';
+      try {
+        const encRes = await fetch(
+          `/api/dashboard/encuestas?tipo_programa=${encodeURIComponent(tipoProg)}&programa_codigo=${encodeURIComponent(certData.codigo)}&programa_titulo=${encodeURIComponent(progTit)}${modTit ? `&modulo_titulo=${encodeURIComponent(modTit)}` : ''}`
+        );
+        if (encRes.ok) {
+          const encData = await encRes.json();
+          if (encData?.pendiente && encData?.modelo) {
+            setEncuestaPendienteCert({
+              modelo: encData.modelo,
+              tipoPrograma: tipoProg,
+              programaCodigo: certData.codigo,
+              programaTitulo: progTit,
+              moduloTitulo: modTit || undefined,
+              previewParams: certData,
+            });
+            return;
+          }
+        }
+      } catch {
+        // Si falla la consulta de encuesta, no bloquear la vista previa
+      }
+    }
     setCopiadoLink(false);
     setModalVistaPrevia({ abierto: true, ...certData });
   };
@@ -3264,9 +3313,12 @@ function CertificadosContent() {
         onClose={() => setEncuestaPendienteCert(null)}
         onEnviada={() => {
           const params = encuestaPendienteCert?.certParams;
+          const preview = encuestaPendienteCert?.previewParams;
           setEncuestaPendienteCert(null);
           if (params) {
             descargarCertificadoDirecto(params, true);
+          } else if (preview) {
+            abrirVistaPrevia(preview, true);
           }
         }}
       />

@@ -1324,6 +1324,38 @@ export default function ReproductorClasesPage() {
     }
   }, [diplomadoActual?.titulo]);
 
+  // Si el estudiante vuelve a entrar al diplomado y tiene un módulo ya rendido (o al 100% sin examen) con encuesta pendiente, mostrarla una vez
+  const encuestaPendienteIngresoRef = useRef(false);
+  useEffect(() => {
+    if (loading || !intentosCargados || !disponibilidadExamenesCargada || encuestaPendienteIngresoRef.current || !diplomadoActual?.titulo) {
+      return;
+    }
+    const modConNota = Object.keys(notasModulosMap)[0];
+    const modSinEx = !modConNota
+      ? (diplomadoActual.modulos || []).find((m: any) => {
+          const cod = m.codigo || m.id;
+          if (esModuloConExamenDisponible(cod)) return false;
+          return Array.isArray(m.clases) && m.clases.length > 0 && m.clases.every((c: any) =>
+            completadosMap[c.id] !== undefined ? Boolean(completadosMap[c.id]) : Boolean(c.completada)
+          );
+        })
+      : null;
+    const modTit = modConNota || modSinEx?.nombre || modSinEx?.codigo;
+    if (!modTit) return;
+
+    encuestaPendienteIngresoRef.current = true;
+    fetch(
+      `/api/dashboard/encuestas?tipo_programa=MODULO&programa_codigo=${encodeURIComponent(codigoDipActual || diplomadoId)}&programa_titulo=${encodeURIComponent(diplomadoActual.titulo)}&modulo_titulo=${encodeURIComponent(modTit)}`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((encData) => {
+        if (encData?.pendiente && encData?.modelo) {
+          setEncuestaModuloModal({ modelo: encData.modelo, moduloTitulo: modTit });
+        }
+      })
+      .catch(() => {});
+  }, [loading, intentosCargados, disponibilidadExamenesCargada, diplomadoActual, notasModulosMap, completadosMap, codigoDipActual, diplomadoId, esModuloConExamenDisponible]);
+
   const modInicial = useMemo(() => {
     if (!diplomadoActual?.modulos?.length) return null;
     if (!moduloQuery) return diplomadoActual.modulos[0];

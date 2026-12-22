@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import AdminSidebar from '@/components/admin/admin-sidebar';
+import EncuestaModal from '@/components/dashboard/EncuestaModal';
 import {
   ClipboardList,
   Plus,
@@ -59,6 +60,7 @@ export default function AdminEncuestasPage() {
   const [guardando, setGuardando] = useState(false);
   const [formNombre, setFormNombre] = useState('');
   const [formDescripcion, setFormDescripcion] = useState('');
+  const [formIndicaciones, setFormIndicaciones] = useState('');
   const [formTipoAplicacion, setFormTipoAplicacion] = useState<TipoAplicacionEncuesta>('GLOBAL_CURSO');
   const [formProgramasCodigos, setFormProgramasCodigos] = useState<string[]>([]);
   const [formEsPredeterminada, setFormEsPredeterminada] = useState(false);
@@ -128,6 +130,7 @@ export default function AdminEncuestasPage() {
     setEditandoId(null);
     setFormNombre('');
     setFormDescripcion('');
+    setFormIndicaciones('');
     setFormTipoAplicacion('GLOBAL_CURSO');
     setFormProgramasCodigos([]);
     setFormEsPredeterminada(false);
@@ -150,6 +153,7 @@ export default function AdminEncuestasPage() {
     setEditandoId(modelo.id);
     setFormNombre(modelo.nombre || '');
     setFormDescripcion(modelo.descripcion || '');
+    setFormIndicaciones(modelo.indicaciones || '');
     setFormTipoAplicacion(modelo.tipo_aplicacion || 'GLOBAL_CURSO');
     setFormProgramasCodigos(Array.isArray(modelo.programas_codigos) ? [...modelo.programas_codigos] : []);
     setFormEsPredeterminada(Boolean(modelo.es_predeterminada));
@@ -242,6 +246,7 @@ export default function AdminEncuestasPage() {
         ...(editandoId ? { id: editandoId } : {}),
         nombre: formNombre.trim(),
         descripcion: formDescripcion.trim() || null,
+        indicaciones: formIndicaciones.trim() || null,
         tipo_aplicacion: formTipoAplicacion,
         programas_codigos: formTipoAplicacion === 'ESPECIFICA' ? formProgramasCodigos : [],
         es_predeterminada: formTipoAplicacion === 'ESPECIFICA' ? false : formEsPredeterminada,
@@ -792,6 +797,24 @@ export default function AdminEncuestasPage() {
                 />
               </div>
 
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
+                    Indicaciones para el estudiante (Markdown)
+                  </label>
+                  <span className="text-[10px] text-slate-400 font-medium">
+                    Soporta **negrita**, *cursiva* y listas (- )
+                  </span>
+                </div>
+                <textarea
+                  rows={4}
+                  value={formIndicaciones}
+                  onChange={(e) => setFormIndicaciones(e.target.value)}
+                  placeholder="Mensaje introductorio o indicaciones que verá el estudiante arriba de las preguntas..."
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-white outline-none focus:border-indigo-500"
+                />
+              </div>
+
               {/* Asignación a programas específicos */}
               {formTipoAplicacion === 'ESPECIFICA' && (
                 <div className="space-y-2 bg-slate-50 dark:bg-slate-800/40 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
@@ -962,107 +985,17 @@ export default function AdminEncuestasPage() {
         </div>
       )}
 
-      {/* MODAL VISTA PREVIA (como lo verá el estudiante) */}
-      {previewModelo && (
-        <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPreviewModelo(null);
-          }}
-          className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[9999] flex items-center justify-center p-3 sm:p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="bg-white dark:bg-slate-900 w-full max-w-xl max-h-[90vh] rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden"
-          >
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-indigo-600 text-white shrink-0">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full">
-                  Vista previa del estudiante
-                </span>
-                <h3 className="text-base font-black mt-1">{previewModelo.nombre}</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewModelo(null)}
-                className="p-1.5 rounded-lg hover:bg-white/10 cursor-pointer"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-5 overflow-y-auto flex-1">
-              {(previewModelo.preguntas || []).map((p, idx) => (
-                <div key={p.id || idx} className="space-y-2">
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
-                    {idx + 1}. {p.texto}
-                    {p.requerida && <span className="text-rose-500 ml-1">*</span>}
-                  </p>
-                  {p.tipo === 'texto' ? (
-                    <textarea
-                      rows={3}
-                      placeholder="Escribe tu respuesta aquí..."
-                      className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-700 dark:text-slate-300"
-                    />
-                  ) : p.tipo === 'opcion_multiple' ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {p.opciones.map((op, oi) => (
-                        <label
-                          key={oi}
-                          className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
-                        >
-                          <input type="checkbox" className="accent-indigo-600" />
-                          <span>{op}</span>
-                        </label>
-                      ))}
-                    </div>
-                  ) : p.tipo === 'escala' ? (
-                    <div className="flex flex-wrap gap-2">
-                      {p.opciones.map((op, oi) => (
-                        <label
-                          key={oi}
-                          className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer hover:border-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-950/40"
-                        >
-                          <input type="radio" name={`prev-${p.id}`} className="accent-indigo-600" />
-                          <span>{op}</span>
-                        </label>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {p.opciones.map((op, oi) => (
-                        <label
-                          key={oi}
-                          className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer hover:border-indigo-500"
-                        >
-                          <input type="radio" name={`prev-${p.id}`} className="accent-indigo-600" />
-                          <span>{op}</span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950/60 shrink-0">
-              <button
-                type="button"
-                onClick={() => setPreviewModelo(null)}
-                className="text-xs font-bold text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer"
-              >
-                Responder después
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreviewModelo(null)}
-                className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer"
-              >
-                Enviar encuesta (simulación)
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* MODAL VISTA PREVIA (idéntico al que ve el estudiante) */}
+      <EncuestaModal
+        abierto={Boolean(previewModelo)}
+        modelo={previewModelo}
+        tipoPrograma="CURSO"
+        programaCodigo="PREVIEW"
+        programaTitulo="Vista previa de programa"
+        previewMode={true}
+        onClose={() => setPreviewModelo(null)}
+        onEnviada={() => setPreviewModelo(null)}
+      />
           </div>
         </main>
       </div>

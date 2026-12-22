@@ -279,7 +279,7 @@ export default function CursosPage() {
               avance: cj.completado ? 100 : (typeof cj.avance === 'number' ? cj.avance : 0),
               nota: cj.nota,
               rendido: Boolean((cj as any).rendido || (cj.nota !== undefined && cj.nota !== null && Number(cj.nota) > 0)),
-              imagen: catMatch.imagen || cj.imagen || (esTaller ? '/assets/images/cursos/tal-02-taller-de-seguridad-basada-en-el-comportamiento.jpg' : 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80'),
+              imagen: catMatch.imagen || cj.imagen || '/assets/images/portada-default.svg',
               esRegalo: esTaller
             });
           }
@@ -305,7 +305,7 @@ export default function CursosPage() {
                 avance: m.avance_porcentaje ?? 0,
                 nota: m.nota,
                 rendido: Boolean(m.rendido || (m.nota !== undefined && m.nota !== null && Number(m.nota) > 0)),
-                imagen: catMatch.imagen || (esTaller ? '/assets/images/cursos/tal-02-taller-de-seguridad-basada-en-el-comportamiento.jpg' : 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80'),
+                imagen: catMatch.imagen || '/assets/images/portada-default.svg',
                 esRegalo: esTaller
               });
             }
@@ -340,7 +340,7 @@ export default function CursosPage() {
               avance: 0,
               nota: 0,
               rendido: false,
-              imagen: catMatch.imagen || taller.imagen || '/assets/images/cursos/tal-02-taller-de-seguridad-basada-en-el-comportamiento.jpg',
+              imagen: catMatch.imagen || taller.imagen || '/assets/images/portada-default.svg',
               esRegalo: true
             });
           }
@@ -354,7 +354,7 @@ export default function CursosPage() {
     // 1. Carga inmediata desde caché si existe
     const cachedMe = getClientCachedData('/api/dashboard/me');
     const cachedCat = getClientCachedData('/api/admin/catalogo');
-    if (cachedMe) {
+    if (cachedMe && cachedCat) {
       procesarPayload(cachedMe, cachedCat);
       setLoading(false);
     }

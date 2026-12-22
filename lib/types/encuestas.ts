@@ -21,6 +21,7 @@ export interface EncuestaModelo {
   registro_tipo: 'MODELO';
   nombre: string;
   descripcion: string | null;
+  indicaciones?: string | null;
   tipo_aplicacion: TipoAplicacionEncuesta;
   programas_codigos: string[];
   activa: boolean;

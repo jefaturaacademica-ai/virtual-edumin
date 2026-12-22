@@ -707,14 +707,15 @@ export default function ReproductorCursoPage() {
     }
   }, [parteActiva, loading, completadosMap, marcarLeccionCompletadaAuto]);
 
-  // Si el curso/taller NO aplica examen, disparar la encuesta automáticamente al llegar al 100% de avance
+  // Si ya rindió el examen (o llegó al 100% cuando no aplica examen) y aún no respondió la encuesta, mostrarla al entrar al curso
   const encuestaSinExamenVerificadaRef = useRef(false);
   useEffect(() => {
+    const yaRindioExamen = notaCurso !== undefined;
+    const completoSinExamen = configExamenActivo?.aplica_examen === false && avancePorcentaje >= 100;
     if (
       loading ||
       encuestaSinExamenVerificadaRef.current ||
-      configExamenActivo?.aplica_examen !== false ||
-      avancePorcentaje < 100 ||
+      (!yaRindioExamen && !completoSinExamen) ||
       !cursoEstructurado.titulo
     ) {
       return;
@@ -732,7 +733,7 @@ export default function ReproductorCursoPage() {
         }
       })
       .catch(() => {});
-  }, [loading, configExamenActivo?.aplica_examen, avancePorcentaje, codigoCursoActual, cursoId, cursoEstructurado.titulo]);
+  }, [loading, configExamenActivo?.aplica_examen, avancePorcentaje, notaCurso, codigoCursoActual, cursoId, cursoEstructurado.titulo]);
 
   const irAAnterior = () => {
     if (itemAnterior) {

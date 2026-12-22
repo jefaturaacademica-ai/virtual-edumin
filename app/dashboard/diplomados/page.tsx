@@ -283,7 +283,7 @@ export default function DiplomadosPage() {
     // 1. Hidratación instantánea desde caché si existe
     const cachedMe = getClientCachedData('/api/dashboard/me');
     const cachedCat = getClientCachedData('/api/admin/catalogo');
-    if (cachedMe) {
+    if (cachedMe && cachedCat) {
       procesarDiplomadosPayload(cachedMe, cachedCat);
       setLoading(false);
     }
