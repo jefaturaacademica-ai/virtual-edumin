@@ -400,7 +400,7 @@ export function ExamenResultadoYRetroalimentacion({
               Inicio
             </span>
             <p className={`font-semibold tabular-nums mt-0.5 min-h-[1rem] ${esOscuro ? 'text-slate-100' : 'text-slate-800'}`}>
-              {cargandoRetroalimentacion ? '' : formatearFechaHoraExamen(fechaInicio)}
+              {cargandoRetroalimentacion ? 'Cargando...' : formatearFechaHoraExamen(fechaInicio)}
             </p>
           </div>
 
@@ -414,7 +414,7 @@ export function ExamenResultadoYRetroalimentacion({
               Fin
             </span>
             <p className={`font-semibold tabular-nums mt-0.5 min-h-[1rem] ${esOscuro ? 'text-slate-100' : 'text-slate-800'}`}>
-              {cargandoRetroalimentacion ? '' : formatearFechaHoraExamen(fechaFin)}
+              {cargandoRetroalimentacion ? 'Cargando...' : formatearFechaHoraExamen(fechaFin)}
             </p>
           </div>
 
@@ -428,7 +428,7 @@ export function ExamenResultadoYRetroalimentacion({
               Tiempo empleado
             </span>
             <p className={`font-semibold tabular-nums mt-0.5 min-h-[1rem] ${esOscuro ? 'text-slate-100' : 'text-slate-800'}`}>
-              {cargandoRetroalimentacion ? '' : tiempoEmpleado}
+              {cargandoRetroalimentacion ? 'Cargando...' : tiempoEmpleado}
             </p>
           </div>
         </div>
