@@ -404,6 +404,92 @@ requests.post("${host}/api/v1/estudiantes/renovar", headers={"x-api-key": "${key
 requests.get("${host}/api/v1/dashboard/exportar", headers={"x-api-key": "${key}"})`
     },
     {
+      id: 'get-diplomados',
+      metodo: 'GET',
+      ruta: '/api/v1/diplomados',
+      titulo: 'Listar diplomados disponibles',
+      descripcion: 'Obtiene la lista completa de diplomados activos desde diplomados_y_cursos, incluyendo sus módulos y precios.',
+      requiereAuth: true,
+      ejemploRespuesta: JSON.stringify({
+        success: true,
+        total: 12,
+        diplomados: [
+          {
+            id: "geologia-minera",
+            codigo: "DIP-01",
+            titulo: "GEOLOGÍA MINERA",
+            categoria: "Minería",
+            tipo: "diplomado",
+            precio: 900
+          }
+        ]
+      }, null, 2),
+      snippetCurl: (key, host) => `curl -X GET "${host}/api/v1/diplomados" \\
+  -H "x-api-key: ${key}"`,
+      snippetJs: (key, host) => `const res = await fetch("${host}/api/v1/diplomados", {
+  headers: { "x-api-key": "${key}" }
+});`,
+      snippetPython: (key, host) => `import requests
+requests.get("${host}/api/v1/diplomados", headers={"x-api-key": "${key}"})`
+    },
+    {
+      id: 'get-cursos',
+      metodo: 'GET',
+      ruta: '/api/v1/cursos',
+      titulo: 'Listar cursos disponibles',
+      descripcion: 'Obtiene la lista de cursos disponibles (puedes pasar ?incluir_talleres=true para incluir talleres).',
+      requiereAuth: true,
+      ejemploRespuesta: JSON.stringify({
+        success: true,
+        total: 24,
+        cursos: [
+          {
+            id: "contratos-en-la-industria-minera",
+            codigo: "CUR-01",
+            titulo: "CONTRATOS EN LA INDUSTRIA MINERA",
+            tipo: "curso",
+            horas: "20 horas académicas"
+          }
+        ]
+      }, null, 2),
+      snippetCurl: (key, host) => `curl -X GET "${host}/api/v1/cursos" \\
+  -H "x-api-key: ${key}"`,
+      snippetJs: (key, host) => `const res = await fetch("${host}/api/v1/cursos", {
+  headers: { "x-api-key": "${key}" }
+});`,
+      snippetPython: (key, host) => `import requests
+requests.get("${host}/api/v1/cursos", headers={"x-api-key": "${key}"})`
+    },
+    {
+      id: 'get-paquetes',
+      metodo: 'GET',
+      ruta: '/api/v1/paquetes',
+      titulo: 'Listar paquetes comerciales',
+      descripcion: 'Obtiene todos los paquetes configurados en Supabase con sus créditos, duración, precios y beneficios.',
+      requiereAuth: true,
+      ejemploRespuesta: JSON.stringify({
+        success: true,
+        total: 6,
+        paquetes: [
+          {
+            id: "AVANZADO",
+            nombre: "PAQUETE AVANZADO",
+            precio_contado: "900",
+            creditos_diplomados: 3,
+            creditos_cursos: 0,
+            duracion_meses: 12
+          }
+        ]
+      }, null, 2),
+      snippetCurl: (key, host) => `curl -X GET "${host}/api/v1/paquetes" \\
+  -H "x-api-key: ${key}"`,
+      snippetJs: (key, host) => `const res = await fetch("${host}/api/v1/paquetes", {
+  headers: { "x-api-key": "${key}" }
+});`,
+      snippetPython: (key, host) => `import requests
+requests.get("${host}/api/v1/paquetes", headers={"x-api-key": "${key}"})`
+    },
+    {
       id: 'post-pago',
       metodo: 'POST',
       ruta: '/api/v1/pagos/registrar',
