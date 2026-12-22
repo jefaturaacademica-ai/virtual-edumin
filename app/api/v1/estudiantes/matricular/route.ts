@@ -7,6 +7,7 @@ import {
   buildDiplomadoEntry,
   getPaqueteInfo,
   parseJsonList,
+  validateCatalogSelection,
 } from '@/lib/api/enrollment-helpers';
 import { obtenerSiguientePagare } from '@/lib/utils/pagareCorrelativo';
 import { obtenerSiguienteCorrelativo } from '@/lib/utils/reciboCorrelativo';
@@ -64,6 +65,28 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const fechaInscripcionHoy = new Date().toISOString().split('T')[0];
 
+    const cursosArr = Array.isArray(cursos)
+      ? cursos.map((c: unknown) => String(c || '').trim()).filter(Boolean)
+      : typeof cursos === 'string'
+        ? cursos.split(',').map((c) => c.trim()).filter(Boolean)
+        : [];
+
+    const validacion = await validateCatalogSelection(admin, {
+      paquete: paquete || 'COMPLETO',
+      diplomado_inicial,
+      cursosArr,
+    });
+
+    if (!validacion.valid) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: validacion.error,
+        },
+        { status: 400 }
+      );
+    }
+
     // Normalizar residencia
     let residenciaStr: string | null = null;
     if (residencia && typeof residencia === 'object') {
@@ -78,14 +101,10 @@ export async function POST(request: Request) {
       });
     }
 
-    const dipTituloInput = diplomado_inicial ? String(diplomado_inicial).trim() : 'DERECHO MINERO';
-    const diplomadoEntry = await buildDiplomadoEntry(admin, dipTituloInput, fechaInscripcionHoy);
-
-    const cursosArr = Array.isArray(cursos)
-      ? cursos.map((c: unknown) => String(c || '').trim()).filter(Boolean)
-      : typeof cursos === 'string'
-        ? cursos.split(',').map((c) => c.trim()).filter(Boolean)
-        : [];
+    const dipTituloInput = diplomado_inicial ? String(diplomado_inicial).trim() : '';
+    const diplomadoEntry = dipTituloInput
+      ? await buildDiplomadoEntry(admin, dipTituloInput, fechaInscripcionHoy)
+      : null;
 
     const cursosEntries = await Promise.all(
       cursosArr.map((c) => buildCursoEntry(admin, c, fechaInscripcionHoy, false))
@@ -112,9 +131,11 @@ export async function POST(request: Request) {
       }
     }
 
+    const programaPrincipal = diplomadoEntry ? diplomadoEntry.titulo : (cursosEntries[0]?.titulo || pkgInfo.paquete_id);
+
     const detalleFinanciero = buildDetalleFinanciero({
       tipo: tipo_pago || 'PAGARE',
-      programa: diplomadoEntry.titulo,
+      programa: programaPrincipal,
       numCuotas,
       pagoInicial,
       saldoPendiente,
@@ -132,9 +153,11 @@ export async function POST(request: Request) {
 
     if (existente) {
       const dipActuales = parseJsonList(existente.diplomados, 'DIPLOMADOS_LIST|');
-      const yaTieneDip = dipActuales.some(
-        (d) => String(d?.titulo || '').trim().toUpperCase() === diplomadoEntry.titulo.toUpperCase()
-      );
+      const yaTieneDip = diplomadoEntry
+        ? dipActuales.some(
+            (d) => String(d?.titulo || '').trim().toUpperCase() === diplomadoEntry.titulo.toUpperCase()
+          )
+        : true;
 
       const cursosActuales = parseJsonList(existente.cursos, 'CURSOS_LIST|');
       let cursosAgregados = 0;
@@ -154,7 +177,7 @@ export async function POST(request: Request) {
           return NextResponse.json(
             {
               success: false,
-              error: `El estudiante con documento ${numDoc} ya está matriculado en "${diplomadoEntry.titulo}" (ID: ${existente.id})`,
+              error: `El estudiante con documento ${numDoc} ya está matriculado en "${programaPrincipal}" (ID: ${existente.id})`,
             },
             { status: 409 }
           );
@@ -174,7 +197,7 @@ export async function POST(request: Request) {
         });
       }
 
-      dipActuales.push(diplomadoEntry);
+      if (diplomadoEntry) dipActuales.push(diplomadoEntry);
 
       const { error: updErr } = await admin
         .from('profiles')
@@ -203,7 +226,7 @@ export async function POST(request: Request) {
 
       return NextResponse.json({
         success: true,
-        message: `Nuevo programa "${diplomadoEntry.titulo}" agregado al estudiante existente vía API`,
+        message: `Nuevo programa "${programaPrincipal}" agregado al estudiante existente vía API`,
         estudiante: {
           id: existente.id,
           numero_documento: numDoc,
@@ -211,7 +234,7 @@ export async function POST(request: Request) {
           apellidos: cleanApellidos,
           email: cleanEmail,
           paquete_adquirido: pkgInfo.paquete_id,
-          diplomado_inicial: diplomadoEntry.titulo,
+          diplomado_inicial: diplomadoEntry?.titulo || null,
           total_facturado: totalContrato,
           cuota_inicial_pagada: pagoInicial,
           saldo_pendiente: saldoPendiente,
@@ -252,7 +275,7 @@ export async function POST(request: Request) {
       telefono: telefono ? String(telefono).trim() : '',
       ...(fecha_nacimiento ? { fecha_nacimiento } : {}),
       ...(residenciaStr ? { residencia: residenciaStr } : {}),
-      diplomados: [diplomadoEntry],
+      diplomados: diplomadoEntry ? [diplomadoEntry] : [],
       ...(cursosEntries.length > 0 ? { cursos: cursosEntries } : {}),
       bloqueado: false,
       debe_cambiar_password: false,
@@ -301,7 +324,7 @@ export async function POST(request: Request) {
           apellidos: cleanApellidos,
           email: cleanEmail,
           paquete_adquirido: pkgInfo.paquete_id,
-          diplomado_inicial: diplomadoEntry.titulo,
+          diplomado_inicial: diplomadoEntry?.titulo || null,
           total_facturado: totalContrato,
           cuota_inicial_pagada: pagoInicial,
           saldo_pendiente: saldoPendiente,

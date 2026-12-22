@@ -21,6 +21,91 @@ export function parseJsonList(raw: unknown, prefix: string): any[] {
   }
 }
 
+export async function validateCatalogSelection(
+  admin: SupabaseClient,
+  params: {
+    paquete?: string | null;
+    diplomado_inicial?: string | null;
+    cursosArr: string[];
+  }
+): Promise<{ valid: true } | { valid: false; error: string }> {
+  const cleanPkg = String(params.paquete || '').trim().toUpperCase();
+  if (!cleanPkg) {
+    return { valid: false, error: 'El paquete es requerido y no puede estar vacío' };
+  }
+
+  const { data: pkg } = await admin
+    .from('paquetes')
+    .select('id, nombre')
+    .or(`id.eq.${cleanPkg},nombre.ilike.${cleanPkg}`)
+    .limit(1)
+    .maybeSingle();
+
+  if (!pkg) {
+    return {
+      valid: false,
+      error: `El paquete "${params.paquete}" no existe en el catálogo`,
+    };
+  }
+
+  const cleanDip = String(params.diplomado_inicial || '').trim();
+  if (!cleanDip && params.cursosArr.length === 0) {
+    return {
+      valid: false,
+      error: 'Debes indicar un diplomado o al menos un curso válido',
+    };
+  }
+
+  if (cleanDip) {
+    const dipSlug = slugify(cleanDip);
+    const dipUpper = cleanDip.toUpperCase();
+    const { data: dipItem } = await admin
+      .from('diplomados_y_cursos')
+      .select('id, tipo, codigo')
+      .or(`slug.eq.${dipSlug},titulo.ilike.${dipUpper},codigo.ilike.${dipUpper}`)
+      .limit(1)
+      .maybeSingle();
+
+    const isDip =
+      dipItem &&
+      (String(dipItem.tipo || '').toLowerCase() === 'diplomado' ||
+        String(dipItem.codigo || '').toUpperCase().startsWith('DIP-'));
+
+    if (!isDip) {
+      return {
+        valid: false,
+        error: `El diplomado "${cleanDip}" no existe en el catálogo`,
+      };
+    }
+  }
+
+  for (const curso of params.cursosArr) {
+    const cSlug = slugify(curso);
+    const cUpper = curso.toUpperCase();
+    const { data: cursoItem } = await admin
+      .from('diplomados_y_cursos')
+      .select('id, tipo, codigo')
+      .or(`slug.eq.${cSlug},titulo.ilike.${cUpper},codigo.ilike.${cUpper}`)
+      .limit(1)
+      .maybeSingle();
+
+    const isCurso =
+      cursoItem &&
+      (['curso', 'taller'].includes(String(cursoItem.tipo || '').toLowerCase()) ||
+        String(cursoItem.codigo || '').toUpperCase().startsWith('CUR-') ||
+        String(cursoItem.codigo || '').toUpperCase().startsWith('TAL-'));
+
+    if (!isCurso) {
+      return {
+        valid: false,
+        error: `El curso "${curso}" no existe en el catálogo`,
+      };
+    }
+  }
+
+  return { valid: true };
+}
+
 export async function buildDiplomadoEntry(
   admin: SupabaseClient,
   tituloOrSlug: string,
