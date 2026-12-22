@@ -248,7 +248,7 @@ export async function GET(request?: Request) {
     const { data: rawProfiles, error } = await admin
       .from('profiles')
       .select('*')
-      .order('nombres', { ascending: true });
+      .order('created_at', { ascending: false });
 
     if (error) {
       console.error('Error al consultar profiles:', error);

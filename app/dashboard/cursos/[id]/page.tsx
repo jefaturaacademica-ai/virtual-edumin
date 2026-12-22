@@ -123,6 +123,18 @@ export default function ReproductorCursoPage() {
   const [slugNoEncontrado, setSlugNoEncontrado] = useState(false);
   const [completadosMap, setCompletadosMap] = useState<Record<string, boolean>>({});
   const [encuestaCursoModal, setEncuestaCursoModal] = useState<{ modelo: EncuestaModelo; tipoPrograma: 'CURSO' | 'TALLER' } | null>(null);
+  const encuestaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const programarEncuestaCurso = useCallback((modelo: EncuestaModelo, tipoPrograma: 'CURSO' | 'TALLER') => {
+    if (encuestaTimerRef.current) clearTimeout(encuestaTimerRef.current);
+    encuestaTimerRef.current = setTimeout(() => {
+      setEncuestaCursoModal({ modelo, tipoPrograma });
+    }, 8000);
+  }, []);
+  useEffect(() => {
+    return () => {
+      if (encuestaTimerRef.current) clearTimeout(encuestaTimerRef.current);
+    };
+  }, []);
   const [cursoCatalogo, setCursoCatalogo] = useState<any>(null);
   const [leccionesTabla, setLeccionesTabla] = useState<LeccionRow[]>([]);
   const [recursoUrlActivo, setRecursoUrlActivo] = useState<string>('');
@@ -729,7 +741,7 @@ export default function ReproductorCursoPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((encData) => {
         if (encData?.pendiente && encData?.modelo) {
-          setEncuestaCursoModal({ modelo: encData.modelo, tipoPrograma: tipoEnc });
+          programarEncuestaCurso(encData.modelo, tipoEnc);
         }
       })
       .catch(() => {});
@@ -1110,7 +1122,8 @@ export default function ReproductorCursoPage() {
           console.error('Error sincronizando evaluación de curso con perfil:', err);
         }
 
-        // Mostrar encuesta de satisfacción automáticamente después de terminar el examen (con "Responder después")
+        // Mostrar encuesta de satisfacción automáticamente con delay óptimo después de terminar el examen (con "Responder después")
+        encuestaSinExamenVerificadaRef.current = true;
         try {
           const esTallerCur = String(codigoCursoActual || '').toUpperCase().startsWith('TAL-');
           const tipoEnc: 'CURSO' | 'TALLER' = esTallerCur ? 'TALLER' : 'CURSO';
@@ -1120,7 +1133,7 @@ export default function ReproductorCursoPage() {
           if (encRes.ok) {
             const encData = await encRes.json();
             if (encData?.pendiente && encData?.modelo) {
-              setEncuestaCursoModal({ modelo: encData.modelo, tipoPrograma: tipoEnc });
+              programarEncuestaCurso(encData.modelo, tipoEnc);
             }
           }
         } catch {

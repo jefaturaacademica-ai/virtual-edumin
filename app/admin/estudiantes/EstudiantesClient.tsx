@@ -51,6 +51,7 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
   const [activeTab, setActiveTab] = useTabSlug<'directorio' | 'nuevo' | 'masivo' | 'solicitudes'>('directorio', ['directorio', 'nuevo', 'masivo', 'solicitudes'] as const, 'tab', initialTab);
   const [estudiantes, setEstudiantes] = useState<EstudianteCompleto[]>([]);
   const [cargando, setCargando] = useState(true);
+  const [actualizando, setActualizando] = useState(false);
   const [solicitudesDatos, setSolicitudesDatos] = useState<any[]>([]);
   const [cargandoSolicitudes, setCargandoSolicitudes] = useState(false);
   const [busquedaSolicitudes, setBusquedaSolicitudes] = useState('');
@@ -510,6 +511,7 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
 
   const cargarEstudiantes = async (forceRefresh = false) => {
     if (!estudiantes.length) setCargando(true);
+    if (forceRefresh) setActualizando(true);
     try {
       const url = forceRefresh ? '/api/admin/estudiantes?fresh=true' : '/api/admin/estudiantes';
       const data = await fetchWithClientCache(url, { forceRefresh });
@@ -526,6 +528,7 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
       console.error('Error cargando estudiantes:', e);
     } finally {
       setCargando(false);
+      setActualizando(false);
     }
   };
 
@@ -1000,6 +1003,10 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
     }
 
     return coincideBusqueda && coincideEstado && coincideRiesgo && coincidePaquete && coincideFecha;
+  }).sort((a, b) => {
+    const fechaA = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const fechaB = b.created_at ? new Date(b.created_at).getTime() : 0;
+    return (Number.isNaN(fechaB) ? 0 : fechaB) - (Number.isNaN(fechaA) ? 0 : fechaA);
   });
 
   return (
@@ -1032,11 +1039,11 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
 
               <button
                 onClick={() => cargarEstudiantes(true)}
-                disabled={cargando}
+                disabled={cargando || actualizando}
                 className="bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 px-4 py-2.5 rounded-xl font-bold text-xs shadow-sm transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className={`w-4 h-4 ${cargando ? 'animate-spin' : ''}`} />
-                Actualizar lista ({estudiantes.length})
+                <RefreshCw className={`w-4 h-4 ${cargando || actualizando ? 'animate-spin' : ''}`} />
+                {actualizando ? 'Actualizando...' : `Actualizar lista (${estudiantes.length})`}
               </button>
             </div>
           </div>

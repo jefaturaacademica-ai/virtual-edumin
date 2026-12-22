@@ -399,8 +399,8 @@ export function ExamenResultadoYRetroalimentacion({
               <Clock className="w-3.5 h-3.5 shrink-0" />
               Inicio
             </span>
-            <p className={`font-semibold tabular-nums mt-0.5 ${esOscuro ? 'text-slate-100' : 'text-slate-800'}`}>
-              {formatearFechaHoraExamen(fechaInicio)}
+            <p className={`font-semibold tabular-nums mt-0.5 min-h-[1rem] ${esOscuro ? 'text-slate-100' : 'text-slate-800'}`}>
+              {cargandoRetroalimentacion ? '' : formatearFechaHoraExamen(fechaInicio)}
             </p>
           </div>
 
@@ -413,8 +413,8 @@ export function ExamenResultadoYRetroalimentacion({
               <Clock className="w-3.5 h-3.5 shrink-0" />
               Fin
             </span>
-            <p className={`font-semibold tabular-nums mt-0.5 ${esOscuro ? 'text-slate-100' : 'text-slate-800'}`}>
-              {formatearFechaHoraExamen(fechaFin)}
+            <p className={`font-semibold tabular-nums mt-0.5 min-h-[1rem] ${esOscuro ? 'text-slate-100' : 'text-slate-800'}`}>
+              {cargandoRetroalimentacion ? '' : formatearFechaHoraExamen(fechaFin)}
             </p>
           </div>
 
@@ -427,8 +427,8 @@ export function ExamenResultadoYRetroalimentacion({
               <Timer className="w-3.5 h-3.5 shrink-0" />
               Tiempo empleado
             </span>
-            <p className={`font-semibold tabular-nums mt-0.5 ${esOscuro ? 'text-slate-100' : 'text-slate-800'}`}>
-              {tiempoEmpleado}
+            <p className={`font-semibold tabular-nums mt-0.5 min-h-[1rem] ${esOscuro ? 'text-slate-100' : 'text-slate-800'}`}>
+              {cargandoRetroalimentacion ? '' : tiempoEmpleado}
             </p>
           </div>
         </div>

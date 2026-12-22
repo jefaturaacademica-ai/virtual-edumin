@@ -109,6 +109,18 @@ export default function ReproductorClasesPage() {
   const [loading, setLoading] = useState(true);
   const [completadosMap, setCompletadosMap] = useState<Record<string, boolean>>({});
   const [encuestaModuloModal, setEncuestaModuloModal] = useState<{ modelo: EncuestaModelo; moduloTitulo: string } | null>(null);
+  const encuestaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const programarEncuestaModulo = useCallback((modelo: EncuestaModelo, moduloTitulo: string) => {
+    if (encuestaTimerRef.current) clearTimeout(encuestaTimerRef.current);
+    encuestaTimerRef.current = setTimeout(() => {
+      setEncuestaModuloModal({ modelo, moduloTitulo });
+    }, 8000);
+  }, []);
+  useEffect(() => {
+    return () => {
+      if (encuestaTimerRef.current) clearTimeout(encuestaTimerRef.current);
+    };
+  }, []);
   const [catalogoMateriales, setCatalogoMateriales] = useState<any>(null);
   const [leccionesTabla, setLeccionesTabla] = useState<LeccionRow[]>([]);
   const [recursoUrlActivo, setRecursoUrlActivo] = useState<string>('');
@@ -770,7 +782,8 @@ export default function ReproductorClasesPage() {
       });
       invalidateClientCache('/api/dashboard/me');
 
-      // Mostrar encuesta automática del módulo después de terminar el examen (con "Responder después")
+      // Mostrar encuesta automática del módulo con delay óptimo después de terminar el examen (con "Responder después")
+      encuestaPendienteIngresoRef.current = true;
       try {
         const modTitEnc = modObjetivo.moduloNombre || modCodigo;
         const encRes = await fetch(
@@ -779,7 +792,7 @@ export default function ReproductorClasesPage() {
         if (encRes.ok) {
           const encData = await encRes.json();
           if (encData?.pendiente && encData?.modelo) {
-            setEncuestaModuloModal({ modelo: encData.modelo, moduloTitulo: modTitEnc });
+            programarEncuestaModulo(encData.modelo, modTitEnc);
           }
         }
       } catch {
@@ -1350,7 +1363,7 @@ export default function ReproductorClasesPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((encData) => {
         if (encData?.pendiente && encData?.modelo) {
-          setEncuestaModuloModal({ modelo: encData.modelo, moduloTitulo: modTit });
+          programarEncuestaModulo(encData.modelo, modTit);
         }
       })
       .catch(() => {});
@@ -1662,7 +1675,8 @@ export default function ReproductorClasesPage() {
           if (encRes.ok) {
             const encData = await encRes.json();
             if (encData?.pendiente && encData?.modelo) {
-              setEncuestaModuloModal({ modelo: encData.modelo, moduloTitulo: modTitEnc });
+              encuestaPendienteIngresoRef.current = true;
+              programarEncuestaModulo(encData.modelo, modTitEnc);
             }
           }
         }
