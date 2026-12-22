@@ -324,32 +324,6 @@ export async function POST(request: Request) {
           });
         }
 
-        // E. Registrar matrículas iniciales de diplomado y taller
-        try {
-          await admin.from('matriculas').insert([
-            {
-              profile_id: studentId,
-              numero_documento: normalizedDni,
-              item_id: dipData?.slug || dipTitulo.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-              tipo: 'DIPLOMADO',
-              titulo: dipTitulo,
-              avance_porcentaje: 0,
-              estado: 'EN_CURSO'
-            },
-            {
-              profile_id: studentId,
-              numero_documento: normalizedDni,
-              item_id: tallerRegalo.id,
-              tipo: 'TALLER',
-              titulo: tallerRegalo.titulo,
-              avance_porcentaje: 0,
-              estado: 'EN_CURSO'
-            }
-          ]);
-        } catch (matErr) {
-          console.warn('Advertencia matrícula bulk:', matErr);
-        }
-
         resultados.creados++;
         resultados.detalles.push({
           numero_documento: normalizedDni,

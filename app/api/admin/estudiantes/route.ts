@@ -1389,6 +1389,271 @@ export async function PATCH(request: Request) {
       });
     }
 
+    if (action === 'completar_avance_100') {
+      const {
+        tipoPrograma = 'diplomado',
+        diplomadoTitulo,
+        diplomadoSlug,
+        diplomadoCodigo,
+        moduloCodigo,
+        moduloNombre,
+        moduloIndex,
+        totalModulos,
+        cursoTitulo,
+        cursoCodigo,
+        cursoId
+      } = body;
+
+      if (!studentId && !numero_documento) {
+        return NextResponse.json({ error: 'Se requiere studentId o numero_documento.' }, { status: 400 });
+      }
+
+      let profileQuery = admin.from('profiles').select('*');
+      if (studentId) profileQuery = profileQuery.eq('id', studentId);
+      else profileQuery = profileQuery.eq('numero_documento', numero_documento);
+
+      const { data: profile, error: pErr } = await profileQuery.maybeSingle();
+      if (pErr || !profile) {
+        return NextResponse.json({ error: 'Perfil de estudiante no encontrado.' }, { status: 404 });
+      }
+
+      const extraerNumMod = (txt?: string | null): number | null => {
+        const s = String(txt || '').trim();
+        if (!s) return null;
+        const mNum = s.match(/\d+/);
+        if (mNum) return parseInt(mNum[0], 10);
+        const mRom = s.match(/\b(XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I)\b/i);
+        if (mRom) {
+          const mapa: Record<string, number> = {
+            I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12
+          };
+          return mapa[mRom[1].toUpperCase()] ?? null;
+        }
+        return null;
+      };
+
+      const tipoNorm = String(tipoPrograma || 'diplomado').toLowerCase();
+
+      if (tipoNorm === 'curso' || tipoNorm === 'taller') {
+        const cursosListJson = parseCursosFromProfile(profile);
+        const targetKey = normKey(cursoTitulo || cursoCodigo || cursoId);
+        const targetCodeKey = normKey(cursoCodigo);
+        const targetIdKey = normKey(cursoId);
+        const targetNum = String(cursoCodigo || cursoId || '').match(/\d+/)?.[0] || '';
+
+        const targetCurso = cursosListJson.find((c: any) => {
+          const cId = normKey(c.id);
+          const cCod = normKey(c.codigo);
+          const cTit = normKey(c.titulo);
+          return (
+            (targetCodeKey && (cCod === targetCodeKey || cId === targetCodeKey)) ||
+            (targetIdKey && (cId === targetIdKey || cCod === targetIdKey)) ||
+            (targetNum && (cId === String(parseInt(targetNum, 10)) || cCod === `cur${targetNum.padStart(2, '0')}` || cCod === `tal${targetNum.padStart(2, '0')}`)) ||
+            (targetKey && cTit === targetKey)
+          );
+        });
+
+        if (!targetCurso) {
+          return NextResponse.json({ error: 'No se encontró el curso o taller asignado al estudiante.' }, { status: 404 });
+        }
+
+        // Obtener IDs reales de lecciones en Supabase para que la vista estudiante marque el 100% de las clases
+        const codBuscar = String(cursoCodigo || targetCurso.codigo || '').trim();
+        let leccionesRows: any[] = [];
+        if (codBuscar) {
+          const { data: rowsByCode } = await admin
+            .from('lecciones')
+            .select('id, CodigoDiplomado, Diplomado, Tema, orden')
+            .ilike('CodigoDiplomado', codBuscar)
+            .order('orden', { ascending: true });
+          if (Array.isArray(rowsByCode) && rowsByCode.length > 0) {
+            leccionesRows = rowsByCode;
+          }
+        }
+        if (leccionesRows.length === 0 && (cursoTitulo || targetCurso.titulo)) {
+          const titBuscar = String(cursoTitulo || targetCurso.titulo).trim();
+          const { data: rowsByTitle } = await admin
+            .from('lecciones')
+            .select('id, CodigoDiplomado, Diplomado, Tema, orden')
+            .ilike('Diplomado', `%${titBuscar}%`)
+            .order('orden', { ascending: true });
+          if (Array.isArray(rowsByTitle) && rowsByTitle.length > 0) {
+            leccionesRows = rowsByTitle;
+          }
+        }
+
+        const compMap: Record<string, boolean> = {
+          ...((targetCurso as any).completadosMap || {})
+        };
+        leccionesRows.forEach((r: any, rIdx: number) => {
+          if (r?.id) compMap[String(r.id)] = true;
+          else compMap[`tema-${rIdx + 1}-parte-1`] = true;
+        });
+        if (codBuscar) compMap[codBuscar] = true;
+        if (cursoId) compMap[String(cursoId)] = true;
+
+        (targetCurso as any).completadosMap = compMap;
+        targetCurso.avance = 100;
+        // No tocar nota, rendido, fecha_examen ni completado (para no alterar estado de examen ni auto-emitir certificados)
+
+        const { data: updated, error: updErr } = await admin
+          .from('profiles')
+          .update({ cursos: cursosListJson })
+          .eq('id', profile.id)
+          .select()
+          .single();
+
+        if (updErr) {
+          return NextResponse.json({ error: `Error al actualizar avance: ${updErr.message}` }, { status: 500 });
+        }
+
+        invalidateEstudiantesCache();
+
+        try {
+          await admin.from('audit_logs').insert({
+            usuario_email: 'admin@edumin.pe',
+            accion: 'COMPLETAR_AVANCE_100',
+            detalles: {
+              studentId: profile.id,
+              numero_documento: profile.numero_documento,
+              tipoPrograma: tipoNorm,
+              programa: cursoTitulo || targetCurso.titulo || codBuscar,
+              lecciones_marcadas: leccionesRows.length
+            }
+          });
+        } catch (e) {
+          console.error('Error registrando auditoría:', e);
+        }
+
+        return NextResponse.json({
+          success: true,
+          estudiante: updated,
+          leccionesMarcadas: leccionesRows.length,
+          message: `Avance marcado al 100% correctamente (${leccionesRows.length} lección(es) sincronizadas).`
+        });
+      }
+
+      // Caso diplomado: marcar un módulo específico (sin tocar nota/examen)
+      const diplomadosListJson: DiplomadoJSON[] = parseDiplomadosFromProfile(profile);
+      const targetSlug = stripDipPrefixNorm(diplomadoSlug || diplomadoTitulo || '');
+      const targetDipCodeNorm = normKey(diplomadoCodigo);
+
+      const targetDip = diplomadosListJson.find(d =>
+        (targetDipCodeNorm && normKey(d.codigo) === targetDipCodeNorm) ||
+        (d.slug && stripDipPrefixNorm(d.slug) === targetSlug) ||
+        (d.id && stripDipPrefixNorm(d.id) === targetSlug) ||
+        (d.titulo && stripDipPrefixNorm(d.titulo) === targetSlug)
+      );
+
+      if (!targetDip) {
+        return NextResponse.json({ error: 'No se encontró el diplomado asignado al estudiante.' }, { status: 404 });
+      }
+
+      if (!Array.isArray(targetDip.modulos)) {
+        targetDip.modulos = [];
+      }
+
+      const modNumFromParam = extraerNumMod(moduloCodigo) ?? (typeof moduloIndex === 'number' ? moduloIndex + 1 : null);
+      let modIdx = targetDip.modulos.findIndex((m: any) => {
+        const mNum = extraerNumMod(m.codigo || m.id);
+        return (
+          (moduloCodigo && m.codigo === moduloCodigo) ||
+          (moduloCodigo && m.id === moduloCodigo) ||
+          (moduloCodigo && normKey(m.codigo) === normKey(moduloCodigo)) ||
+          (modNumFromParam !== null && mNum === modNumFromParam) ||
+          (moduloNombre && m.nombre && normKey(m.nombre) === normKey(moduloNombre))
+        );
+      });
+
+      if (modIdx < 0 && typeof moduloIndex === 'number' && moduloIndex >= 0) {
+        while (targetDip.modulos.length <= moduloIndex) {
+          const idxNum = targetDip.modulos.length + 1;
+          const codPad = `MÓDULO ${idxNum.toString().padStart(2, '0')}`;
+          targetDip.modulos.push({
+            id: codPad,
+            codigo: codPad,
+            nombre: idxNum === moduloIndex + 1 && moduloNombre ? moduloNombre : codPad,
+            nota: 0,
+            completado: false
+          });
+        }
+        modIdx = moduloIndex;
+      }
+
+      if (modIdx >= 0 && targetDip.modulos[modIdx]) {
+        const mod = targetDip.modulos[modIdx];
+        mod.completado = true;
+        if (moduloNombre && !mod.nombre) mod.nombre = moduloNombre;
+        // No tocar nota, rendido ni fecha_examen
+      }
+
+      const compMap: Record<string, boolean> = {
+        ...((targetDip as any).completadosMap || {})
+      };
+      if (moduloCodigo) {
+        compMap[moduloCodigo] = true;
+        compMap[String(moduloCodigo).toUpperCase().replace(/\s+/g, '')] = true;
+      }
+      if (modNumFromParam !== null) {
+        const pad = modNumFromParam.toString().padStart(2, '0');
+        compMap[`MÓDULO ${pad}`] = true;
+        compMap[`MÓDULO${pad}`] = true;
+        compMap[`M${pad}`] = true;
+      }
+      if (modIdx >= 0 && targetDip.modulos[modIdx]) {
+        const mod = targetDip.modulos[modIdx];
+        if (mod.id) compMap[mod.id] = true;
+        if (mod.codigo) compMap[mod.codigo] = true;
+      }
+      (targetDip as any).completadosMap = compMap;
+
+      const denom = Math.max(
+        1,
+        targetDip.modulos.length,
+        typeof totalModulos === 'number' && totalModulos > 0 ? totalModulos : 0
+      );
+      const completadosCount = targetDip.modulos.filter(m => m.completado).length;
+      targetDip.avance = Math.min(100, Math.round((completadosCount / denom) * 100));
+      (targetDip as any).completado = targetDip.avance === 100;
+
+      const { data: updated, error: updErr } = await admin
+        .from('profiles')
+        .update({ diplomados: diplomadosListJson })
+        .eq('id', profile.id)
+        .select()
+        .single();
+
+      if (updErr) {
+        return NextResponse.json({ error: `Error al actualizar avance del módulo: ${updErr.message}` }, { status: 500 });
+      }
+
+      invalidateEstudiantesCache();
+
+      try {
+        await admin.from('audit_logs').insert({
+          usuario_email: 'admin@edumin.pe',
+          accion: 'COMPLETAR_AVANCE_100',
+          detalles: {
+            studentId: profile.id,
+            numero_documento: profile.numero_documento,
+            tipoPrograma: 'diplomado',
+            diplomado: diplomadoTitulo || targetDip.titulo,
+            modulo: moduloCodigo || `MÓDULO ${(modIdx + 1).toString().padStart(2, '0')}`,
+            avance_diplomado: targetDip.avance
+          }
+        });
+      } catch (e) {
+        console.error('Error registrando auditoría:', e);
+      }
+
+      return NextResponse.json({
+        success: true,
+        estudiante: updated,
+        avanceDiplomado: targetDip.avance,
+        message: 'Módulo marcado con 100% de avance correctamente.'
+      });
+    }
+
     return NextResponse.json({ error: 'Acción no soportada.' }, { status: 400 });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Error inesperado' }, { status: 500 });
@@ -1718,38 +1983,6 @@ export async function POST(request: Request) {
       console.error('Advertencia insertando pago:', pagErr);
     }
 
-    // 5.1. Registrar matrículas iniciales (Diplomado + Taller de Regalo, o Curso inicial para paquetes solo de cursos)
-    try {
-      const matriculasIniciales: any[] = [];
-      for (const dip of diplomadosJson) {
-        matriculasIniciales.push({
-          profile_id: studentId,
-          numero_documento: normalizedDni,
-          item_id: dip.slug || dip.id,
-          tipo: 'DIPLOMADO',
-          titulo: dip.titulo,
-          avance_porcentaje: 0,
-          estado: 'EN_CURSO'
-        });
-      }
-      for (const cur of cursosJson) {
-        matriculasIniciales.push({
-          profile_id: studentId,
-          numero_documento: normalizedDni,
-          item_id: cur.id,
-          tipo: cur.tipo === 'TALLER' ? 'TALLER' : 'CURSO',
-          titulo: cur.titulo,
-          avance_porcentaje: 0,
-          estado: 'EN_CURSO'
-        });
-      }
-      if (matriculasIniciales.length > 0) {
-        await admin.from('matriculas').insert(matriculasIniciales);
-      }
-    } catch (matErr) {
-      console.warn('Advertencia insertando en matriculas:', matErr);
-    }
-
     // 6. Auditoría
     try {
       await admin.from('audit_logs').insert({
@@ -1831,23 +2064,6 @@ export async function DELETE(request: Request) {
     }
     if (targetId) {
       await admin.from('pagos').delete().eq('profile_id', targetId);
-      try {
-        await admin.from('matriculas').delete().eq('profile_id', targetId);
-      } catch {
-        // Tabla opcional
-      }
-      try {
-        await admin.from('solicitudes_datos').delete().eq('profile_id', targetId);
-      } catch {
-        // Tabla opcional
-      }
-    }
-    if (targetDni) {
-      try {
-        await admin.from('matriculas').delete().eq('numero_documento', targetDni);
-      } catch {
-        // Tabla opcional
-      }
     }
 
     // Eliminar perfil y usuario en Supabase Auth

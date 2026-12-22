@@ -260,6 +260,7 @@ export default function Ficha360Modal({
   const [nuevoTallerSeleccionado, setNuevoTallerSeleccionado] = useState<string>('');
   const [cargandoTallerAccion, setCargandoTallerAccion] = useState(false);
   const [reiniciandoExamenKey, setReiniciandoExamenKey] = useState<string | null>(null);
+  const [completandoAvanceKey, setCompletandoAvanceKey] = useState<string | null>(null);
 
   // Catálogo oficial sincronizado con Supabase (diplomados con módulos reales, cursos y talleres)
   const [catalogoFetched, setCatalogoFetched] = useState<any[]>([]);
@@ -678,6 +679,61 @@ export default function Ficha360Modal({
     }
   };
 
+  const handleCompletarAvance100 = async (params: {
+    key: string;
+    tipoPrograma: 'diplomado' | 'curso' | 'taller';
+    programaTitulo: string;
+    programaCodigo?: string;
+    programaId?: string;
+    moduloCodigo?: string;
+    moduloNombre?: string;
+    moduloIndex?: number;
+    totalModulos?: number;
+  }) => {
+    const etiquetaObjetivo =
+      params.tipoPrograma === 'diplomado'
+        ? `"${params.moduloCodigo}" en "${params.programaTitulo}"`
+        : `"${params.programaTitulo}"`;
+
+    const confirmMsg = `¿Marcar el avance al 100% para ${etiquetaObjetivo}?\n\nEsto solo actualiza el progreso como completado para el estudiante y en esta ficha. No modifica notas ni intentos de examen.`;
+    if (!window.confirm(confirmMsg)) return;
+
+    try {
+      setCompletandoAvanceKey(params.key);
+      const res = await fetch('/api/admin/estudiantes', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'completar_avance_100',
+          tipoPrograma: params.tipoPrograma,
+          studentId: alumnoSeleccionado.id,
+          numero_documento: alumnoSeleccionado.numero_documento,
+          diplomadoTitulo: params.tipoPrograma === 'diplomado' ? params.programaTitulo : undefined,
+          diplomadoCodigo: params.tipoPrograma === 'diplomado' ? params.programaCodigo : undefined,
+          moduloCodigo: params.moduloCodigo,
+          moduloNombre: params.moduloNombre,
+          moduloIndex: params.moduloIndex,
+          totalModulos: params.totalModulos,
+          cursoTitulo: params.tipoPrograma !== 'diplomado' ? params.programaTitulo : undefined,
+          cursoCodigo: params.tipoPrograma !== 'diplomado' ? params.programaCodigo : undefined,
+          cursoId: params.tipoPrograma !== 'diplomado' ? params.programaId : undefined
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Error al actualizar el avance');
+      }
+
+      alert(data.message || 'Avance marcado al 100% correctamente.');
+      onRefetchEstudiantes?.(true);
+    } catch (err: any) {
+      alert(`Error: ${err.message || 'No se pudo marcar el avance al 100%.'}`);
+    } finally {
+      setCompletandoAvanceKey(null);
+    }
+  };
+
   interface TabItem {
     id: 'datos' | 'cronograma' | 'certificaciones' | 'creditos' | 'academico' | 'retencion' | 'cuenta';
     label: string;
@@ -700,7 +756,7 @@ export default function Ficha360Modal({
 
   const tabsConfig: TabItem[] = [
     { id: 'datos', label: 'Datos del estudiante', icon: User },
-    { id: 'cronograma', label: 'Cronograma y finanzas', icon: Calendar, badge: Number(alumnoSeleccionado.deuda_total_pendiente || 0) > 0 ? `Deuda: S/ ${Number(alumnoSeleccionado.deuda_total_pendiente).toFixed(0)}` : 'Al día' },
+    { id: 'cronograma', label: 'Finanzas', icon: Calendar, badge: Number(alumnoSeleccionado.deuda_total_pendiente || 0) > 0 ? `Deuda: S/ ${Number(alumnoSeleccionado.deuda_total_pendiente).toFixed(0)}` : 'Al día' },
     { id: 'certificaciones', label: 'Certificaciones', icon: Award, badge: todasCertificaciones.length },
     { id: 'academico', label: 'Avance académico', icon: Award, badge: `${alumnoSeleccionado.avance_porcentaje || 0}%` },
     { id: 'retencion', label: 'Deserción cero', icon: Send, badge: alumnoSeleccionado.nivel_riesgo_churn },
@@ -770,7 +826,7 @@ export default function Ficha360Modal({
           </button>
         </div>
 
-        {/* Pestañas de Navegación del Modal (Estilo Píldoras Modernas sin bordes apretados) */}
+        {/* Pestañas de navegación del modal (ancho fijo estable sin saltos de borde) */}
         <div className="px-6 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
           {tabsConfig.map((t) => {
             const IconComp = t.icon;
@@ -779,16 +835,16 @@ export default function Ficha360Modal({
               <button
                 key={t.id}
                 onClick={() => setModalTab(t.id)}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+                className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors duration-150 flex items-center gap-2 shrink-0 whitespace-nowrap cursor-pointer ${
                   isActive 
-                    ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20' 
-                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-600/20' 
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <IconComp className="size-4 shrink-0" />
                 <span>{t.label}</span>
                 {t.badge !== undefined && (
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums transition-colors duration-150 ${
                     isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                   }`}>
                     {t.badge}
@@ -2590,26 +2646,53 @@ export default function Ficha360Modal({
                       )}
                     </div>
 
-                    {haRendido && (
-                      <button
-                        type="button"
-                        disabled={estaReiniciando}
-                        onClick={() =>
-                          handleResetExamen({
-                            key: resetKey,
-                            tipoPrograma: kind,
-                            programaTitulo: titulo,
-                            programaCodigo: codigo,
-                            programaId
-                          })
-                        }
-                        className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                        title="Borrar intento de examen para permitir que el alumno vuelva a rendirlo"
-                      >
-                        <RefreshCw className={`w-3.5 h-3.5 ${estaReiniciando ? 'animate-spin' : ''}`} />
-                        <span>{estaReiniciando ? 'Borrando...' : 'Borrar intento'}</span>
-                      </button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {avancePct < 100 && (
+                        <button
+                          type="button"
+                          disabled={completandoAvanceKey === resetKey}
+                          onClick={() =>
+                            handleCompletarAvance100({
+                              key: resetKey,
+                              tipoPrograma: kind,
+                              programaTitulo: titulo,
+                              programaCodigo: codigo,
+                              programaId
+                            })
+                          }
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          title="Marcar el avance al 100% sin modificar exámenes ni notas"
+                        >
+                          {completandoAvanceKey === resetKey ? (
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>{completandoAvanceKey === resetKey ? 'Marcando...' : 'Marcar 100%'}</span>
+                        </button>
+                      )}
+
+                      {haRendido && (
+                        <button
+                          type="button"
+                          disabled={estaReiniciando}
+                          onClick={() =>
+                            handleResetExamen({
+                              key: resetKey,
+                              tipoPrograma: kind,
+                              programaTitulo: titulo,
+                              programaCodigo: codigo,
+                              programaId
+                            })
+                          }
+                          className="bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          title="Borrar intento de examen para permitir que el alumno vuelva a rendirlo"
+                        >
+                          <RefreshCw className={`w-3.5 h-3.5 ${estaReiniciando ? 'animate-spin' : ''}`} />
+                          <span>{estaReiniciando ? 'Borrando...' : 'Borrar intento'}</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -3084,6 +3167,34 @@ export default function Ficha360Modal({
                                             <span className="bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold px-2 py-0.5 rounded-md text-[10px]">
                                               Examen pendiente
                                             </span>
+                                          )}
+
+                                          {!estaAprobado && (
+                                            <button
+                                              type="button"
+                                              disabled={completandoAvanceKey === resetKey}
+                                              onClick={() =>
+                                                handleCompletarAvance100({
+                                                  key: resetKey,
+                                                  tipoPrograma: 'diplomado',
+                                                  programaTitulo: nombreDipStr,
+                                                  programaCodigo: dipObj?.codigo || userDipInfo?.codigo,
+                                                  moduloCodigo: modCodigoKey,
+                                                  moduloNombre: nombreOficialModulo || modCodigoKey,
+                                                  moduloIndex: mIdx,
+                                                  totalModulos: modulosArray.length
+                                                })
+                                              }
+                                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1 rounded-md transition-colors flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                              title="Marcar este módulo con 100% de avance sin modificar exámenes ni notas"
+                                            >
+                                              {completandoAvanceKey === resetKey ? (
+                                                <RefreshCw className="w-3 h-3 animate-spin" />
+                                              ) : (
+                                                <CheckCircle2 className="w-3 h-3" />
+                                              )}
+                                              <span>{completandoAvanceKey === resetKey ? 'Marcando...' : 'Marcar 100%'}</span>
+                                            </button>
                                           )}
 
                                           {haRendido && (

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import EncuestaModal from '@/components/dashboard/EncuestaModal';
+import type { EncuestaModelo } from '@/lib/types/encuestas';
 import { 
   CheckCircle2, 
   Circle,
@@ -106,6 +108,7 @@ export default function ReproductorClasesPage() {
   // Estados de datos de Supabase
   const [loading, setLoading] = useState(true);
   const [completadosMap, setCompletadosMap] = useState<Record<string, boolean>>({});
+  const [encuestaModuloModal, setEncuestaModuloModal] = useState<{ modelo: EncuestaModelo; moduloTitulo: string } | null>(null);
   const [catalogoMateriales, setCatalogoMateriales] = useState<any>(null);
   const [leccionesTabla, setLeccionesTabla] = useState<LeccionRow[]>([]);
   const [recursoUrlActivo, setRecursoUrlActivo] = useState<string>('');
@@ -766,6 +769,22 @@ export default function ReproductorClasesPage() {
         })
       });
       invalidateClientCache('/api/dashboard/me');
+
+      // Mostrar encuesta automática del módulo después de terminar el examen (con "Responder después")
+      try {
+        const modTitEnc = modObjetivo.moduloNombre || modCodigo;
+        const encRes = await fetch(
+          `/api/dashboard/encuestas?tipo_programa=MODULO&programa_codigo=${encodeURIComponent(codigoDipActual || diplomadoId)}&programa_titulo=${encodeURIComponent(diplomadoActual?.titulo || '')}&modulo_titulo=${encodeURIComponent(modTitEnc)}`
+        );
+        if (encRes.ok) {
+          const encData = await encRes.json();
+          if (encData?.pendiente && encData?.modelo) {
+            setEncuestaModuloModal({ modelo: encData.modelo, moduloTitulo: modTitEnc });
+          }
+        }
+      } catch {
+        // No interrumpir al estudiante si falla la encuesta
+      }
     } catch (err) {
       console.error('Error al calificar y guardar examen:', err);
     } finally {
@@ -3051,6 +3070,18 @@ export default function ReproductorClasesPage() {
         </aside>
 
       </div>
+
+      <EncuestaModal
+        abierto={Boolean(encuestaModuloModal)}
+        modelo={encuestaModuloModal?.modelo || null}
+        tipoPrograma="MODULO"
+        programaCodigo={codigoDipActual || diplomadoId}
+        programaTitulo={diplomadoActual?.titulo || ''}
+        moduloTitulo={encuestaModuloModal?.moduloTitulo}
+        obligatoria={false}
+        onClose={() => setEncuestaModuloModal(null)}
+        onEnviada={() => setEncuestaModuloModal(null)}
+      />
     </div>
   );
 }

@@ -185,11 +185,7 @@ export default function AdminPerfilPage() {
         .upload(filePath, fileFotoTemporal, { upsert: true });
 
       if (uploadError) {
-        const { error: fallbackError } = await supabase.storage
-          .from('perfiles')
-          .upload(filePath, fileFotoTemporal, { upsert: true });
-
-        if (fallbackError) throw uploadError;
+        throw uploadError;
       }
 
       const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(filePath);

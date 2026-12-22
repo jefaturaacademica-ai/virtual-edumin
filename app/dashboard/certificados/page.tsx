@@ -40,6 +40,8 @@ import configuracionExamenesJson from '@/lib/data/configuracion_examenes.json';
 import AvanzaCertificateRenderer from '@/components/certificates/AvanzaCertificateRenderer';
 import { generarUrlQRValidacion, formatearNotaCertificado, formatearHorasModulo } from '@/lib/utils/certificateUtils';
 import { descargarCertificadoA4Pdf } from '@/lib/utils/certificatePdf';
+import EncuestaModal from '@/components/dashboard/EncuestaModal';
+import type { EncuestaModelo } from '@/lib/types/encuestas';
 
 function obtenerConfigNotaExamen(codigoProg?: string, modulo?: string) {
   const codNorm = String(codigoProg || '').trim().toUpperCase();
@@ -1004,19 +1006,76 @@ function CertificadosContent() {
     return result;
   }, [perfilEstudiante, certificadosEmitidosDb]);
 
-  const descargarCertificadoDirecto = async (certParams: {
-    tipo: 'Diplomado' | 'Modular' | 'Curso' | 'Taller';
-    titulo: string;
-    subtitulo?: string;
-    horas?: string;
-    fecha: string;
-    fechaInicio?: string;
-    fechaFin?: string;
-    codigo: string;
-    modelo_id?: string;
-  }) => {
+  const [encuestaPendienteCert, setEncuestaPendienteCert] = useState<{
+    modelo: EncuestaModelo;
+    tipoPrograma: 'MODULO' | 'CURSO' | 'TALLER' | 'DIPLOMADO';
+    programaCodigo: string;
+    programaTitulo: string;
+    moduloTitulo?: string;
+    certParams: {
+      tipo: 'Diplomado' | 'Modular' | 'Curso' | 'Taller';
+      titulo: string;
+      subtitulo?: string;
+      horas?: string;
+      fecha: string;
+      fechaInicio?: string;
+      fechaFin?: string;
+      codigo: string;
+      modelo_id?: string;
+    };
+  } | null>(null);
+
+  const descargarCertificadoDirecto = async (
+    certParams: {
+      tipo: 'Diplomado' | 'Modular' | 'Curso' | 'Taller';
+      titulo: string;
+      subtitulo?: string;
+      horas?: string;
+      fecha: string;
+      fechaInicio?: string;
+      fechaFin?: string;
+      codigo: string;
+      modelo_id?: string;
+    },
+    omitirVerificacionEncuesta = false
+  ) => {
     setDescargandoCertificado(certParams.codigo);
     try {
+      // Verificar si hay una encuesta activa pendiente antes de descargar el certificado
+      if (!omitirVerificacionEncuesta) {
+        const tipoProgramaMap: Record<string, 'MODULO' | 'CURSO' | 'TALLER' | 'DIPLOMADO'> = {
+          Diplomado: 'DIPLOMADO',
+          Modular: 'MODULO',
+          Curso: 'CURSO',
+          Taller: 'TALLER',
+        };
+        const tipoProg = tipoProgramaMap[certParams.tipo] || 'CURSO';
+        const progTit = certParams.tipo === 'Modular' ? (certParams.subtitulo || certParams.titulo) : certParams.titulo;
+        const modTit = certParams.tipo === 'Modular' ? certParams.titulo : '';
+        try {
+          const encRes = await fetch(
+            `/api/dashboard/encuestas?tipo_programa=${encodeURIComponent(tipoProg)}&programa_codigo=${encodeURIComponent(certParams.codigo)}&programa_titulo=${encodeURIComponent(progTit)}${modTit ? `&modulo_titulo=${encodeURIComponent(modTit)}` : ''}`
+          );
+          if (encRes.ok) {
+            const encData = await encRes.json();
+            if (encData?.pendiente && encData?.modelo) {
+              setEncuestaPendienteCert({
+                modelo: encData.modelo,
+                tipoPrograma: tipoProg,
+                programaCodigo: certParams.codigo,
+                programaTitulo: progTit,
+                moduloTitulo: modTit || undefined,
+                certParams,
+              });
+              setDescargandoCertificado(null);
+              return;
+            }
+          }
+        } catch {
+          // Si falla la consulta de encuesta, no bloquear la descarga
+        }
+      }
+
       const modelo = resolverModeloParaCertificado(certParams);
       if (!modelo || modelo.sinPlantilla || !modelo.imagenFondoUrl || !modelo.disenoCoordenadas) {
         alert('Error: No existe una superplantilla configurada para este tipo de certificado. Comunícate con administración.');
@@ -3194,7 +3253,23 @@ function CertificadosContent() {
 
       </div>
 
-
+      <EncuestaModal
+        abierto={Boolean(encuestaPendienteCert)}
+        modelo={encuestaPendienteCert?.modelo || null}
+        tipoPrograma={encuestaPendienteCert?.tipoPrograma || 'CURSO'}
+        programaCodigo={encuestaPendienteCert?.programaCodigo || ''}
+        programaTitulo={encuestaPendienteCert?.programaTitulo || ''}
+        moduloTitulo={encuestaPendienteCert?.moduloTitulo}
+        obligatoria={true}
+        onClose={() => setEncuestaPendienteCert(null)}
+        onEnviada={() => {
+          const params = encuestaPendienteCert?.certParams;
+          setEncuestaPendienteCert(null);
+          if (params) {
+            descargarCertificadoDirecto(params, true);
+          }
+        }}
+      />
 
     </main>
   );

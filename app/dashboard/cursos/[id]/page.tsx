@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import EncuestaModal from '@/components/dashboard/EncuestaModal';
+import type { EncuestaModelo } from '@/lib/types/encuestas';
 import { 
   CheckCircle2, 
   Circle,
@@ -120,6 +122,7 @@ export default function ReproductorCursoPage() {
   const [loading, setLoading] = useState(true);
   const [slugNoEncontrado, setSlugNoEncontrado] = useState(false);
   const [completadosMap, setCompletadosMap] = useState<Record<string, boolean>>({});
+  const [encuestaCursoModal, setEncuestaCursoModal] = useState<{ modelo: EncuestaModelo; tipoPrograma: 'CURSO' | 'TALLER' } | null>(null);
   const [cursoCatalogo, setCursoCatalogo] = useState<any>(null);
   const [leccionesTabla, setLeccionesTabla] = useState<LeccionRow[]>([]);
   const [recursoUrlActivo, setRecursoUrlActivo] = useState<string>('');
@@ -1077,6 +1080,23 @@ export default function ReproductorCursoPage() {
           invalidateClientCache();
         } catch (err) {
           console.error('Error sincronizando evaluación de curso con perfil:', err);
+        }
+
+        // Mostrar encuesta de satisfacción automáticamente después de terminar el examen (con "Responder después")
+        try {
+          const esTallerCur = String(codigoCursoActual || '').toUpperCase().startsWith('TAL-');
+          const tipoEnc: 'CURSO' | 'TALLER' = esTallerCur ? 'TALLER' : 'CURSO';
+          const encRes = await fetch(
+            `/api/dashboard/encuestas?tipo_programa=${tipoEnc}&programa_codigo=${encodeURIComponent(codigoCursoActual || cursoId)}&programa_titulo=${encodeURIComponent(cursoEstructurado.titulo)}`
+          );
+          if (encRes.ok) {
+            const encData = await encRes.json();
+            if (encData?.pendiente && encData?.modelo) {
+              setEncuestaCursoModal({ modelo: encData.modelo, tipoPrograma: tipoEnc });
+            }
+          }
+        } catch {
+          // No interrumpir al estudiante si falla la encuesta
         }
       } else {
         alert(data.error || 'Hubo un problema al calificar el examen. Intente nuevamente.');
@@ -2379,6 +2399,17 @@ export default function ReproductorCursoPage() {
           </aside>
 
         </div>
+
+      <EncuestaModal
+        abierto={Boolean(encuestaCursoModal)}
+        modelo={encuestaCursoModal?.modelo || null}
+        tipoPrograma={encuestaCursoModal?.tipoPrograma || 'CURSO'}
+        programaCodigo={codigoCursoActual || cursoId}
+        programaTitulo={cursoEstructurado.titulo}
+        obligatoria={false}
+        onClose={() => setEncuestaCursoModal(null)}
+        onEnviada={() => setEncuestaCursoModal(null)}
+      />
 
     </div>
   );

@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { 
   ShieldCheck, Users, BookOpen, Settings, LogOut,
   Activity, Award, UserCheck, Server, LayoutDashboard,
-  Menu, X, Sun, Moon, Sparkles, FileQuestion, User, BarChart3, Code2
+  Menu, X, Sun, Moon, Sparkles, FileQuestion, User, BarChart3, Code2, ClipboardList
 } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 import { cerrarSesionUsuario } from '@/lib/auth/logout';
@@ -49,6 +49,7 @@ export default function AdminSidebar() {
       '/admin/examenes': 'Evaluaciones',
       '/admin/estudiantes': 'Estudiantes',
       '/admin/certificaciones': 'Certificaciones',
+      '/admin/encuestas': 'Encuestas',
       '/admin/alumnos-riesgo': 'Alumnos en Riesgo',
       '/admin/resultados': 'Resultados y Métricas',
       '/admin/reportes': 'Reportes y datos',
@@ -95,6 +96,12 @@ export default function AdminSidebar() {
           label: 'Certificaciones',
           icon: Award,
           color: 'text-amber-400'
+        },
+        {
+          href: '/admin/encuestas',
+          label: 'Encuestas',
+          icon: ClipboardList,
+          color: 'text-sky-400'
         }
       ]
     },

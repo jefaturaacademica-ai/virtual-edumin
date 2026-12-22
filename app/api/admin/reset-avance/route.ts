@@ -18,17 +18,7 @@ export async function POST() {
       console.error('Error al limpiar tabla certificaciones:', e);
     }
 
-    // 2. Borrar solicitudes de convenios/certificaciones si existen
-    try {
-      const { data: sols } = await admin.from('solicitudes_certificaciones').select('id');
-      if (sols && sols.length > 0) {
-        await admin.from('solicitudes_certificaciones').delete().in('id', sols.map(s => s.id));
-      }
-    } catch {
-      // Ignorar si no existe tabla
-    }
-
-    // 3. Obtener todos los perfiles de Supabase y reiniciar avances, notas y códigos de certificados
+    // 2. Obtener todos los perfiles de Supabase y reiniciar avances, notas y códigos de certificados
     const { data: profiles, error: fetchErr } = await admin
       .from('profiles')
       .select('*');
