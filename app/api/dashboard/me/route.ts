@@ -574,7 +574,7 @@ export async function GET(req: Request) {
     // Cálculo centralizado de Créditos EDUMIN desde `profiles.cupos_creditos` y configuración de paquetes
     const { obtenerConfiguracionPaquetes } = await import('@/lib/services/paquetesService');
     const paquetesMap = await obtenerConfiguracionPaquetes().catch(() => ({} as Record<string, any>));
-    const pkgKey = String(profile.paquete_adquirido || 'COMPLETO').toUpperCase().trim();
+    const pkgKey = String(profile.paquete_adquirido || '').toUpperCase().trim();
     const pkgCfg = resolverConfigPaqueteEstudiante(profile, paquetesMap);
 
     const cupos = parseCuposCreditosFromProfile(profile, pkgCfg ? {
@@ -661,8 +661,8 @@ export async function GET(req: Request) {
       creditosExtraDiplomados: cupos.diplomados.adicionales,
       creditosExtraCursos: cupos.cursos.adicionales,
       diplomadosRenovables: renovablesDesdePagos,
-      creditosDiplomadosBase: Math.max(diplomadosBaseAcumulado, cupos.diplomados.asignados),
-      creditosCursosBase: Math.max(cursosBaseAcumulado, cupos.cursos.asignados),
+      creditosDiplomadosBase: contratosPagos.length > 0 ? diplomadosBaseAcumulado : Math.max(diplomadosBaseAcumulado, cupos.diplomados.asignados),
+      creditosCursosBase: contratosPagos.length > 0 ? cursosBaseAcumulado : Math.max(cursosBaseAcumulado, cupos.cursos.asignados),
     });
 
     // Cuando existen 2 o más contratos/paquetes, evaluar la restricción de cuotas de cada paquete de forma independiente y sumar sus créditos habilitados

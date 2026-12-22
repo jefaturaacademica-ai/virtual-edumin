@@ -449,9 +449,9 @@ export function parseCuposCreditosFromProfile(
     creditosCursosBase?: number;
   }
 ): CuposCreditosJSON {
-  const pkg = String(profile?.paquete_adquirido || 'COMPLETO').toUpperCase();
-  const defaultDip = options?.creditosDiplomadosBase ?? (pkg === 'ILIMITADO' ? 3 : 1);
-  const defaultCur = options?.creditosCursosBase ?? (pkg === 'ILIMITADO' ? 15 : pkg === 'FULL' ? 5 : 3);
+  const pkg = String(profile?.paquete_adquirido || '').toUpperCase().trim();
+  const defaultDip = Math.max(0, Number(options?.creditosDiplomadosBase ?? 0));
+  const defaultCur = Math.max(0, Number(options?.creditosCursosBase ?? 0));
   const esRenovable = options?.diplomadosRenovables ?? (pkg === 'ILIMITADO' || Boolean(profile?.cupos_creditos?.diplomados_renovables));
 
   const parsedDipCount = parseDiplomadosFromProfile(profile).length;

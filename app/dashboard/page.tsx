@@ -171,11 +171,11 @@ export default async function DashboardPage() {
   } else {
     diplomadoData = {
       tiene: false,
-      titulo: 'Sin diplomado asignado',
+      titulo: 'Sin diplomados canjeados',
       slug: '',
       avance: 0,
-      moduloTexto: 'Explora nuestro catálogo y canjea tu diplomado oficial.',
-      link: '/dashboard/diplomados'
+      moduloTexto: 'Adquiere créditos para desbloquear un diplomado.',
+      link: '/dashboard/canjear?tab=diplomados'
     };
   }
 
@@ -225,8 +225,8 @@ export default async function DashboardPage() {
       titulo: 'Sin cursos canjeados',
       id: '',
       avance: 0,
-      sesionTexto: 'Canjea cursos libres de especialización con tus créditos.',
-      link: '/dashboard/canjear'
+      sesionTexto: 'Adquiere créditos para desbloquear un curso.',
+      link: '/dashboard/canjear?tab=cursos'
     };
   }
 
@@ -371,6 +371,20 @@ export default async function DashboardPage() {
         disponibles: Math.max(0, totalCurLiberados - curConsumidosTotal),
       },
     };
+  }
+
+  // Ajustar textos y acciones de estado vacío según créditos disponibles (sin cambiar colores ni íconos)
+  const tieneCreditosDipDisponibles = (eduminCredits.diplomados.disponibles || 0) > 0;
+  const tieneCreditosCurDisponibles = (eduminCredits.cursos.disponibles || 0) > 0;
+  if (!diplomadoData.tiene) {
+    diplomadoData.moduloTexto = tieneCreditosDipDisponibles
+      ? 'Tienes créditos disponibles para canjear un diplomado.'
+      : 'Adquiere créditos para desbloquear un diplomado.';
+  }
+  if (!cursoData.tiene) {
+    cursoData.sesionTexto = tieneCreditosCurDisponibles
+      ? 'Tienes créditos disponibles para canjear un curso.'
+      : 'Adquiere créditos para desbloquear un curso.';
   }
 
   // Motor Financiero Dinámico: mostrar el pagaré más reciente con saldo pendiente > 0, o el más reciente si todos están cancelados
@@ -735,7 +749,11 @@ export default async function DashboardPage() {
                   href={tieneDeudaVencida ? "/dashboard/pagos?bloqueado=deuda" : diplomadoData.link}
                   className="inline-flex items-center gap-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl shadow-sm transition hover:shadow-blue-500/25 group cursor-pointer"
                 >
-                  <span>{diplomadoData.avance === 0 ? 'Comenzar diplomado' : diplomadoData.avance === 100 ? 'Repasar diplomado' : 'Continuar diplomado'}</span>
+                  <span>
+                    {!diplomadoData.tiene
+                      ? (tieneCreditosDipDisponibles ? 'Canjear créditos' : 'Comprar créditos')
+                      : (diplomadoData.avance === 0 ? 'Comenzar diplomado' : diplomadoData.avance === 100 ? 'Repasar diplomado' : 'Continuar diplomado')}
+                  </span>
                   <ArrowRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
                 </Link>
               </div>
@@ -773,6 +791,11 @@ export default async function DashboardPage() {
                 <h4 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white leading-snug line-clamp-2 [text-wrap:balance]">
                   {cursoData.titulo}
                 </h4>
+                {!cursoData.tiene && (
+                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                    {cursoData.sesionTexto}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -807,7 +830,11 @@ export default async function DashboardPage() {
                   href={tieneDeudaVencida ? "/dashboard/pagos?bloqueado=deuda" : cursoData.link}
                   className="inline-flex items-center gap-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl shadow-sm transition hover:shadow-blue-500/25 group cursor-pointer"
                 >
-                  <span>{cursoData.avance === 0 ? 'Comenzar curso' : cursoData.avance === 100 ? 'Repasar curso' : 'Continuar curso'}</span>
+                  <span>
+                    {!cursoData.tiene
+                      ? (tieneCreditosCurDisponibles ? 'Canjear créditos' : 'Comprar créditos')
+                      : (cursoData.avance === 0 ? 'Comenzar curso' : cursoData.avance === 100 ? 'Repasar curso' : 'Continuar curso')}
+                  </span>
                   <ArrowRight className="size-4 group-hover:translate-x-0.5 transition-transform" />
                 </Link>
               </div>

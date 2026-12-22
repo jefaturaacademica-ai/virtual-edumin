@@ -405,9 +405,37 @@ export async function GET(request?: Request) {
         nivelRiesgoChurn = 'MEDIO';
       }
 
-      // Parser JSON de Diplomados y Cursos
+      // Parser JSON de Diplomados, Cursos y créditos reales desde pagos
       const parsedDiplomados = parseDiplomadosFromProfile(p);
-      const cupos = parseCuposCreditosFromProfile(p);
+      let credDipBasePagos = 0;
+      let credCurBasePagos = 0;
+      let dipRenovablesPagos = false;
+      let tieneCreditosEnPagos = false;
+      for (const pag of rawPagosAlumno) {
+        if (!pag || pag.is_cargo_extra) continue;
+        const credCol = pag.creditos && typeof pag.creditos === 'object' ? pag.creditos : null;
+        const snap = pag.paquete_snapshot && typeof pag.paquete_snapshot === 'object' ? pag.paquete_snapshot : null;
+        if (credCol && (credCol.diplomados !== undefined || credCol.cursos !== undefined)) {
+          tieneCreditosEnPagos = true;
+          credDipBasePagos += Math.max(0, Number(credCol.diplomados ?? 0));
+          credCurBasePagos += Math.max(0, Number(credCol.cursos ?? 0));
+          if (credCol.diplomados_renovables) dipRenovablesPagos = true;
+        } else if (snap && (snap.creditosDiplomados !== undefined || snap.creditosCursos !== undefined)) {
+          tieneCreditosEnPagos = true;
+          credDipBasePagos += Math.max(0, Number(snap.creditosDiplomados ?? 0));
+          credCurBasePagos += Math.max(0, Number(snap.creditosCursos ?? 0));
+          if (snap.diplomadosRenovables) dipRenovablesPagos = true;
+        }
+      }
+      const cupos = parseCuposCreditosFromProfile(p, tieneCreditosEnPagos ? {
+        creditosDiplomadosBase: credDipBasePagos,
+        creditosCursosBase: credCurBasePagos,
+        diplomadosRenovables: dipRenovablesPagos,
+      } : {
+        creditosDiplomadosBase: 0,
+        creditosCursosBase: 0,
+        diplomadosRenovables: false,
+      });
       const parsedCursos = parseCursosFromProfile(p);
       const notasAlumno = notasPorDni.get(String(p.numero_documento || '').trim()) || [];
 
