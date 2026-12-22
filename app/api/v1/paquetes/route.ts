@@ -11,6 +11,9 @@ export async function GET(request: Request) {
   }
 
   try {
+    const { searchParams } = new URL(request.url);
+    const codigoParam = (searchParams.get('codigo') || '').trim();
+
     const admin = createAdminClient();
     const { data, error } = await admin
       .from('paquetes')
@@ -20,11 +23,27 @@ export async function GET(request: Request) {
       .order('nombre', { ascending: true });
 
     if (error) throw error;
+    const paquetes = data || [];
+
+    if (codigoParam) {
+      const target = codigoParam.toUpperCase();
+      const encontrado = paquetes.find(
+        (p: any) =>
+          String(p.id || '').trim().toUpperCase() === target ||
+          String(p.nombre || '').trim().toUpperCase() === target
+      );
+      return NextResponse.json({
+        success: true,
+        existe: Boolean(encontrado),
+        codigo_buscado: codigoParam,
+        paquete: encontrado || null,
+      });
+    }
 
     return NextResponse.json({
       success: true,
-      total: (data || []).length,
-      paquetes: data || [],
+      total: paquetes.length,
+      paquetes,
     });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

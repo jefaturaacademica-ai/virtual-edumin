@@ -13,11 +13,12 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const incluirTalleres = searchParams.get('incluir_talleres') === 'true';
+    const codigoParam = searchParams.get('codigo');
 
     const admin = createAdminClient();
     const { data, error } = await admin
       .from('diplomados_y_cursos')
-      .select('id, codigo, titulo, categoria, tipo, nivel, horas, creditos, docente, precio')
+      .select('id, codigo, titulo, categoria, tipo, nivel, horas, creditos, docente, precio, slug_codigo')
       .order('titulo', { ascending: true });
 
     if (error) throw error;
@@ -26,7 +27,7 @@ export async function GET(request: Request) {
       .filter((c: any) => {
         const t = String(c.tipo || '').toLowerCase();
         const code = String(c.codigo || '').toUpperCase();
-        if (incluirTalleres) {
+        if (incluirTalleres || codigoParam !== null) {
           return t === 'curso' || t === 'taller' || code.startsWith('CUR-') || code.startsWith('TAL-');
         }
         return (t === 'curso' || code.startsWith('CUR-')) && !code.startsWith('DIP-') && !code.startsWith('TAL-');
@@ -35,6 +36,47 @@ export async function GET(request: Request) {
         ...c,
         titulo: String(c.titulo || '').trim().toUpperCase(),
       }));
+
+    if (codigoParam !== null) {
+      const lista = codigoParam
+        .split(/[,;\n]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (lista.length === 0) {
+        return NextResponse.json({
+          success: true,
+          existe: true,
+          omitido: true,
+          codigos_buscados: [],
+          faltantes: [],
+          cursos: [],
+        });
+      }
+
+      const encontrados: any[] = [];
+      const faltantes: string[] = [];
+
+      for (const item of lista) {
+        const target = item.toUpperCase();
+        const match = cursos.find(
+          (c: any) =>
+            String(c.codigo || '').trim().toUpperCase() === target ||
+            String(c.titulo || '').trim().toUpperCase() === target ||
+            String(c.id || '').trim().toUpperCase() === target
+        );
+        if (match) encontrados.push(match);
+        else faltantes.push(item);
+      }
+
+      return NextResponse.json({
+        success: true,
+        existe: faltantes.length === 0,
+        codigos_buscados: lista,
+        faltantes,
+        cursos: encontrados,
+      });
+    }
 
     return NextResponse.json({
       success: true,

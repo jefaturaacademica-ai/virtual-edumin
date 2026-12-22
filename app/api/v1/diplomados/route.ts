@@ -11,10 +11,13 @@ export async function GET(request: Request) {
   }
 
   try {
+    const { searchParams } = new URL(request.url);
+    const codigoParam = searchParams.get('codigo');
+
     const admin = createAdminClient();
     const { data, error } = await admin
       .from('diplomados_y_cursos')
-      .select('id, codigo, titulo, categoria, tipo, nivel, horas, creditos, docente, precio, modulos')
+      .select('id, codigo, titulo, categoria, tipo, nivel, horas, creditos, docente, precio, modulos, slug_codigo')
       .order('titulo', { ascending: true });
 
     if (error) throw error;
@@ -29,6 +32,32 @@ export async function GET(request: Request) {
         ...c,
         titulo: String(c.titulo || '').trim().toUpperCase(),
       }));
+
+    if (codigoParam !== null) {
+      const clean = codigoParam.trim();
+      if (!clean) {
+        return NextResponse.json({
+          success: true,
+          existe: true,
+          omitido: true,
+          codigo_buscado: '',
+          diplomado: null,
+        });
+      }
+      const target = clean.toUpperCase();
+      const encontrado = diplomados.find(
+        (d: any) =>
+          String(d.codigo || '').trim().toUpperCase() === target ||
+          String(d.titulo || '').trim().toUpperCase() === target ||
+          String(d.id || '').trim().toUpperCase() === target
+      );
+      return NextResponse.json({
+        success: true,
+        existe: Boolean(encontrado),
+        codigo_buscado: clean,
+        diplomado: encontrado || null,
+      });
+    }
 
     return NextResponse.json({
       success: true,
