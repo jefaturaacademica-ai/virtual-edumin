@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Visor de mallas curriculares | EDUMIN</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --marino-950: #020617;
+        --marino-900: #0f172a;
+        --azul-900: #1e3a8a;
+        --azul-800: #1e40af;
+        --azul-700: #1d4ed8;
+        --azul-200: #bfdbfe;
+        --azul-100: #dbeafe;
+        --azul-50: #eff6ff;
+
+        --gris-800: #1e293b;
+        --gris-600: #475569;
+        --gris-200: #e2e8f0;
+        --gris-100: #f1f5f9;
+
+        /* Espaciado entre letras unificado (solo 2 valores) */
+        --espacio-ajuste: -0.02em;
+        --espacio-amplio: 0.03em;
+
+        /* Radios de borde unificados */
+        --radio-tarjeta: 2mm;
+        --radio-pastilla: 1mm;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      html,
+      body {
+        font-family: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--gris-800);
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .numeros-tabulares {
+        font-variant-numeric: tabular-nums;
+        font-feature-settings: "tnum";
+      }
+
+      /* === BARRA SUPERIOR DEL VISOR (solo en pantalla) === */
+      .barra-visor {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        width: 100%;
+        background: #020617;
+        border-bottom: 1px solid #1e293b;
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        color: #f8fafc;
+      }
+      .visor-controles {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        min-width: 280px;
+      }
+      .visor-etiqueta {
+        font-size: 12px;
+        font-weight: 700;
+        color: #93c5fd;
+        white-space: nowrap;
+      }
+      .visor-select {
+        flex: 1;
+        max-width: 520px;
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid #334155;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        outline: none;
+      }
+      .visor-select:focus {
+        border-color: #3b82f6;
+      }
+      .visor-btn {
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #334155;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .visor-btn:hover {
+        background: #334155;
+      }
+      .visor-btn-primario {
+        background: #2563eb;
+        border-color: #2563eb;
+      }
+      .visor-btn-primario:hover {
+        background: #1d4ed8;
+      }
+      .visor-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 12px;
+        color: #cbd5e1;
+      }
+      .visor-badge {
+        background: #1e3a8a;
+        color: #dbeafe;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      /* === CONTENEDOR DE HOJAS === */
+      #contenedor-hojas {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 24px;
+        padding: 24px 16px 48px;
+      }
+
+      /* Hoja A4 vertical exacta */
+      .hoja {
+        width: 210mm;
+        height: 297mm;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+        padding: 12mm 14mm 12mm 14mm;
+        overflow: hidden;
+        page-break-after: always;
+        break-after: page;
+      }
+      .hoja:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      @media screen {
+        body {
+          background: #0f172a;
+        }
+        .hoja {
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+          border-radius: 2px;
+        }
+      }
+
+      @media print {
+        body {
+          background: #ffffff;
+        }
+        .barra-visor {
+          display: none !important;
+        }
+        #contenedor-hojas {
+          padding: 0;
+          gap: 0;
+        }
+        .hoja {
+          box-shadow: none;
+          border-radius: 0;
+        }
+      }
+
+      /* === ENCABEZADO IDÉNTICO EN TODAS LAS PÁGINAS === */
+      .encabezado-hoja {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6mm;
+        padding-bottom: 3mm;
+        border-bottom: 0.6mm solid var(--azul-700);
+        flex-shrink: 0;
+      }
+      .logotipo-edumin {
+        height: 9mm;
+        width: auto;
+        display: block;
+        flex-shrink: 0;
+      }
+      .encabezado-derecha {
+        text-align: right;
+        line-height: 1.25;
+        font-size: 9pt;
+        font-weight: 700;
+        color: var(--marino-900);
+        letter-spacing: var(--espacio-amplio);
+        max-width: 130mm;
+        text-wrap: balance;
+      }
+
+      /* Cuerpo interno de la hoja */
+      .cuerpo-hoja {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        padding-top: 5mm;
+        padding-bottom: 4mm;
+        min-height: 0;
+      }
+
+      /* === PORTADA EN 2 COLUMNAS CON ALTURA DINÁMICA === */
+      .portada-dos-columnas {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 7mm;
+        align-items: stretch;
+      }
+      .portada-izquierda {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 4mm;
+        min-width: 0;
+      }
+      .portada-etiqueta {
+        font-size: 10pt;
+        font-weight: 700;
+        color: var(--azul-700);
+        letter-spacing: var(--espacio-amplio);
+        margin-bottom: 2mm;
+      }
+      .portada-titulo {
+        font-size: 20pt;
+        font-weight: 900;
+        color: var(--marino-900);
+        line-height: 1.15;
+        letter-spacing: var(--espacio-ajuste);
+        text-wrap: balance;
+      }
+
+      /* Tarjetas de datos 2x2 + taller a ancho completo */
+      .grilla-datos {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2mm;
+      }
+      .tarjeta-dato {
+        background: var(--azul-50);
+        border: 0.3mm solid var(--azul-100);
+        border-radius: var(--radio-tarjeta);
+        padding: 2mm 3mm;
+      }
+      .tarjeta-dato-ancha {
+        grid-column: 1 / -1;
+      }
+      .dato-etiqueta {
+        font-size: 8pt;
+        font-weight: 600;
+        color: var(--azul-800);
+        margin-bottom: 1mm;
+      }
+      .dato-valor {
+        font-size: 10pt;
+        font-weight: 800;
+        color: var(--marino-900);
+        line-height: 1.25;
+      }
+      .dato-valor-taller {
+        font-size: 9pt;
+        text-wrap: balance;
+      }
+
+      /* Imagen derecha iguala el alto exacto de la columna izquierda */
+      .portada-imagen {
+        position: relative;
+        border-radius: var(--radio-tarjeta);
+        overflow: hidden;
+        border: 0.3mm solid var(--gris-200);
+        background: var(--gris-100);
+        min-height: 0;
+      }
+      .portada-imagen img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+      }
+
+      /* === SECCIONES === */
+      .seccion {
+        margin-top: 5mm;
+      }
+      .titulo-seccion {
+        font-size: 12pt;
+        font-weight: 800;
+        color: var(--marino-900);
+        letter-spacing: var(--espacio-amplio);
+        padding-bottom: 1mm;
+        border-bottom: 0.3mm solid var(--gris-200);
+        margin-bottom: 3mm;
+      }
+
+      /* Pastilla unificada de módulo (ancho fijo alineado en 3 columnas) */
+      .pastilla-modulo {
+        display: inline-block;
+        width: 100%;
+        text-align: center;
+        background: var(--azul-100);
+        color: var(--azul-900);
+        font-size: 8pt;
+        font-weight: 800;
+        padding: 1mm 2mm;
+        border-radius: var(--radio-pastilla);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      /* Cabecera unificada de 3 columnas (3mm entre col 1-2, 5mm entre col 2-3) */
+      .cabecera-tarjeta {
+        background: linear-gradient(135deg, var(--marino-950) 0%, var(--azul-900) 70%, var(--azul-800) 100%);
+        color: #ffffff;
+        padding: 2mm 3mm;
+        display: grid;
+        grid-template-columns: 22mm 1fr auto;
+        align-items: center;
+        column-gap: 3mm;
+        font-size: 9pt;
+        font-weight: 700;
+        letter-spacing: var(--espacio-amplio);
+      }
+      .cabecera-tarjeta > :nth-child(3),
+      .resumen-fila > :nth-child(3),
+      .cabecera-etiqueta-derecha {
+        margin-left: 2mm;
+      }
+      .cabecera-etiqueta {
+        padding: 1mm 0;
+        line-height: 1.25;
+      }
+      .cabecera-etiqueta-unida {
+        grid-column: 1 / 3;
+      }
+      .cabecera-etiqueta-derecha {
+        text-align: right;
+      }
+
+      /* === RESUMEN DE MÓDULOS === */
+      .resumen-tarjeta {
+        border: 0.3mm solid var(--gris-200);
+        border-radius: var(--radio-tarjeta);
+        overflow: hidden;
+        background: #ffffff;
+      }
+      .resumen-fila {
+        display: grid;
+        grid-template-columns: 22mm 1fr auto;
+        align-items: center;
+        column-gap: 3mm;
+        padding: 2mm 3mm;
+        background: #ffffff;
+        border-bottom: 0.3mm solid var(--gris-100);
+      }
+      .resumen-fila:last-child {
+        border-bottom: none;
+      }
+      .resumen-modulo-nombre {
+        font-size: 9pt;
+        font-weight: 700;
+        color: var(--marino-900);
+        line-height: 1.3;
+        min-width: 0;
+        text-wrap: balance;
+      }
+      .resumen-contadores {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        font-size: 8pt;
+        font-weight: 700;
+        color: var(--marino-900);
+        line-height: 1.25;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .contador-secundario {
+        font-weight: 500;
+        color: var(--gris-600);
+      }
+
+      /* === PLAN DE ESTUDIOS === */
+      .lista-modulos {
+        display: flex;
+        flex-direction: column;
+        gap: 3mm;
+      }
+      .modulo-tarjeta {
+        border: 0.3mm solid var(--gris-200);
+        border-radius: var(--radio-tarjeta);
+        overflow: hidden;
+        background: #ffffff;
+      }
+      .modulo-titulo {
+        font-size: 10pt;
+        font-weight: 700;
+        line-height: 1.25;
+        color: #ffffff;
+        letter-spacing: 0;
+        min-width: 0;
+        text-wrap: balance;
+      }
+      .modulo-contadores {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        font-size: 8pt;
+        font-weight: 700;
+        color: #ffffff;
+        line-height: 1.25;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .modulo-contador-secundario {
+        font-weight: 500;
+        color: var(--azul-200);
+      }
+
+      /* Temas alineados a la misma grilla vertical que los módulos (22mm para TEMA XX: | 1fr para el título) */
+      .lista-temas {
+        list-style: none;
+        padding: 2mm 3mm;
+        margin: 0;
+      }
+      .tema-elemento {
+        display: grid;
+        grid-template-columns: 22mm 1fr;
+        column-gap: 3mm;
+        align-items: baseline;
+        font-size: 9pt;
+        font-weight: 500;
+        line-height: 1.4;
+        color: var(--marino-900);
+        padding: 2mm 0;
+        border-bottom: 0.3mm solid var(--gris-100);
+        text-wrap: balance;
+      }
+      .tema-prefijo {
+        font-weight: 700;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .tema-elemento:last-child {
+        border-bottom: none;
+      }
+
+      /* === PIE DE PÁGINA IDÉNTICO EN TODAS LAS PÁGINAS === */
+      .pie-hoja {
+        margin-top: auto;
+        padding-top: 2mm;
+        border-top: 0.3mm solid var(--gris-200);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4mm;
+        flex-shrink: 0;
+        font-size: 8pt;
+      }
+      .pie-marca {
+        font-weight: 700;
+        color: var(--marino-900);
+        letter-spacing: var(--espacio-amplio);
+      }
+      .pie-pagina {
+        font-weight: 500;
+        color: var(--gris-600);
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="barra-visor">
+      <div class="visor-controles">
+        <span class="visor-etiqueta">DIPLOMADO:</span>
+        <button class="visor-btn" id="btn-anterior" title="Anterior">←</button>
+        <select class="visor-select" id="selector-diplomado"></select>
+        <button class="visor-btn" id="btn-siguiente" title="Siguiente">→</button>
+      </div>
+      <div class="visor-info">
+        <button class="visor-btn visor-btn-primario" onclick="window.print()">Exportar PDF (A4)</button>
+      </div>
+    </div>
+
+    <div id="contenedor-hojas"></div>
+
+    <script src="./data/diplomados.js"></script>
+    <script>
+      const diplomados = window.DIPLOMADOS_MALLAS || [];
+      const selector = document.getElementById('selector-diplomado');
+      const contenedor = document.getElementById('contenedor-hojas');
+      const btnAnterior = document.getElementById('btn-anterior');
+      const btnSiguiente = document.getElementById('btn-siguiente');
+
+      function escaparHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Evita que "Y" o "E" queden separados de la palabra anterior
+      function unirConectores(texto) {
+        return escaparHtml(texto).replace(/(\S+)\s+([YE])(?=\s|$)/gi, '$1&nbsp;$2');
+      }
+
+      function crearEncabezado(esPrimera, titulo) {
+        return `
+          <header class="encabezado-hoja">
+            <img src="./assets/logo-edumin-negro.png" alt="EDUMIN" class="logotipo-edumin" />
+            <div class="encabezado-derecha">${esPrimera ? 'MALLA CURRICULAR' : unirConectores(titulo)}</div>
+          </header>
+        `;
+      }
+
+      function crearTarjetaModulo(m) {
+        const nTemas = m.temas.length;
+        const nClases = m.totalClases;
+        const temasHtml = m.temas
+          .map(t => {
+            const match = String(t).match(/^(TEMA\s*\d+)\s*:\s*([\s\S]*)$/i);
+            const contenido = match
+              ? `<span class="tema-prefijo">${escaparHtml(match[1])}</span><span>${unirConectores(match[2])}</span>`
+              : `<span></span><span>${unirConectores(t)}</span>`;
+            return `<li class="tema-elemento">${contenido}</li>`;
+          })
+          .join('');
+        return `
+          <article class="modulo-tarjeta">
+            <div class="cabecera-tarjeta">
+              <span class="pastilla-modulo">${escaparHtml(m.etiqueta)}</span>
+              <h3 class="modulo-titulo">${unirConectores(m.nombre)}</h3>
+              <div class="modulo-contadores numeros-tabulares">
+                <span>${nTemas} ${nTemas === 1 ? 'tema' : 'temas'}</span>
+                <span class="modulo-contador-secundario">${nClases} ${nClases === 1 ? 'clase' : 'clases'}</span>
+              </div>
+            </div>
+            <ul class="lista-temas">${temasHtml}</ul>
+          </article>
+        `;
+      }
+
+      function crearHojaVacia(esPrimera, titulo) {
+        const sec = document.createElement('section');
+        sec.className = 'hoja';
+        sec.innerHTML = `
+          ${crearEncabezado(esPrimera, titulo)}
+          <div class="cuerpo-hoja"></div>
+          <footer class="pie-hoja">
+            <span class="pie-marca">EDUMIN - CENTRO DE CAPACITACIÓN ESPECIALIZADO EN EL SECTOR MINERO</span>
+            <span class="pie-pagina numeros-tabulares"></span>
+          </footer>
+        `;
+        return sec;
+      }
+
+      // Renderiza y autopagina midiendo el alto real del DOM en cada hoja A4
+      function renderizarDiplomado(idx) {
+        const dip = diplomados[idx];
+        if (!dip) return;
+
+        document.title = `Malla curricular — ${dip.titulo} | EDUMIN`;
+        contenedor.innerHTML = '';
+
+        // 1. Crear hoja 1 con portada + resumen de módulos + sección PLAN DE ESTUDIOS
+        const hoja1 = crearHojaVacia(true, dip.titulo);
+        const cuerpo1 = hoja1.querySelector('.cuerpo-hoja');
+
+        const filasResumen = dip.modulos.map(m => {
+          const nTemas = m.temas.length;
+          const nClases = m.totalClases;
+          return `
+            <div class="resumen-fila">
+              <span class="pastilla-modulo">${escaparHtml(m.etiqueta)}</span>
+              <span class="resumen-modulo-nombre">${unirConectores(m.nombre)}</span>
+              <div class="resumen-contadores numeros-tabulares">
+                <span>${nTemas} ${nTemas === 1 ? 'tema' : 'temas'}</span>
+                <span class="contador-secundario">${nClases} ${nClases === 1 ? 'clase' : 'clases'}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const tallerHtml = dip.taller
+          ? `<div class="tarjeta-dato tarjeta-dato-ancha">
+               <div class="dato-etiqueta">Taller incluido</div>
+               <div class="dato-valor dato-valor-taller">${unirConectores(dip.taller)}</div>
+             </div>`
+          : '';
+
+        cuerpo1.innerHTML = `
+          <section class="portada-dos-columnas">
+            <div class="portada-izquierda">
+              <div>
+                <div class="portada-etiqueta">DIPLOMADO DE ALTA ESPECIALIZACIÓN</div>
+                <h1 class="portada-titulo">${unirConectores(dip.titulo)}</h1>
+              </div>
+              <div class="grilla-datos">
+                <div class="tarjeta-dato">
+                  <div class="dato-etiqueta">Modalidad</div>
+                  <div class="dato-valor">Asincrónica</div>
+                </div>
+                <div class="tarjeta-dato">
+                  <div class="dato-etiqueta">Horas</div>
+                  <div class="dato-valor numeros-tabulares">${escaparHtml(dip.horas)} horas</div>
+                </div>
+                <div class="tarjeta-dato">
+                  <div class="dato-etiqueta">Créditos</div>
+                  <div class="dato-valor numeros-tabulares">${escaparHtml(dip.creditos)} créditos</div>
+                </div>
+                <div class="tarjeta-dato">
+                  <div class="dato-etiqueta">Estructura</div>
+                  <div class="dato-valor numeros-tabulares">${dip.modulos.length} módulos</div>
+                </div>
+                ${tallerHtml}
+              </div>
+            </div>
+            <div class="portada-imagen">
+              <img src="${escaparHtml(dip.imagen)}" alt="${escaparHtml(dip.titulo)}" />
+            </div>
+          </section>
+
+          <section class="seccion">
+            <h2 class="titulo-seccion">RESUMEN DE MÓDULOS</h2>
+            <div class="resumen-tarjeta">
+              <div class="cabecera-tarjeta">
+                <span class="cabecera-etiqueta cabecera-etiqueta-unida">MÓDULO&nbsp;Y DENOMINACIÓN</span>
+                <span class="cabecera-etiqueta cabecera-etiqueta-derecha">DETALLE</span>
+              </div>
+              ${filasResumen}
+            </div>
+          </section>
+
+          <section class="seccion">
+            <h2 class="titulo-seccion">PLAN DE ESTUDIOS</h2>
+            <div class="lista-modulos"></div>
+          </section>
+        `;
+
+        contenedor.appendChild(hoja1);
+
+        let hojaActual = hoja1;
+        let cuerpoActual = cuerpo1;
+        let stackActual = cuerpo1.querySelector('.lista-modulos');
+
+        // 2. Ir agregando cada módulo; si no entra completo, salta a una nueva hoja con PLAN DE ESTUDIOS arriba
+        dip.modulos.forEach((mod, modIdx) => {
+          const temp = document.createElement('div');
+          temp.innerHTML = crearTarjetaModulo(mod).trim();
+          const card = temp.firstChild;
+
+          stackActual.appendChild(card);
+
+          const seDesborda = cuerpoActual.scrollHeight > cuerpoActual.clientHeight + 1;
+          // Si no entra (y ya hay al menos un módulo en esta hoja), moverlo a una nueva hoja
+          if (seDesborda && stackActual.children.length > 1) {
+            stackActual.removeChild(card);
+
+            const nuevaHoja = crearHojaVacia(false, dip.titulo);
+            const nuevoCuerpo = nuevaHoja.querySelector('.cuerpo-hoja');
+            nuevoCuerpo.innerHTML = `
+              <h2 class="titulo-seccion">PLAN DE ESTUDIOS</h2>
+              <div class="lista-modulos"></div>
+            `;
+            contenedor.appendChild(nuevaHoja);
+
+            hojaActual = nuevaHoja;
+            cuerpoActual = nuevoCuerpo;
+            stackActual = nuevoCuerpo.querySelector('.lista-modulos');
+            stackActual.appendChild(card);
+          }
+        });
+
+        // 3. Numerar todas las hojas
+        const todas = contenedor.querySelectorAll('.hoja');
+        const total = todas.length;
+        todas.forEach((h, i) => {
+          const pie = h.querySelector('.pie-pagina');
+          if (pie) pie.textContent = `Página ${i + 1} de ${total}`;
+        });
+      }
+
+      // Inicializar selector
+      diplomados.forEach((d, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = `${d.codigo} — ${d.titulo} (${d.modulos.length} mód · ${d.totalTemas} temas)`;
+        selector.appendChild(opt);
+      });
+
+      const idxInicial = Math.max(0, diplomados.findIndex(d => d.codigo === 'DIP-13'));
+      selector.value = String(idxInicial);
+      renderizarDiplomado(idxInicial);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => renderizarDiplomado(Number(selector.value)));
+      }
+
+      selector.addEventListener('change', () => renderizarDiplomado(Number(selector.value)));
+      btnAnterior.addEventListener('click', () => {
+        const nuevo = (Number(selector.value) - 1 + diplomados.length) % diplomados.length;
+        selector.value = String(nuevo);
+        renderizarDiplomado(nuevo);
+      });
+      btnSiguiente.addEventListener('click', () => {
+        const nuevo = (Number(selector.value) + 1) % diplomados.length;
+        selector.value = String(nuevo);
+        renderizarDiplomado(nuevo);
+      });
+    </script>
+  </body>
+</html>

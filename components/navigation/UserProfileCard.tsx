@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronDown, ShieldCheck, GraduationCap, Check, ArrowRight } from 'lucide-react';
 import { useProfile } from '@/context/profile-context';
+import { useInvitado } from '@/context/invitado-context';
 
 interface UserProfileCardProps {
   currentView?: 'estudiante' | 'admin';
@@ -19,6 +20,7 @@ export function UserProfileCard({
 }: UserProfileCardProps) {
   const router = useRouter();
   const { nombres, apellidos, iniciales, fotoPerfil, role, cargando } = useProfile();
+  const { esInvitado, config: invitadoConfig, mostrarAvisoBloqueado } = useInvitado();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -47,6 +49,36 @@ export function UserProfileCard({
     setOpen(false);
     if (onNavigate) onNavigate();
   };
+
+  // CASO 0: MODO INVITADO (sin menú ni perfil editable, badge "Modo invitado")
+  if (esInvitado) {
+    const pNombre = (invitadoConfig.nombresInvitado || 'Juan Carlos').trim().split(/\s+/)[0] || '';
+    const pApellido = (invitadoConfig.apellidosInvitado || 'Mendoza Ramos').trim().split(/\s+/)[0] || '';
+    const nombreInv = [pNombre, pApellido].filter(Boolean).join(' ') || 'Invitado';
+    const inicialesInv = `${pNombre[0] || ''}${pApellido[0] || ''}`.toUpperCase() || 'MI';
+
+    return (
+      <button
+        type="button"
+        onClick={() => mostrarAvisoBloqueado()}
+        className={`w-full flex items-center gap-3 p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors border border-white/5 text-left group shadow-sm select-none cursor-pointer ${className}`}
+        title="Modo invitado"
+      >
+        <div className="relative size-10 rounded-full bg-gradient-to-tr from-indigo-600 to-cyan-500 text-white font-extrabold flex items-center justify-center text-xs shadow-md ring-2 ring-indigo-400/30 shrink-0 overflow-hidden">
+          <span className="leading-none text-center select-none">{inicialesInv}</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <h4 className="text-xs font-bold text-white truncate">{nombreInv}</h4>
+          <div className="flex items-center gap-1.5 mt-1.5">
+            <span className="inline-flex items-center gap-1.5 px-2 py-1 text-[10px] leading-none font-semibold text-amber-300 bg-amber-500/15 rounded-md border border-amber-500/25 truncate">
+              <span className="size-1.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
+              <span>Modo invitado</span>
+            </span>
+          </div>
+        </div>
+      </button>
+    );
+  }
 
   // CASO 1: USUARIO CON UN SOLO ROL (Estudiante regular)
   // Muestra nombre en fila 1 y badge de rol en fila 2; sin flecha ni menú desplegable
@@ -81,10 +113,10 @@ export function UserProfileCard({
             </h4>
           )}
           {/* Fila 2: Rol del usuario */}
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 bg-emerald-500/15 rounded-md border border-emerald-500/25 truncate">
+          <div className="flex items-center gap-1.5 mt-1.5">
+            <span className="inline-flex items-center gap-1.5 px-2 py-1 text-[10px] leading-none font-semibold text-emerald-300 bg-emerald-500/15 rounded-md border border-emerald-500/25 truncate">
               <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-              Estudiante
+              <span>Estudiante</span>
             </span>
           </div>
         </div>
@@ -129,17 +161,17 @@ export function UserProfileCard({
           )}
 
           {/* Fila 2: Badge del rol a la izquierda y Chevron a la derecha */}
-          <div className="flex items-center justify-between gap-1.5 mt-0.5">
+          <div className="flex items-center justify-between gap-1.5 mt-1.5">
             {currentView === 'admin' && cargando && role === 'ESTUDIANTE' ? (
               <div className="h-5 w-28 bg-indigo-500/20 border border-indigo-500/20 rounded-md animate-pulse" />
             ) : (
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-md border ${
+              <span className={`inline-flex items-center gap-1.5 px-2 py-1 text-[10px] leading-none font-semibold rounded-md border ${
                 currentView === 'admin'
                   ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/25'
                   : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25'
               }`}>
                 <span className={`size-1.5 rounded-full shrink-0 ${currentView === 'admin' ? 'bg-indigo-400' : 'bg-emerald-400 animate-pulse'}`} />
-                {currentView === 'admin' ? rolLabel : 'Estudiante'}
+                <span>{currentView === 'admin' ? rolLabel : 'Estudiante'}</span>
               </span>
             )}
 

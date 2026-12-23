@@ -20,14 +20,17 @@ import {
 import { loginWithDni, type LoginState } from "@/actions/auth";
 import { limpiarSesionLocal } from "@/context/profile-context";
 import { cerrarSesionUsuario } from "@/lib/auth/logout";
+import { crearSesionInvitadoLocal } from "@/lib/invitado/sessionStore";
+import { INVITADO_DNI_RESERVADO } from "@/lib/types/invitado";
 
 const initialState: LoginState = {};
 
 interface AnimatedLoginFormProps {
   className?: string;
+  invitadoActivo?: boolean;
 }
 
-export function AnimatedLoginForm({ className = "" }: AnimatedLoginFormProps) {
+export function AnimatedLoginForm({ className = "", invitadoActivo = true }: AnimatedLoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [state, formAction, isPending] = useActionState(loginWithDni, initialState);
@@ -38,6 +41,7 @@ export function AnimatedLoginForm({ className = "" }: AnimatedLoginFormProps) {
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [urlErrorMessage, setUrlErrorMessage] = useState<string | null>(null);
   const [modoInvitado, setModoInvitado] = useState(false);
+  const [ingresandoInvitado, setIngresandoInvitado] = useState(false);
   const [ocultarStateError, setOcultarStateError] = useState(false);
 
   // Estados para Recuperación / Restablecimiento de Contraseña
@@ -93,14 +97,18 @@ export function AnimatedLoginForm({ className = "" }: AnimatedLoginFormProps) {
   // Escuchar si se activa/desactiva el modo invitado desde el botón superior o URL
   useEffect(() => {
     const activarInvitado = () => {
+      if (!invitadoActivo) {
+        setUrlErrorMessage("El modo invitado se encuentra desactivado en este momento.");
+        return;
+      }
       setModoRecuperar(false);
       setRecuperarPaso(1);
       setRecuperarError(null);
       setModoInvitado(true);
       setOcultarStateError(true);
       setUrlErrorMessage(null);
-      setDniValue("71234567");
-      setPasswordValue("71234567");
+      setDniValue(INVITADO_DNI_RESERVADO);
+      setPasswordValue(INVITADO_DNI_RESERVADO);
       setInfoMessage("Modo invitado activo, ingresa para explorar el aula.");
       window.dispatchEvent(new CustomEvent("modo-invitado-cambiado", { detail: { activo: true } }));
     };
@@ -120,7 +128,11 @@ export function AnimatedLoginForm({ className = "" }: AnimatedLoginFormProps) {
     };
 
     if (searchParams?.get("modo") === "invitado") {
-      activarInvitado();
+      if (invitadoActivo) {
+        activarInvitado();
+      } else {
+        setUrlErrorMessage("El modo invitado se encuentra desactivado en este momento.");
+      }
     }
     const errParam = searchParams?.get("error");
     if (errParam === "cuenta_desactivada") {
@@ -141,7 +153,37 @@ export function AnimatedLoginForm({ className = "" }: AnimatedLoginFormProps) {
 
     window.addEventListener("toggle-modo-invitado", handler);
     return () => window.removeEventListener("toggle-modo-invitado", handler);
-  }, [searchParams]);
+  }, [searchParams, invitadoActivo]);
+
+  const handleIngresarInvitado = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!invitadoActivo) {
+      setUrlErrorMessage("El modo invitado se encuentra desactivado en este momento.");
+      return;
+    }
+    setIngresandoInvitado(true);
+    setOcultarStateError(true);
+    setUrlErrorMessage(null);
+    try {
+      const perfilSlug = searchParams?.get("perfil")?.trim() || "";
+      const res = await fetch("/api/invitado/sesion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ perfilSlug }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setUrlErrorMessage(data.error || "No se pudo iniciar el modo invitado.");
+        setIngresandoInvitado(false);
+        return;
+      }
+      crearSesionInvitadoLocal(data.config);
+      router.push("/dashboard");
+    } catch {
+      setUrlErrorMessage("Ocurrió un error de conexión, inténtalo nuevamente.");
+      setIngresandoInvitado(false);
+    }
+  };
 
   const handleDniChange = (val: string) => {
     if (modoInvitado) return;
@@ -610,8 +652,14 @@ export function AnimatedLoginForm({ className = "" }: AnimatedLoginFormProps) {
 
       {/* Formulario de Inicio de Sesión */}
       <form
-        action={formAction}
-        onSubmit={() => setOcultarStateError(false)}
+        action={modoInvitado ? undefined : formAction}
+        onSubmit={(e) => {
+          if (modoInvitado) {
+            handleIngresarInvitado(e);
+            return;
+          }
+          setOcultarStateError(false);
+        }}
         className="space-y-4 text-left"
         noValidate
       >
@@ -700,11 +748,11 @@ export function AnimatedLoginForm({ className = "" }: AnimatedLoginFormProps) {
         <div className="pt-2">
           <button
             className="w-full h-12 py-3 px-6 rounded-xl text-sm font-bold text-white transition-colors duration-200 cursor-pointer shadow-lg disabled:cursor-not-allowed disabled:opacity-60 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 border border-indigo-500 shadow-[0_6px_20px_rgba(79,70,229,0.35)]"
-            disabled={isPending}
+            disabled={isPending || ingresandoInvitado}
             type="submit"
           >
-            {isPending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin text-white" />}
-            {isPending ? "Verificando acceso..." : "Ingresar al aula virtual"}
+            {(isPending || ingresandoInvitado) && <LoaderCircle aria-hidden="true" className="size-4 animate-spin text-white" />}
+            {isPending || ingresandoInvitado ? "Verificando acceso..." : modoInvitado ? "Entrar como invitado" : "Ingresar al aula virtual"}
           </button>
 
           {/* Espacio fijo de la fila secundaria para que Usuario, Contraseña e Ingresar no se muevan entre estados */}

@@ -950,7 +950,8 @@ function CertificadosContent() {
         );
 
         // NUNCA usar c.codigo (el código del curso como CUR-IA) como código de verificación de certificado
-        const codFinal = certDb?.codigo_verificacion || c.codigo_cert || `EDUMIN-${c.codigo || 'CUR'}-${perfilEstudiante.numero_documento || '71234567'}`;
+        const docEstudiante = String(perfilEstudiante.numero_documento || '').trim();
+        const codFinal = certDb?.codigo_verificacion || c.codigo_cert || (docEstudiante ? `EDUMIN-${c.codigo || 'CUR'}-${docEstudiante}` : `EDUMIN-${c.codigo || 'CUR'}`);
 
         codigosVistos.add(codFinal);
         if (c.titulo) codigosVistos.add(c.titulo.toLowerCase());

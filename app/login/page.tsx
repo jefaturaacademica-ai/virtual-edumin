@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { LOGIN_CONTACT_INFO } from "@/lib/data/loginContactInfo";
 import { obtenerConfiguracionLogin } from "@/lib/services/loginBannerService";
+import { obtenerConfiguracionInvitado } from "@/lib/services/invitadoService";
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,10 @@ export const metadata = {
 
 export default async function LoginPage() {
   const { canales } = LOGIN_CONTACT_INFO;
-  const bannerConfig = await obtenerConfiguracionLogin();
+  const [bannerConfig, invitadoConfig] = await Promise.all([
+    obtenerConfiguracionLogin(),
+    obtenerConfiguracionInvitado(),
+  ]);
 
   const esModoHtml = bannerConfig.modo === 'html' && Boolean(bannerConfig.htmlPersonalizado?.trim());
   const esModoVacio = bannerConfig.modo === 'vacio';
@@ -29,7 +33,7 @@ export default async function LoginPage() {
   return (
     <main className="w-full min-h-screen bg-slate-950 font-sans text-slate-100 overflow-x-hidden relative">
       {/* Botones de Cabecera: Iniciar sesión como invitado y Validar certificado */}
-      <LoginHeaderActions />
+      <LoginHeaderActions invitadoActivo={invitadoConfig.activo} />
 
       <div className="flex w-full min-h-screen animate-fadeInPage opacity-0 [animation-fill-mode:forwards]">
         
@@ -210,7 +214,7 @@ export default async function LoginPage() {
         {/* Lado Derecho: Formulario de Inicio de Sesión */}
         <section className="w-full lg:w-[500px] xl:w-[520px] min-h-screen bg-slate-950 flex flex-col justify-center items-center px-6 sm:px-12 py-10 relative text-white shadow-[-15px_0_40px_rgba(0,0,0,0.5)] z-10 border-l border-slate-800 animate-slideInRight opacity-0 [animation-fill-mode:forwards]">
           <Suspense fallback={<div className="w-full flex justify-center items-center min-h-[400px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500" /></div>}>
-            <AnimatedLoginForm />
+            <AnimatedLoginForm invitadoActivo={invitadoConfig.activo} />
           </Suspense>
         </section>
 

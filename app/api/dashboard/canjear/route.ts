@@ -1,5 +1,14 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { obtenerConfiguracionInvitado } from '@/lib/services/invitadoService';
+import { resolverPerfilInvitado } from '@/lib/types/invitado';
+import {
+  INVITADO_CANJES_COOKIE,
+  leerCanjesInvitadoDesdeCookie,
+  serializarCanjesInvitado,
+  fusionarProgramasUnicos,
+} from '@/lib/invitado/canjesCookie';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { calculateEduminCredits, derivePaymentStateForCredits, sumarCreditosDesdePagos } from '@/lib/utils/credits';
 import { obtenerTallerParaDiplomado } from '@/lib/utils/tallerAsignado';
@@ -22,6 +31,111 @@ export async function POST(request: Request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
+      const cookieStore = await cookies();
+      const esInvitado = cookieStore.get('edumin_invitado')?.value === '1';
+      if (esInvitado) {
+        const cfg = await obtenerConfiguracionInvitado();
+        if (!cfg.activo) {
+          return NextResponse.json({ error: 'El modo invitado se encuentra desactivado.' }, { status: 403 });
+        }
+
+        const body = await request.json();
+        const { seleccionados, programaTitulos, tipo = 'DIPLOMADO' } = body;
+        if (!Array.isArray(seleccionados) || seleccionados.length === 0) {
+          return NextResponse.json({ error: 'Debe seleccionar al menos un programa para canjear.' }, { status: 400 });
+        }
+
+        const perfilSlug = cookieStore.get('edumin_invitado_perfil')?.value || null;
+        const efectivo = resolverPerfilInvitado(cfg, perfilSlug);
+        const actuales = leerCanjesInvitadoDesdeCookie(cookieStore.get(INVITADO_CANJES_COOKIE)?.value);
+
+        const dipActuales = fusionarProgramasUnicos(efectivo.diplomados, actuales.diplomados);
+        const curActuales = fusionarProgramasUnicos(efectivo.cursos, actuales.cursos);
+        const esDiplomado = String(tipo || '').toUpperCase() === 'DIPLOMADO';
+        const hoy = new Date().toISOString().split('T')[0];
+
+        const titulosObj: Record<string, string> =
+          programaTitulos && typeof programaTitulos === 'object' ? programaTitulos : {};
+
+        const slugify = (s: string) =>
+          String(s || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+
+        if (esDiplomado) {
+          const disp = Math.max(0, efectivo.creditosDiplomados - dipActuales.length);
+          if (seleccionados.length > disp) {
+            return NextResponse.json(
+              { error: `No tienes suficientes créditos de diplomados disponibles (${disp}).` },
+              { status: 400 }
+            );
+          }
+          const nuevos = seleccionados.map((raw: any) => {
+            const esObj = raw && typeof raw === 'object';
+            const id = String(esObj ? (raw.id || raw.codigo || raw.slug || '') : raw).trim();
+            const codigo = esObj && raw.codigo ? String(raw.codigo).trim() : undefined;
+            const titulo = String(
+              (esObj && raw.titulo) || titulosObj[id] || (codigo ? titulosObj[codigo] : '') || id
+            ).trim();
+            return {
+              id: id || slugify(titulo),
+              codigo,
+              titulo,
+              slug: slugify((esObj && raw.slug) || titulo || id),
+              avance: 0,
+              completado: false,
+              fecha_inicio: hoy,
+              modulos: [],
+            };
+          });
+          actuales.diplomados = fusionarProgramasUnicos(actuales.diplomados, nuevos);
+        } else {
+          const disp = Math.max(0, efectivo.creditosCursos - curActuales.length);
+          if (seleccionados.length > disp) {
+            return NextResponse.json(
+              { error: `No tienes suficientes créditos de cursos disponibles (${disp}).` },
+              { status: 400 }
+            );
+          }
+          const nuevos = seleccionados.map((raw: any) => {
+            const esObj = raw && typeof raw === 'object';
+            const id = String(esObj ? (raw.id || raw.codigo || '') : raw).trim();
+            const codigo = esObj && raw.codigo ? String(raw.codigo).trim() : id;
+            const titulo = String(
+              (esObj && raw.titulo) || titulosObj[id] || titulosObj[codigo] || id
+            ).trim();
+            return {
+              id: id || codigo,
+              codigo,
+              titulo,
+              tipo: 'CURSO',
+              avance: 0,
+              completado: false,
+              fecha_inicio: hoy,
+            };
+          });
+          actuales.cursos = fusionarProgramasUnicos(actuales.cursos, nuevos);
+        }
+
+        const maxAgeSeconds = Math.max(300, Number(cfg.duracionMinutos || 60) * 60);
+        const res = NextResponse.json({
+          success: true,
+          esInvitado: true,
+          message: 'Programa canjeado en tu sesión de invitado.',
+          canjes: actuales,
+        });
+        res.cookies.set(INVITADO_CANJES_COOKIE, serializarCanjesInvitado(actuales), {
+          path: '/',
+          maxAge: maxAgeSeconds,
+          sameSite: 'lax',
+          httpOnly: false,
+        });
+        return res;
+      }
+
       return NextResponse.json({ error: 'No autorizado. Inicie sesión.' }, { status: 401 });
     }
 

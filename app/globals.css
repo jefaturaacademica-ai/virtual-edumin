@@ -129,7 +129,7 @@ input[type="tel"] {
 
 /* Scrollbar personalizado sutil y oscuro acorde al Sidebar (Estudiante y Admin) */
 .sidebar-scroll {
-  scrollbar-gutter: stable;
+  /* sin scrollbar-gutter: stable para que las pestañas se alineen con la tarjeta de usuario superior */
 }
 .sidebar-scroll::-webkit-scrollbar {
   width: 5px;

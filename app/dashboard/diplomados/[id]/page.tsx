@@ -36,6 +36,7 @@ import Link from 'next/link';
 import { getDiplomadoBySlug } from '@/lib/data/diplomadosData';
 import { getDriveVideoForClass } from '@/lib/data/driveVideos';
 import { useTheme } from '@/context/theme-context';
+import { useInvitado } from '@/context/invitado-context';
 import { useProfile } from '@/context/profile-context';
 import { DashboardLoader } from '@/components/dashboard/dashboard-loader';
 import { parseDiplomadosFromProfile, formatearCodigoModulo } from '@/lib/utils/profileParser';
@@ -104,6 +105,7 @@ export default function ReproductorClasesPage() {
   const moduloQuery = searchParams.get('modulo');
 
   const { esOscuro } = useTheme();
+  const { esInvitado, config: invitadoConfig, mostrarAvisoBloqueado } = useInvitado();
   const { nombres, apellidos } = useProfile();
 
   // Estados de datos de Supabase
@@ -462,6 +464,10 @@ export default function ReproductorClasesPage() {
   };
 
   const abrirModalExamen = async (modCodigo: string, modNombre: string, modIdx: number) => {
+    if (esInvitado) {
+      mostrarAvisoBloqueado();
+      return;
+    }
     if (!esModuloConExamenDisponible(modCodigo) && notasModulosMap[modCodigo] === undefined) {
       return;
     }
@@ -1624,6 +1630,7 @@ export default function ReproductorClasesPage() {
   };
 
   const marcarLeccionCompletadaAuto = useCallback(async (claseId: string, modId: string) => {
+    if (esInvitado) return;
     if (!claseId || completadosMap[claseId]) return;
 
     const nuevoMap = { ...completadosMap, [claseId]: true };
@@ -1713,6 +1720,19 @@ export default function ReproductorClasesPage() {
   };
 
   const seleccionarClaseYParte = (moduloId: string, clase: ClaseCompleta, parteNum: number = 1) => {
+    if (esInvitado) {
+      const primerMod = diplomadoActual?.modulos?.[0];
+      const esPrimerModulo =
+        !primerMod ||
+        moduloId === primerMod.id ||
+        moduloId === primerMod.codigo;
+      const idxClase = primerMod?.clases?.findIndex((c: any) => c.id === clase.id) ?? 0;
+      const maxClases = Math.max(1, Number(invitadoConfig?.clasesLiberadas ?? 1));
+      if (!esPrimerModulo || idxClase < 0 || idxClase >= maxClases) {
+        mostrarAvisoBloqueado();
+        return;
+      }
+    }
     setModuloActivo(moduloId);
     setTemarioMovilAbierto(false);
     setClaseActual(clase);

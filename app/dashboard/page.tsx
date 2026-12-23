@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 
 export const dynamic = 'force-dynamic';
 import {
@@ -36,6 +37,14 @@ import {
 import { obtenerTallerParaDiplomado } from "@/lib/utils/tallerAsignado";
 import { obtenerConfiguracionPaquetes } from "@/lib/services/paquetesService";
 import { obtenerConfiguracionBienvenida } from "@/lib/services/bienvenidaService";
+import { obtenerConfiguracionInvitado } from "@/lib/services/invitadoService";
+import { resolverPerfilInvitado } from "@/lib/types/invitado";
+import {
+  INVITADO_CANJES_COOKIE,
+  leerCanjesInvitadoDesdeCookie,
+  fusionarProgramasUnicos,
+} from "@/lib/invitado/canjesCookie";
+import { InvitadoLockedButton } from "@/components/dashboard/InvitadoLockedAction";
 import Link from "next/link";
 
 export const metadata = {
@@ -46,57 +55,101 @@ export default async function DashboardPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  const cookieStore = await cookies();
+  const esModoInvitado = !user && cookieStore.get("edumin_invitado")?.value === "1";
+  const invitadoPerfilSlug = esModoInvitado ? (cookieStore.get("edumin_invitado_perfil")?.value || null) : null;
+  const invitadoConfig = esModoInvitado ? await obtenerConfiguracionInvitado() : null;
+  const invitadoEfectivoBase = esModoInvitado && invitadoConfig ? resolverPerfilInvitado(invitadoConfig, invitadoPerfilSlug) : null;
+  const invitadoCanjes = esModoInvitado ? leerCanjesInvitadoDesdeCookie(cookieStore.get(INVITADO_CANJES_COOKIE)?.value) : null;
+  const invitadoEfectivo = invitadoEfectivoBase && invitadoCanjes
+    ? {
+        ...invitadoEfectivoBase,
+        diplomados: fusionarProgramasUnicos(invitadoEfectivoBase.diplomados, invitadoCanjes.diplomados),
+        cursos: fusionarProgramasUnicos(invitadoEfectivoBase.cursos, invitadoCanjes.cursos),
+      }
+    : invitadoEfectivoBase;
+
+  if (esModoInvitado && (!invitadoConfig || !invitadoConfig.activo)) {
+    redirect("/login");
+  }
+
+  if (!user && !esModoInvitado) redirect("/login");
 
   const admin = createAdminClient();
 
-  // Intentar obtener perfil con cliente admin usando select("*") para garantizar todas las columnas sin fallar por nombres inexistentes
-  let { data: profile } = await admin
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  let profile: any = null;
+  let docMeta: any = null;
 
-  // Fallback si la búsqueda por ID no retornara resultados (ej: por email o DNI)
-  if (!profile && user.email) {
-    const { data: profileByEmail } = await admin
+  if (!esModoInvitado && user) {
+    // Intentar obtener perfil con cliente admin usando select("*") para garantizar todas las columnas sin fallar por nombres inexistentes
+    const { data: profileById } = await admin
       .from("profiles")
       .select("*")
-      .eq("email", user.email)
+      .eq("id", user.id)
       .maybeSingle();
-    profile = profileByEmail;
+    profile = profileById;
+
+    // Fallback si la búsqueda por ID no retornara resultados (ej: por email o DNI)
+    if (!profile && user.email) {
+      const { data: profileByEmail } = await admin
+        .from("profiles")
+        .select("*")
+        .eq("email", user.email)
+        .maybeSingle();
+      profile = profileByEmail;
+    }
+
+    // Si aún no se encuentra, buscar por documento en user_metadata si existiese
+    docMeta = user.user_metadata?.numero_documento;
+    if (!profile && docMeta) {
+      const { data: profileByDni } = await admin
+        .from("profiles")
+        .select("*")
+        .eq("numero_documento", String(docMeta))
+        .maybeSingle();
+      profile = profileByDni;
+    }
   }
 
-  // Si aún no se encuentra, buscar por documento en user_metadata si existiese
-  const docMeta = user.user_metadata?.numero_documento || user.user_metadata?.numero_documento;
-  if (!profile && docMeta) {
-    const { data: profileByDni } = await admin
-      .from("profiles")
-      .select("*")
-      .eq("numero_documento", String(docMeta))
-      .maybeSingle();
-    profile = profileByDni;
-  }
-
-  const safeProfile = profile || {
-    id: user.id,
-    role: 'ESTUDIANTE',
-    nombres: user.user_metadata?.nombres || 'Estudiante',
-    apellidos: user.user_metadata?.apellidos || '',
-    numero_documento: docMeta || 'Sin documento',
-    email: user.email || '',
-    paquete_adquirido: null,
-    cuotas_pagadas: 0,
-    cupos_creditos: {
-      diplomados: { asignados: 0, adicionales: 0, canjeados: 0 },
-      cursos: { asignados: 0, adicionales: 0, canjeados: 0 },
-      compras_directas: []
-    },
-    diplomados: null,
-    cursos: null,
-    diplomado_1: null,
-    diplomado_2: null
-  };
+  const safeProfile = esModoInvitado && invitadoConfig && invitadoEfectivo
+    ? {
+        id: 'invitado-virtual',
+        role: 'ESTUDIANTE',
+        nombres: invitadoConfig.nombresInvitado,
+        apellidos: invitadoConfig.apellidosInvitado,
+        numero_documento: invitadoConfig.dniReservado,
+        email: '',
+        paquete_adquirido: 'INVITADO',
+        cuotas_pagadas: 1,
+        cupos_creditos: {
+          diplomados: { asignados: invitadoEfectivo.creditosDiplomados, adicionales: 0, canjeados: invitadoEfectivo.diplomados.length },
+          cursos: { asignados: invitadoEfectivo.creditosCursos, adicionales: 0, canjeados: invitadoEfectivo.cursos.length },
+          compras_directas: [],
+        },
+        diplomados: invitadoEfectivo.diplomados,
+        cursos: invitadoEfectivo.cursos,
+        diplomado_1: invitadoEfectivo.diplomados[0] || null,
+        diplomado_2: invitadoEfectivo.diplomados[1] || null,
+      }
+    : profile || {
+        id: user?.id || '',
+        role: 'ESTUDIANTE',
+        nombres: user?.user_metadata?.nombres || 'Estudiante',
+        apellidos: user?.user_metadata?.apellidos || '',
+        numero_documento: docMeta || 'Sin documento',
+        email: user?.email || '',
+        paquete_adquirido: null,
+        cuotas_pagadas: 0,
+        cupos_creditos: {
+          diplomados: { asignados: 0, adicionales: 0, canjeados: 0 },
+          cursos: { asignados: 0, adicionales: 0, canjeados: 0 },
+          compras_directas: []
+        },
+        diplomados: null,
+        cursos: null,
+        diplomado_1: null,
+        diplomado_2: null
+      };
 
   // Cargar configuraciones del sistema
   const [paquetesConfig, bienvenidaConfig] = await Promise.all([
@@ -263,21 +316,51 @@ export default async function DashboardPage() {
     };
   }
 
-  // Consultar pagos reales del estudiante en Supabase para el widget de Estado de Cuenta y créditos
+  // Consultar pagos reales del estudiante en Supabase (o contrato virtual de deuda 0 en modo invitado)
   let pagosReales: any[] = [];
-  try {
-    const filterConditions: string[] = [`profile_id.eq.${safeProfile.id}`];
-    if (safeProfile.numero_documento && safeProfile.numero_documento !== 'Sin DNI') {
-      filterConditions.push(`numero_documento.eq.${safeProfile.numero_documento}`);
+  if (esModoInvitado && invitadoConfig && invitadoEfectivo) {
+    pagosReales = [
+      {
+        id: 'pago-invitado-virtual',
+        profile_id: safeProfile.id,
+        numero_documento: safeProfile.numero_documento,
+        paquete_id: 'INVITADO',
+        monto: 0,
+        monto_total: 0,
+        monto_pagado: 0,
+        estado: 'PAGADO',
+        cuotas_totales: 1,
+        cuotas_pagadas: 1,
+        creditos_diplomados: invitadoEfectivo.creditosDiplomados,
+        creditos_cursos: invitadoEfectivo.creditosCursos,
+        cuotas_recibos: [],
+        created_at: new Date().toISOString(),
+        paquete_snapshot: {
+          id: 'INVITADO',
+          nombre: invitadoEfectivo.etiqueta,
+          creditosDiplomados: invitadoEfectivo.creditosDiplomados,
+          creditosCursos: invitadoEfectivo.creditosCursos,
+          bolsaTrabajoRegular: true,
+          bolsaTrabajoExclusiva: true,
+          dreambuilder: invitadoEfectivo.mostrarDreambuilder,
+        },
+      },
+    ];
+  } else {
+    try {
+      const filterConditions: string[] = [`profile_id.eq.${safeProfile.id}`];
+      if (safeProfile.numero_documento && safeProfile.numero_documento !== 'Sin DNI') {
+        filterConditions.push(`numero_documento.eq.${safeProfile.numero_documento}`);
+      }
+      const { data: pData } = await admin
+        .from('pagos')
+        .select('*')
+        .or(filterConditions.join(','))
+        .order('created_at', { ascending: true });
+      pagosReales = pData || [];
+    } catch (err) {
+      console.error('Error obteniendo pagos:', err);
     }
-    const { data: pData } = await admin
-      .from('pagos')
-      .select('*')
-      .or(filterConditions.join(','))
-      .order('created_at', { ascending: true });
-    pagosReales = pData || [];
-  } catch (err) {
-    console.error('Error obteniendo pagos:', err);
   }
 
   // Evaluación estricta de deuda y cuotas vencidas
@@ -630,9 +713,9 @@ export default async function DashboardPage() {
     ? snapshotsContratos.some((snap: any) => snap.dreambuilder !== false)
     : configPaqueteActual?.dreambuilder !== false;
 
-  const dreambuilderUrl = process.env.NEXT_PUBLIC_DREAMBUILDER_URL ?? "https://dreambuilder.com";
-  const bolsaRegularUrl = process.env.NEXT_PUBLIC_BOLSA_REGULAR_URL ?? "https://chat.whatsapp.com/BEDSCO2yvJ76jUzqvBIduK";
-  const bolsaExclusivaUrl = process.env.NEXT_PUBLIC_BOLSA_TRABAJO_URL ?? "https://chat.whatsapp.com/FWg3oJY1rNg3NwjfPss9If";
+  const dreambuilderUrl = esModoInvitado ? '' : (process.env.NEXT_PUBLIC_DREAMBUILDER_URL ?? "https://dreambuilder.com");
+  const bolsaRegularUrl = esModoInvitado ? '' : (process.env.NEXT_PUBLIC_BOLSA_REGULAR_URL ?? "https://chat.whatsapp.com/BEDSCO2yvJ76jUzqvBIduK");
+  const bolsaExclusivaUrl = esModoInvitado ? '' : (process.env.NEXT_PUBLIC_BOLSA_TRABAJO_URL ?? "https://chat.whatsapp.com/FWg3oJY1rNg3NwjfPss9If");
 
   return (
     <main className="min-h-screen overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-20 transition-colors duration-150">
@@ -642,7 +725,8 @@ export default async function DashboardPage() {
           className="absolute inset-0 -z-20 bg-cover bg-center bg-no-repeat opacity-100"
           style={{ backgroundImage: `url('${bienvenidaConfig.imagenFondo || 'https://img.magnific.com/foto-gratis/retrato-ingenieros-horas-trabajo-sitio-trabajo_23-2151589536.jpg?semt=ais_hybrid&w=740&q=80'}')` }}
         />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-slate-950/85 via-slate-950/50 to-slate-950/90" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950/75 via-slate-950/45 to-slate-950/25" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/20" />
 
         <div className="mx-auto max-w-6xl">
           <div className="max-w-3xl">
@@ -657,7 +741,7 @@ export default async function DashboardPage() {
                   <span key={idx}>
                     {parte}
                     {idx < partes.length - 1 && (
-                      <span className="text-blue-400 font-black">{primerNombre}</span>
+                      <span className="bg-gradient-to-tr from-indigo-500 to-cyan-400 bg-clip-text text-transparent font-black">{primerNombre}</span>
                     )}
                   </span>
                 ));
@@ -825,7 +909,7 @@ export default async function DashboardPage() {
                   {cursoData.titulo}
                 </h4>
                 {!cursoData.tiene && (
-                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 line-clamp-2 mt-1 text-balance">
                     {cursoData.sesionTexto}
                   </p>
                 )}
@@ -1006,12 +1090,18 @@ export default async function DashboardPage() {
               </div>
             )}
 
-            <Link
-              href="/dashboard/pagos"
-              className="inline-flex h-11 w-full justify-center items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-emerald-600/20"
-            >
-              Ver mis pagos <ArrowUpRight className="size-4" />
-            </Link>
+            {esModoInvitado ? (
+              <InvitadoLockedButton className="inline-flex h-11 w-full justify-center items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-emerald-600/20">
+                Ver mis pagos <ArrowUpRight className="size-4" />
+              </InvitadoLockedButton>
+            ) : (
+              <Link
+                href="/dashboard/pagos"
+                className="inline-flex h-11 w-full justify-center items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-emerald-600/20"
+              >
+                Ver mis pagos <ArrowUpRight className="size-4" />
+              </Link>
+            )}
           </div>
         </article>
 
@@ -1059,7 +1149,11 @@ export default async function DashboardPage() {
 
             <div className="mt-4 space-y-2">
               {/* Botón 1: Bolsa de Trabajo Regular */}
-              {bolsaTrabajoRegularHabilitada ? (
+              {esModoInvitado ? (
+                <InvitadoLockedButton className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-purple-600/20">
+                  Bolsa de trabajo regular <ArrowUpRight className="size-4" />
+                </InvitadoLockedButton>
+              ) : bolsaTrabajoRegularHabilitada ? (
                 <a
                   className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-purple-600/20"
                   href={bolsaRegularUrl}
@@ -1078,7 +1172,11 @@ export default async function DashboardPage() {
               )}
 
               {/* Botón 2: Bolsa de Trabajo Exclusiva (Mismo color) */}
-              {bolsaTrabajoExclusivaHabilitada ? (
+              {esModoInvitado ? (
+                <InvitadoLockedButton className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-purple-600/20">
+                  Bolsa de trabajo exclusiva <ArrowUpRight className="size-4" />
+                </InvitadoLockedButton>
+              ) : bolsaTrabajoExclusivaHabilitada ? (
                 <a
                   className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-purple-600/20"
                   href={bolsaExclusivaUrl}

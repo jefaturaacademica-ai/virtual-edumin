@@ -674,7 +674,10 @@ export async function calificarExamen(params: {
   try {
     const sb = getSupabaseClient();
     if (sb) {
-      const dniLimpio = params.dni || '71234567';
+      const dniLimpio = String(params.dni || '').trim();
+      if (!dniLimpio) {
+        throw new Error('No se puede registrar la evaluación sin un número de documento real del estudiante.');
+      }
       const modNorm = params.modulo;
       const nombreDip = todasDelModulo[0]?.diplomado || 'DIPLOMADO';
 

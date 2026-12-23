@@ -74,7 +74,7 @@ export default function CanjearBeneficiosPage() {
   const [diplomadosSeleccionados, setDiplomadosSeleccionados] = useState<string[]>([]);
   const [cursosSeleccionados, setCursosSeleccionados] = useState<string[]>([]);
   const [enviandoCanje, setEnviandoCanje] = useState(false);
-  const [mensajeExito, setMensajeExito] = useState<{ texto: string; tipo: 'diplomado' | 'curso' } | null>(null);
+  const [mensajeExito, setMensajeExito] = useState<{ tipo: 'diplomado' | 'curso'; cantidad: number } | null>(null);
   
   // Buscadores, filtros y ordenamiento
   const [busqueda, setBusqueda] = useState<string>('');
@@ -421,7 +421,7 @@ export default function CanjearBeneficiosPage() {
         await cargarDatosEstudiante();
         setMensajeExito({
           tipo: 'diplomado',
-          texto: `¡Felicitaciones! Has canjeado con éxito ${cant} Diplomado(s) Oficial(es). Ya se encuentran registrados en tu panel académico.`
+          cantidad: cant,
         });
         router.refresh();
       } else {
@@ -482,7 +482,7 @@ export default function CanjearBeneficiosPage() {
         await cargarDatosEstudiante();
         setMensajeExito({
           tipo: 'curso',
-          texto: `¡Felicitaciones! Has canjeado exitosamente ${cant} Curso(s) de Alta Especialización. Ya puedes acceder a ellos en tu aula virtual.`
+          cantidad: cant,
         });
         router.refresh();
       } else {
@@ -776,7 +776,7 @@ export default function CanjearBeneficiosPage() {
               <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 sticky bottom-4 sm:bottom-6 z-20 border border-slate-800 animate-fadeInUp">
                 <div className="text-center sm:text-left">
                   <p className="text-xs text-slate-400">Seleccionados para canjear:</p>
-                  <p className="text-sm sm:text-base font-bold text-white">{diplomadosSeleccionados.length} de {dipDisponibles} disponibles</p>
+                  <p className="text-sm sm:text-base font-bold text-white text-balance">{diplomadosSeleccionados.length} de {dipDisponibles} {dipDisponibles === 1 ? 'disponible' : 'disponibles'}</p>
                 </div>
 
                 <div className="w-full sm:w-auto flex items-center gap-2.5 shrink-0">
@@ -983,7 +983,7 @@ export default function CanjearBeneficiosPage() {
               <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 sticky bottom-4 sm:bottom-6 z-20 border border-slate-800 animate-fadeInUp">
                 <div className="text-center sm:text-left">
                   <p className="text-xs text-slate-400">Seleccionados para canjear:</p>
-                  <p className="text-sm sm:text-base font-bold text-white">{cursosSeleccionados.length} de {curDisponibles} disponibles</p>
+                  <p className="text-sm sm:text-base font-bold text-white text-balance">{cursosSeleccionados.length} de {curDisponibles} {curDisponibles === 1 ? 'disponible' : 'disponibles'}</p>
                 </div>
 
                 <div className="w-full sm:w-auto flex items-center gap-2.5 shrink-0">
@@ -1017,15 +1017,43 @@ export default function CanjearBeneficiosPage() {
           !(tabActual === 'cursos' && cursosSeleccionados.length > 0) && (
             <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 sticky bottom-6 z-20 border border-emerald-500/40 animate-fadeInUp">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="size-9 rounded-xl bg-emerald-500 text-white grid place-items-center shrink-0 shadow-md shadow-emerald-500/30">
+                <div className="size-9 rounded-xl bg-emerald-500 text-white grid place-items-center shrink-0">
                   <CheckCircle2 className="size-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs sm:text-sm font-bold text-emerald-400">
+                  <p className="text-xs sm:text-sm font-bold text-emerald-400 text-balance">
                     ¡Canje procesado exitosamente!
                   </p>
-                  <p className="text-xs text-slate-300 truncate sm:whitespace-normal">
-                    {mensajeExito.texto}
+                  <p className="text-xs text-slate-300 truncate sm:whitespace-normal text-balance">
+                    {mensajeExito.tipo === 'diplomado' ? (
+                      <>
+                        ¡Felicitaciones! Has canjeado con éxito{' '}
+                        <strong className="text-white font-bold">
+                          {mensajeExito.cantidad}{' '}
+                          {mensajeExito.cantidad === 1
+                            ? 'diplomado de alta especialización'
+                            : 'diplomados de alta especialización'}
+                        </strong>
+                        .{' '}
+                        {mensajeExito.cantidad === 1
+                          ? 'Ya se encuentra registrado en tu panel académico.'
+                          : 'Ya se encuentran registrados en tu panel académico.'}
+                      </>
+                    ) : (
+                      <>
+                        ¡Felicitaciones! Has canjeado exitosamente{' '}
+                        <strong className="text-white font-bold">
+                          {mensajeExito.cantidad}{' '}
+                          {mensajeExito.cantidad === 1
+                            ? 'curso de alta especialización'
+                            : 'cursos de alta especialización'}
+                        </strong>
+                        .{' '}
+                        {mensajeExito.cantidad === 1
+                          ? 'Ya puedes acceder a él en tu aula virtual.'
+                          : 'Ya puedes acceder a ellos en tu aula virtual.'}
+                      </>
+                    )}
                   </p>
                 </div>
               </div>

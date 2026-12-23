@@ -318,7 +318,29 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
   const [archivoFondoPendiente, setArchivoFondoPendiente] = useState<File | null>(null);
 
   // Estados para simulación interactiva manual y en tiempo real sobre el lienzo
+  const [nombrePruebaDefault, setNombrePruebaDefault] = useState('Mendoza Ramos, Juan Carlos');
   const [nombreSimuladoPrueba, setNombreSimuladoPrueba] = useState('Mendoza Ramos, Juan Carlos');
+
+  // Sincronizar el nombre de prueba desde la configuración global del modo invitado
+  useEffect(() => {
+    let cancelado = false;
+    fetch('/api/admin/configuracion-invitado', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelado || !data?.config) return;
+        const nombres = String(data.config.nombresInvitado || '').trim();
+        const apellidos = String(data.config.apellidosInvitado || '').trim();
+        const formateado = [apellidos, nombres].filter(Boolean).join(', ');
+        if (formateado) {
+          setNombrePruebaDefault(formateado);
+          setNombreSimuladoPrueba(formateado);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelado = true;
+    };
+  }, []);
   const [programaSimuladoPrueba, setProgramaSimuladoPrueba] = useState('');
   const [moduloSimuladoPrueba, setModuloSimuladoPrueba] = useState('Módulo 01: Legislación Minera y Marco Legal del Sector');
   const [estadoSnapshotInicial, setEstadoSnapshotInicial] = useState<string>('');
@@ -2163,7 +2185,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
                         <AvanzaCertificateRenderer
                           tipo={modelo.tipo}
                           orientacion={modelo.orientacion || 'horizontal'}
-                          estudiante="Mendoza Ramos, Juan Carlos"
+                          estudiante={nombrePruebaDefault}
                           tipoDocumento="DNI"
                           numeroDocumento="12345678"
                           programa={
@@ -3497,7 +3519,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
                           await descargarCertificadoA4Pdf({
                             tipo: editorTipo,
                             orientacion: editorOrientacion,
-                            estudiante: nombreSimuladoPrueba || 'Mendoza Ramos, Juan Carlos',
+                            estudiante: nombreSimuladoPrueba || nombrePruebaDefault,
                             tipoDocumento: 'DNI',
                             numeroDocumento: '12345678',
                             programa: programaParaPdf,
@@ -3558,7 +3580,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
                           </button>
                           <button
                             type="button"
-                            onClick={() => setNombreSimuladoPrueba('Mendoza Ramos, Juan Carlos')}
+                            onClick={() => setNombreSimuladoPrueba(nombrePruebaDefault)}
                             className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer"
                           >
                             Estándar
@@ -3824,7 +3846,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
                             <AvanzaCertificateRenderer
                               tipo={editorTipo}
                               orientacion={editorOrientacion}
-                              estudiante={nombreSimuladoPrueba || 'Mendoza Ramos, Juan Carlos'}
+                              estudiante={nombreSimuladoPrueba || nombrePruebaDefault}
                               tipoDocumento="DNI"
                               numeroDocumento="12345678"
                               programa={programaParaLienzo}
@@ -4345,7 +4367,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
                     <AvanzaCertificateRenderer
                       tipo={modeloParaPrevisualizar.tipo}
                       orientacion={modeloParaPrevisualizar.orientacion || 'horizontal'}
-                      estudiante="Mendoza Ramos, Juan Carlos"
+                      estudiante={nombrePruebaDefault}
                       tipoDocumento="DNI"
                       numeroDocumento="12345678"
                       programa={programaSimuladoEnModal}
@@ -4381,7 +4403,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
                       await descargarCertificadoA4Pdf({
                         tipo: modeloParaPrevisualizar.tipo,
                         orientacion: modeloParaPrevisualizar.orientacion || 'horizontal',
-                        estudiante: 'Mendoza Ramos, Juan Carlos',
+                        estudiante: nombrePruebaDefault,
                         tipoDocumento: 'DNI',
                         numeroDocumento: '12345678',
                         programa: programaSimuladoEnModal,

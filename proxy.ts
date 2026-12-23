@@ -38,8 +38,14 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isDashboardRoute = pathname.startsWith("/dashboard");
   const isAdminRoute = pathname.startsWith("/admin");
+  const isInvitadoCookie = request.cookies.get("edumin_invitado")?.value === "1";
 
   if (!user) {
+    // Permitir acceso temporal a rutas de estudiante en modo invitado aislado (sin sesión Supabase)
+    if (isInvitadoCookie && isDashboardRoute) {
+      return response;
+    }
+
     if (pathname === "/" || isDashboardRoute || isAdminRoute) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = LOGIN_PATH;

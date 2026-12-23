@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { 
   sortearPreguntasExamen, 
   calificarExamen, 
@@ -52,7 +53,11 @@ export async function GET(request: NextRequest) {
     const accion = searchParams.get('accion');
     const dni = await resolverDniEstudiante();
 
-    if (!dni) {
+    // En modo invitado permitimos consultar únicamente disponibilidad de exámenes (solo lectura, sin datos de estudiantes)
+    const cookieStore = await cookies();
+    const esInvitado = cookieStore.get('edumin_invitado')?.value === '1';
+
+    if (!dni && !(esInvitado && accion === 'disponibilidad')) {
       return NextResponse.json({
         success: false,
         error: 'No autorizado. Inicie sesión.'
@@ -94,6 +99,13 @@ export async function GET(request: NextRequest) {
         modulosConPreguntas: modulos,
         configsPorModulo
       });
+    }
+
+    if (!dni) {
+      return NextResponse.json({
+        success: false,
+        error: 'No autorizado. Inicie sesión.'
+      }, { status: 401 });
     }
 
     // Consultar todos los intentos guardados en notas_modulos para este programa

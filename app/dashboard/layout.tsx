@@ -8,6 +8,8 @@ import { createBrowserClient } from '@supabase/ssr';
 import { cerrarSesionUsuario } from '@/lib/auth/logout';
 import { ThemeProvider } from '@/context/theme-context';
 import { ProfileProvider, useProfile, limpiarSesionLocal } from '@/context/profile-context';
+import { InvitadoProvider, useInvitado } from '@/context/invitado-context';
+import { esCookieInvitadoActiva } from '@/lib/invitado/sessionStore';
 import { UserProfileCard } from '@/components/navigation/UserProfileCard';
 import { ThemeMenuButton } from '@/components/navigation/ThemeMenuButton';
 import { ModalCambioPassword } from '@/components/auth/modal-cambio-password';
@@ -17,6 +19,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { debeCambiarPassword, nombres, dni, marcarPasswordActualizada, tieneDeudaVencida, cuentaDesactivada, paqueteVencido } = useProfile();
+  const { esInvitado, cerrarSesionInvitado, mostrarAvisoBloqueado } = useInvitado();
 
   const RUTAS_RESTRINGIDAS_SET = new Set([
     '/dashboard/diplomados',
@@ -34,29 +37,38 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setMobileMenuOpen(false);
 
-    // Verificar sesión activa en cliente
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) {
-        router.replace('/login');
+    // En modo invitado no exigimos sesión de Supabase Auth
+    if (esCookieInvitadoActiva()) {
+      const rutasBloqueadasInvitado = ['/dashboard/pagos', '/dashboard/perfil'];
+      if (rutasBloqueadasInvitado.some((r) => pathname === r || pathname.startsWith(r + '/'))) {
+        mostrarAvisoBloqueado();
+        router.replace('/dashboard');
       }
-    });
-
-    // Si la cuenta fue desactivada o el periodo del paquete venció, cerrar sesión y expulsar al login
-    if (cuentaDesactivada || paqueteVencido) {
-      limpiarSesionLocal();
-      supabase.auth.signOut().finally(() => {
-        router.replace(`/login?error=${cuentaDesactivada ? 'cuenta_desactivada' : 'paquete_vencido'}`);
+    } else {
+      // Verificar sesión activa en cliente
+      supabase.auth.getUser().then(({ data: { user } }) => {
+        if (!user) {
+          router.replace('/login');
+        }
       });
-      return;
-    }
 
-    // Si el estudiante tiene cuotas vencidas, restringir acceso a secciones académicas
-    if (tieneDeudaVencida) {
-      const intentaAcceder = Array.from(RUTAS_RESTRINGIDAS_SET).some(
-        r => pathname === r || pathname.startsWith(r + '/')
-      );
-      if (intentaAcceder) {
-        router.replace('/dashboard/pagos?bloqueado=deuda');
+      // Si la cuenta fue desactivada o el periodo del paquete venció, cerrar sesión y expulsar al login
+      if (cuentaDesactivada || paqueteVencido) {
+        limpiarSesionLocal();
+        supabase.auth.signOut().finally(() => {
+          router.replace(`/login?error=${cuentaDesactivada ? 'cuenta_desactivada' : 'paquete_vencido'}`);
+        });
+        return;
+      }
+
+      // Si el estudiante tiene cuotas vencidas, restringir acceso a secciones académicas
+      if (tieneDeudaVencida) {
+        const intentaAcceder = Array.from(RUTAS_RESTRINGIDAS_SET).some(
+          r => pathname === r || pathname.startsWith(r + '/')
+        );
+        if (intentaAcceder) {
+          router.replace('/dashboard/pagos?bloqueado=deuda');
+        }
       }
     }
 
@@ -77,6 +89,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   }, [pathname, router, tieneDeudaVencida, cuentaDesactivada, paqueteVencido]);
 
   const handleLogout = async () => {
+    if (esInvitado || esCookieInvitadoActiva()) {
+      await cerrarSesionInvitado();
+      router.replace('/login');
+      return;
+    }
     await cerrarSesionUsuario(router);
   };
 
@@ -88,6 +105,8 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
     { name: 'Mis pagos', path: '/dashboard/pagos', icon: Wallet },
     { name: 'Mi perfil', path: '/dashboard/perfil', icon: User },
   ];
+
+  const RUTAS_BLOQUEADAS_INVITADO = new Set(['/dashboard/pagos', '/dashboard/perfil']);
 
   return (
     <div 
@@ -156,7 +175,27 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             const Icon = item.icon;
             const esCanjearEnInicio = item.path === '/dashboard' && (pathname === '/dashboard/canjear' || pathname?.startsWith('/dashboard/canjear') || pathname === '/canjear');
             const isActive = pathname === item.path || esCanjearEnInicio;
-            const isRestricted = tieneDeudaVencida && RUTAS_RESTRINGIDAS_SET.has(item.path);
+            const isRestricted = !esInvitado && tieneDeudaVencida && RUTAS_RESTRINGIDAS_SET.has(item.path);
+            const isInvitadoLocked = esInvitado && RUTAS_BLOQUEADAS_INVITADO.has(item.path);
+
+            if (isInvitadoLocked) {
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => {
+                    mostrarAvisoBloqueado();
+                    if (setMobileMenuOpen) setMobileMenuOpen(false);
+                  }}
+                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-transparent text-sm leading-5 font-medium hover:bg-white/5 hover:text-white text-slate-300 transition-colors duration-150 outline-none focus:outline-none focus-visible:ring-1 focus-visible:ring-blue-400/50 cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Icon className="w-5 h-5 shrink-0 text-slate-500" />
+                    <span className="truncate">{item.name}</span>
+                  </div>
+                </button>
+              );
+            }
             
             return (
               <Link 
@@ -225,7 +264,24 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             const Icon = item.icon;
             const esCanjearEnInicio = item.path === '/dashboard' && (pathname === '/dashboard/canjear' || pathname?.startsWith('/dashboard/canjear') || pathname === '/canjear');
             const isActive = pathname === item.path || esCanjearEnInicio;
-            const isRestricted = tieneDeudaVencida && RUTAS_RESTRINGIDAS_SET.has(item.path);
+            const isRestricted = !esInvitado && tieneDeudaVencida && RUTAS_RESTRINGIDAS_SET.has(item.path);
+            const isInvitadoLocked = esInvitado && RUTAS_BLOQUEADAS_INVITADO.has(item.path);
+
+            if (isInvitadoLocked) {
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => mostrarAvisoBloqueado()}
+                  className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-transparent text-sm leading-5 font-medium hover:bg-white/5 hover:text-white text-slate-300 transition-colors duration-150 outline-none focus:outline-none focus-visible:ring-1 focus-visible:ring-blue-400/50 cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Icon className="w-5 h-5 shrink-0 text-slate-500" />
+                    <span className="truncate">{item.name}</span>
+                  </div>
+                </button>
+              );
+            }
             
             return (
               <Link 
@@ -278,7 +334,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Modal Flotante de Cambio / Confirmación de Contraseña */}
-      {debeCambiarPassword && (
+      {!esInvitado && debeCambiarPassword && (
         <ModalCambioPassword 
           nombres={nombres}
           dni={dni}
@@ -292,9 +348,11 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
-      <ProfileProvider>
-        <DashboardLayoutContent>{children}</DashboardLayoutContent>
-      </ProfileProvider>
+      <InvitadoProvider>
+        <ProfileProvider>
+          <DashboardLayoutContent>{children}</DashboardLayoutContent>
+        </ProfileProvider>
+      </InvitadoProvider>
     </ThemeProvider>
   );
 }

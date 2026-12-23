@@ -1,0 +1,36 @@
+{
+  "titulo": "GESTIÓN LOGÍSTICA Y ALMACENES EN MINERÍA",
+  "categoria": "Logística y abastecimiento",
+  "imagen": "/assets/images/daem/logistica-y-almacenes-mineros.webp",
+  "nivel": null,
+  "precio": 150,
+  "created_at": "2026-09-24T17:27:10.056354+00:00",
+  "codigo": "DIP-14",
+  "version": "Versión 1",
+  "ano": 2026,
+  "tipo": "diplomado",
+  "num_modulos": 3,
+  "taller_aplicable": "TAL-02: TALLER DE SEGURIDAD BASADA EN EL COMPORTAMIENTO",
+  "docente": "{\"Módulo 01\":\"Mario Hilasaca\",\"Módulo 02\":\"Mario Hilasaca\",\"Módulo 03\":\"Gonzalo González\"}",
+  "horas": "325",
+  "creditos": 13,
+  "mostrar_en_catalogo": true,
+  "modulos": [
+    {
+      "codigo": "Módulo 01",
+      "nombre": "GESTIÓN LOGÍSTICA INTEGRAL EN MINERÍA",
+      "nombre_en": "Comprehensive Logistics Management in Mining"
+    },
+    {
+      "codigo": "Módulo 02",
+      "nombre": "GESTIÓN ESTRATÉGICA DE ALMACENES EN ENTORNOS MINEROS",
+      "nombre_en": "Strategic Warehouse Management in Mining Environments"
+    },
+    {
+      "codigo": "Módulo 03",
+      "nombre": "TECNOLOGÍA, INNOVACIÓN Y SOSTENIBILIDAD EN LOGÍSTICA MINERA",
+      "nombre_en": "Technology, Innovation, and Sustainability in Mining Logistics"
+    }
+  ],
+  "id": "e6cab0cb-40ac-418c-a78a-87c3d098ee87"
+}

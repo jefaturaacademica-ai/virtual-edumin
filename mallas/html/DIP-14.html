@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malla curricular — GESTIÓN LOGÍSTICA Y ALMACENES EN MINERÍA | EDUMIN</title>
+  <style>
+    /* Tipografía actual: Open Sauce Sans (archivos locales en public/fonts) */
+    @font-face {
+      font-family: 'Open Sauce Sans';
+      src: url('../../public/fonts/open-sauce/OpenSauceSans-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Open Sauce Sans';
+      src: url('../../public/fonts/open-sauce/OpenSauceSans-Medium.ttf') format('truetype');
+      font-weight: 500;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Open Sauce Sans';
+      src: url('../../public/fonts/open-sauce/OpenSauceSans-SemiBold.ttf') format('truetype');
+      font-weight: 600;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Open Sauce Sans';
+      src: url('../../public/fonts/open-sauce/OpenSauceSans-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+    }
+    @font-face {
+      font-family: 'Open Sauce Sans';
+      src: url('../../public/fonts/open-sauce/OpenSauceSans-ExtraBold.ttf') format('truetype');
+      font-weight: 800;
+      font-style: normal;
+    }
+
+    :root {
+      --navy-950: #020617;
+      --navy-900: #0f172a;
+      --blue-900: #1e3a8a;
+      --blue-800: #1e40af;
+      --blue-700: #1d4ed8;
+      --blue-600: #2563eb;
+      --blue-200: #bfdbfe;
+      --blue-100: #dbeafe;
+      --blue-50:  #eff6ff;
+
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50:  #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Configuración nativa de paginación fluida A4 vertical */
+    @page {
+      size: A4 portrait;
+      margin: 19mm 14mm 16mm 14mm;
+
+      @top-left {
+        content: element(running-header-el);
+        width: 100%;
+        vertical-align: bottom;
+        padding-bottom: 3mm;
+      }
+
+      @bottom-left {
+        content: "EDUMIN - Centro de capacitación especializado en el sector minero.";
+        font-family: 'Open Sauce Sans', system-ui, sans-serif;
+        font-size: 7.2pt;
+        color: #64748b;
+        border-top: 0.75pt solid #e2e8f0;
+        padding-top: 2.5mm;
+        vertical-align: top;
+      }
+
+      @bottom-right {
+        content: "Página " counter(page) " de " counter(pages);
+        font-family: 'Open Sauce Sans', system-ui, sans-serif;
+        font-size: 7.2pt;
+        font-weight: 600;
+        color: #475569;
+        border-top: 0.75pt solid #e2e8f0;
+        padding-top: 2.5mm;
+        vertical-align: top;
+        white-space: nowrap;
+      }
+    }
+
+    /* Primera página (portada / ficha): sin encabezado corrido superior */
+    @page cover {
+      margin: 13mm 14mm 16mm 14mm;
+      @top-left {
+        content: none;
+      }
+    }
+
+    html, body {
+      font-family: 'Open Sauce Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      color: var(--slate-800);
+      background: #ffffff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
+    }
+
+    /* Encabezado corrido para páginas 2+ */
+    .running-header {
+      position: running(running-header-el);
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4mm;
+      padding-bottom: 2.2mm;
+      border-bottom: 1pt solid var(--slate-200);
+    }
+    .rh-logo {
+      height: 5.5mm;
+      width: auto;
+      display: block;
+      flex-shrink: 0;
+    }
+    .rh-title {
+      font-size: 6.8pt;
+      font-weight: 700;
+      color: var(--slate-600);
+      text-align: right;
+      line-height: 1.2;
+      max-width: 130mm;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Barra de vista previa en pantalla */
+    .screen-bar {
+      display: none;
+    }
+    @media screen {
+      body {
+        background: #e2e8f0;
+        padding: 20px 16px 48px;
+      }
+      .screen-bar {
+        max-width: 210mm;
+        margin: 0 auto 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--navy-900);
+        color: #f8fafc;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-size: 12px;
+      }
+      .screen-bar button {
+        background: var(--blue-600);
+        color: #fff;
+        border: none;
+        padding: 7px 14px;
+        border-radius: 6px;
+        font-family: inherit;
+        font-weight: 600;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .doc-shell {
+        max-width: 210mm;
+        margin: 0 auto;
+        background: #ffffff;
+        padding: 14mm;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+        border-radius: 3px;
+      }
+      .running-header {
+        position: static;
+        display: none;
+      }
+    }
+
+    @media print {
+      .screen-bar { display: none !important; }
+      .doc-shell { padding: 0; max-width: none; }
+    }
+
+    /* === PÁGINA 1: PORTADA / FICHA ACADÉMICA === */
+    .cover-page {
+      page: cover;
+      break-after: page;
+      page-break-after: always;
+    }
+
+    .cover-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 4.5mm;
+      border-bottom: 1.5pt solid var(--blue-700);
+    }
+    .cover-logo {
+      height: 10.5mm;
+      width: auto;
+      display: block;
+    }
+    .cover-doc-meta {
+      text-align: right;
+    }
+    .cover-doc-type {
+      font-size: 9pt;
+      font-weight: 700;
+      color: var(--blue-800);
+    }
+    .cover-doc-year {
+      font-size: 7.5pt;
+      color: var(--slate-500);
+      margin-top: 0.6mm;
+    }
+
+    /* Imagen de portada limpia, sin texto y respetando proporción exacta 16:9 */
+    .cover-hero {
+      margin-top: 5.5mm;
+      text-align: left;
+    }
+    .cover-kicker {
+      font-size: 8.2pt;
+      font-weight: 700;
+      color: var(--blue-700);
+      margin-bottom: 1.5mm;
+    }
+    .cover-title {
+      font-size: 17.5pt;
+      font-weight: 800;
+      color: var(--navy-900);
+      line-height: 1.16;
+      letter-spacing: -0.015em;
+    }
+
+    .cover-image-wrap {
+      margin: 4.5mm auto 0;
+      width: 100%;
+      max-width: 158mm;
+      aspect-ratio: 16 / 9;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--slate-200);
+      background: var(--slate-100);
+    }
+    .cover-image-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+    }
+
+    /* Tarjetitas de datos rápidos (KPIs) */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2.8mm;
+      margin-top: 4.5mm;
+    }
+    .kpi-card {
+      background: var(--blue-50);
+      border: 1px solid var(--blue-200);
+      border-top: 2.5pt solid var(--blue-700);
+      border-radius: 4px;
+      padding: 2.5mm 3mm;
+    }
+    .kpi-label {
+      font-size: 6.7pt;
+      font-weight: 700;
+      color: var(--blue-800);
+      margin-bottom: 0.8mm;
+    }
+    .kpi-value {
+      font-size: 11pt;
+      font-weight: 800;
+      color: var(--navy-900);
+      line-height: 1.15;
+    }
+    .kpi-sub {
+      font-size: 6.7pt;
+      color: var(--slate-600);
+      margin-top: 0.6mm;
+    }
+
+    /* Tabla resumen de módulos */
+    .summary-section {
+      margin-top: 5mm;
+    }
+    .summary-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 2.2mm;
+      padding-bottom: 1.3mm;
+      border-bottom: 1.2pt solid var(--slate-200);
+    }
+    .summary-title {
+      font-size: 10pt;
+      font-weight: 800;
+      color: var(--navy-900);
+    }
+    .summary-hint {
+      font-size: 6.8pt;
+      color: var(--slate-500);
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid var(--slate-200);
+      font-size: 7.7pt;
+    }
+    .summary-table thead th {
+      background: var(--navy-900);
+      color: #f8fafc;
+      text-align: left;
+      font-size: 7pt;
+      font-weight: 700;
+      padding: 2mm 2.8mm;
+    }
+    .summary-table tbody td {
+      padding: 2mm 2.8mm;
+      border-bottom: 1px solid var(--slate-200);
+      vertical-align: middle;
+    }
+    .summary-table tbody tr:nth-child(even) {
+      background: var(--slate-50);
+    }
+    .summary-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    .col-cod { width: 22mm; white-space: nowrap; }
+    .col-num { width: 19mm; white-space: nowrap; color: var(--slate-600); font-weight: 600; font-size: 7.4pt; }
+    .col-go { width: 9mm; text-align: center; }
+
+    .mod-link-pill {
+      display: inline-block;
+      background: var(--blue-100);
+      color: var(--blue-900);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 7pt;
+      padding: 0.8mm 2.2mm;
+      border-radius: 3px;
+    }
+    .mod-link-title {
+      color: var(--navy-900);
+      text-decoration: none;
+      font-weight: 700;
+      line-height: 1.3;
+      display: block;
+    }
+    .mod-link-title:hover {
+      color: var(--blue-700);
+      text-decoration: underline;
+    }
+    .mod-go-arrow {
+      color: var(--blue-700);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 9.5pt;
+    }
+
+    .workshop-strip {
+      margin-top: 4mm;
+      padding: 2.8mm 3.6mm;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-left: 3pt solid var(--blue-600);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4mm;
+    }
+    .ws-label {
+      font-size: 6.8pt;
+      font-weight: 700;
+      color: var(--blue-800);
+    }
+    .ws-name {
+      font-size: 8.2pt;
+      font-weight: 700;
+      color: var(--navy-900);
+      margin-top: 0.5mm;
+    }
+    .ws-badge {
+      font-size: 6.8pt;
+      font-weight: 600;
+      color: var(--blue-800);
+      background: var(--blue-50);
+      border: 1px solid var(--blue-200);
+      padding: 0.8mm 2.4mm;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* === PLAN DE ESTUDIOS FLUIDO === */
+    .module-section {
+      margin-top: 7mm;
+    }
+    .module-section.first-module {
+      margin-top: 0;
+    }
+    /* Cada módulo inicia en página nueva solo si viene después de otro módulo grande */
+    .module-section + .module-section {
+      break-before: page;
+      page-break-before: always;
+      margin-top: 0;
+    }
+
+    .module-banner {
+      background: linear-gradient(135deg, var(--navy-950) 0%, var(--blue-900) 70%, var(--blue-800) 100%);
+      color: #ffffff;
+      border-radius: 5px;
+      padding: 2.8mm 4mm;
+      margin-bottom: 3.4mm;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    .mb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.9mm;
+    }
+    .mb-label {
+      font-size: 7.1pt;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+    .mb-meta {
+      font-size: 7pt;
+      color: #dbeafe;
+    }
+    .mb-title {
+      font-size: 12pt;
+      font-weight: 800;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .temas-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3mm;
+    }
+
+    .tema-card {
+      border: 1px solid var(--slate-200);
+      border-radius: 5px;
+      overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .tema-head {
+      display: flex;
+      align-items: center;
+      gap: 2mm;
+      background: var(--blue-50);
+      border-bottom: 1px solid var(--blue-200);
+      padding: 1.7mm 3mm;
+    }
+    .tema-bar {
+      width: 2mm;
+      height: 3.4mm;
+      background: var(--blue-700);
+      border-radius: 1.5px;
+      flex-shrink: 0;
+    }
+    .tema-title {
+      font-size: 8.6pt;
+      font-weight: 800;
+      color: var(--navy-900);
+      line-height: 1.2;
+    }
+
+    .partes-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+    .parte-item {
+      padding: 2mm 3mm;
+      border-bottom: 1px solid var(--slate-200);
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .parte-item:last-child {
+      border-bottom: none;
+    }
+    .parte-header {
+      margin-bottom: 0.9mm;
+    }
+    .parte-label {
+      display: inline-block;
+      background: var(--blue-100);
+      color: var(--blue-900);
+      font-size: 6.4pt;
+      font-weight: 700;
+      padding: 0.4mm 2mm;
+      border-radius: 3px;
+    }
+    .parte-resumen {
+      font-size: 7pt;
+      line-height: 1.38;
+      color: var(--slate-700);
+      margin-bottom: 1.3mm;
+    }
+
+    .puntos-heading {
+      font-size: 6.4pt;
+      font-weight: 700;
+      color: var(--blue-800);
+      margin-bottom: 0.7mm;
+    }
+    .puntos-grid {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75mm 3.5mm;
+    }
+    .puntos-grid li {
+      position: relative;
+      padding-left: 2.4mm;
+      font-size: 6.75pt;
+      line-height: 1.28;
+      font-weight: 600;
+      color: var(--navy-900);
+    }
+    .puntos-grid li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 1.3mm;
+      width: 1.1mm;
+      height: 1.1mm;
+      border-radius: 50%;
+      background: var(--blue-600);
+    }
+  </style>
+</head>
+<body>
+  <div class="screen-bar">
+    <span>Vista previa · <strong>GESTIÓN LOGÍSTICA Y ALMACENES EN MINERÍA</strong> (3 módulos · 9 temas)</span>
+    <button onclick="window.print()">Exportar a PDF (A4)</button>
+  </div>
+
+  <main class="doc-shell">
+    <!-- PÁGINA 1: PORTADA Y RESUMEN DE MÓDULOS -->
+    <section class="cover-page">
+      <header class="cover-top">
+        <img src="../assets/logo-edumin-negro.png" alt="EDUMIN" class="cover-logo" />
+        <div class="cover-doc-meta">
+          <div class="cover-doc-type">Malla curricular</div>
+          <div class="cover-doc-year">Edición 2026</div>
+        </div>
+      </header>
+
+      <div class="cover-hero">
+        <div class="cover-kicker">Diplomado de especialización</div>
+        <h1 class="cover-title">GESTIÓN LOGÍSTICA Y ALMACENES EN MINERÍA</h1>
+      </div>
+
+      <div class="cover-image-wrap">
+        <img src="../../public/assets/images/daem/logistica-y-almacenes-mineros.webp" alt="GESTIÓN LOGÍSTICA Y ALMACENES EN MINERÍA" />
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Modalidad</div>
+          <div class="kpi-value">Virtual</div>
+          <div class="kpi-sub">Asincrónica · Acceso 24/7</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total de horas</div>
+          <div class="kpi-value tabular-nums">325 h</div>
+          <div class="kpi-sub">Horas académicas</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Créditos</div>
+          <div class="kpi-value tabular-nums">13</div>
+          <div class="kpi-sub">Créditos académicos</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Estructura</div>
+          <div class="kpi-value tabular-nums">3 módulos</div>
+          <div class="kpi-sub tabular-nums">9 temas · 18 partes</div>
+        </div>
+      </div>
+
+      <section class="summary-section">
+        <div class="summary-head">
+          <h2 class="summary-title">Resumen de módulos</h2>
+          <span class="summary-hint">Haz clic en un módulo para ir a su contenido</span>
+        </div>
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>Módulo</th>
+              <th>Denominación del módulo</th>
+              <th>Temas</th>
+              <th>Partes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            
+      <tr>
+        <td class="col-cod">
+          <a href="#modulo-01" class="mod-link-pill">Módulo 01</a>
+        </td>
+        <td class="col-nombre">
+          <a href="#modulo-01" class="mod-link-title">Gestión logística integral en minería</a>
+        </td>
+        <td class="col-num tabular-nums">3 temas</td>
+        <td class="col-num tabular-nums">6 partes</td>
+        <td class="col-go"><a href="#modulo-01" class="mod-go-arrow" aria-label="Ir al módulo">→</a></td>
+      </tr>
+    
+      <tr>
+        <td class="col-cod">
+          <a href="#modulo-02" class="mod-link-pill">Módulo 02</a>
+        </td>
+        <td class="col-nombre">
+          <a href="#modulo-02" class="mod-link-title">Gestión estratégica de almacenes en entornos mineros</a>
+        </td>
+        <td class="col-num tabular-nums">3 temas</td>
+        <td class="col-num tabular-nums">6 partes</td>
+        <td class="col-go"><a href="#modulo-02" class="mod-go-arrow" aria-label="Ir al módulo">→</a></td>
+      </tr>
+    
+      <tr>
+        <td class="col-cod">
+          <a href="#modulo-03" class="mod-link-pill">Módulo 03</a>
+        </td>
+        <td class="col-nombre">
+          <a href="#modulo-03" class="mod-link-title">Tecnología, innovación y sostenibilidad en logística minera</a>
+        </td>
+        <td class="col-num tabular-nums">3 temas</td>
+        <td class="col-num tabular-nums">6 partes</td>
+        <td class="col-go"><a href="#modulo-03" class="mod-go-arrow" aria-label="Ir al módulo">→</a></td>
+      </tr>
+    
+          </tbody>
+        </table>
+
+        <div class="workshop-strip">
+                 <div>
+                   <div class="ws-label">Taller complementario incluido</div>
+                   <div class="ws-name">TAL-02: Taller de seguridad basada en el comportamiento</div>
+                 </div>
+                 <span class="ws-badge">Incluido</span>
+               </div>
+      </section>
+    </section>
+
+    <!-- PÁGINAS DE CONTENIDO POR MÓDULO (PAGINACIÓN FLUIDA) -->
+    <!-- Encabezado corrido (solo páginas 2+) colocado después de la portada para evitar página en blanco -->
+    <div class="running-header">
+      <img src="../assets/logo-edumin-negro.png" alt="EDUMIN" class="rh-logo" />
+      <span class="rh-title">GESTIÓN LOGÍSTICA Y ALMACENES EN MINERÍA</span>
+    </div>
+    
+        <section class="module-section first-module" id="modulo-01">
+          <div class="module-banner">
+            <div class="mb-top">
+              <span class="mb-label">Módulo 01</span>
+              <span class="mb-meta tabular-nums">3 temas · 6 partes</span>
+            </div>
+            <h2 class="mb-title">Gestión logística integral en minería</h2>
+          </div>
+          <div class="temas-list">
+            
+            <article class="tema-card">
+              <div class="tema-head">
+                <span class="tema-bar"></span>
+                <h3 class="tema-title">Tema 01: Fundamentos de la logística minera</h3>
+              </div>
+              <div class="partes-wrap">
+                
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 1</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión comprenderás los fundamentos estratégicos de la cadena de suministro minera en operaciones continuas 24/7 y ciclos de turnos prolongados. Aprenderás a integrar la gestión de compras internacionales, aduanas y transporte de cargas sobredimensionadas con el control de insumos críticos. Desarrollarás competencias para optimizar stocks de seguridad y automatizar procesos logísticos a través de sistemas ERP aplicados al sector minero.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Cadena de suministro minera 24/7</li><li>Ciclo operativo y fases mineras</li><li>Gestión estratégica de inventarios y Matriz Kraljic</li><li>Integración con sistemas ERP (SAP)</li><li>Cumplimiento normativo y materiales peligrosos (MAPEL)</li></ul>
+                         </div>
+                </div>
+              
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 2</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión dominarás las estrategias logísticas requeridas para afrontar los desafíos geográficos y climáticos de operar en zonas mineras remotas. Aprenderás a diseñar contratos sólidos con cláusulas de penalización y esquemas multi-proveedor que protejan la continuidad operativa ante contingencias. Desarrollarás capacidades para gestionar repuestos críticos de maquinaria pesada e integrar a las comunidades locales mediante programas de homologación y desarrollo sostenible.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Logística en zonas remotas y geografía compleja</li><li>Gestión de contratos y estrategia multi-proveedor</li><li>Insumos críticos de explotación</li><li>Mantenimiento predictivo mediante sensores e indicadores</li><li>Homologación y desarrollo de proveedores locales</li></ul>
+                         </div>
+                </div>
+              
+              </div>
+            </article>
+          
+            <article class="tema-card">
+              <div class="tema-head">
+                <span class="tema-bar"></span>
+                <h3 class="tema-title">Tema 02: Planificación y control de operaciones logísticas</h3>
+              </div>
+              <div class="partes-wrap">
+                
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 1</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión profundizarás en el planeamiento y la gestión de la demanda como ejes para asegurar la continuidad operativa y reducir costos estratégicos. Aprenderás a articular la planificación estratégica, táctica y operativa a mediano y largo plazo dentro de la cadena logitudinal minera. Desarrollarás competencias para clasificar insumos críticos, gestionar hojas MSDS y aplicar modelos de pronóstico de demanda cuantitativos en la toma de decisiones.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Niveles de planificación logística</li><li>Programación de abastecimiento y matrices ABC</li><li>Roles y funciones de la organización logística</li><li>Normativa de materiales peligrosos y hojas MSDS</li><li>Ciclo de decisión y pronóstico de la demanda</li></ul>
+                         </div>
+                </div>
+              
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 2</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión aprenderás a evaluar el rendimiento de la cadena de suministro mediante indicadores clave de desempeño (KPIs) específicos para minería y almacenes. Desarrollarás la capacidad de analizar ratios de costos por tonelada, rotación de inventarios y niveles de servicio operativo para orientar decisiones financieras sólidas. Incorporarás metodologías avanzadas como Lean Logistics, Just in Time y Seis Sigma para eliminar ineficiencias y reducir la variabilidad en los procesos de extracción y acarreo.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Indicadores clave de desempeño (KPIs) logísticos</li><li>Rotación y gestión de obsolescencia de inventarios</li><li>KPIs operativos de minado y transporte</li><li>Metodología Lean Logistics y Just in Time</li><li>Seis Sigma y reducción de la variabilidad</li></ul>
+                         </div>
+                </div>
+              
+              </div>
+            </article>
+          
+            <article class="tema-card">
+              <div class="tema-head">
+                <span class="tema-bar"></span>
+                <h3 class="tema-title">Tema 03: Transporte y distribución minera</h3>
+              </div>
+              <div class="partes-wrap">
+                
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 1</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión adquirirás conocimientos técnicos sobre la tipología del transporte minero, analizando cómo el factor de esponjamiento redefine la capacidad de carga y descarga de mineral. Aprenderás a estructurar índices operacionales de disponibilidad física y utilización de flotas para minimizar tiempos muertos. Desarrollarás competencias para diseñar rutas bimodales y multimodales eficientes, gestionando la logística de entrada de insumos y la salida de concentrados hacia puertos de exportación.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Factor de esponjamiento y tipología del transporte</li><li>Índices operacionales de disponibilidad y utilización</li><li>Sistemas de transporte multimodal y bimodal</li><li>Logística Input y gestión de insumos críticos</li><li>Logística Output y embarque portuario</li></ul>
+                         </div>
+                </div>
+              
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 2</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión comprenderás cómo gestionar inventarios en zonas de minado remotas con ciclos de reposición extendidos utilizando herramientas estratégicas de clasificación. Aprenderás a aplicar modelos de pronóstico como suavización exponencial y promedios móviles para determinar stocks óptimos de repuestos. Desarrollarás competencias en gestión de riesgos durante el transporte de sustancias peligrosas bajo normativa internacional y en la implementación de salas de monitoreo con trazabilidad por GPS.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Gestión de inventarios en zonas remotas</li><li>Modelos de pronóstico de demanda de repuestos</li><li>KPIs de sostenibilidad y avance físico</li><li>Seguridad y normativa en transporte de MATPEL</li><li>Trazabilidad y salas de gestión de flota</li></ul>
+                         </div>
+                </div>
+              
+              </div>
+            </article>
+          
+          </div>
+        </section>
+      
+
+        <section class="module-section " id="modulo-02">
+          <div class="module-banner">
+            <div class="mb-top">
+              <span class="mb-label">Módulo 02</span>
+              <span class="mb-meta tabular-nums">3 temas · 6 partes</span>
+            </div>
+            <h2 class="mb-title">Gestión estratégica de almacenes en entornos mineros</h2>
+          </div>
+          <div class="temas-list">
+            
+            <article class="tema-card">
+              <div class="tema-head">
+                <span class="tema-bar"></span>
+                <h3 class="tema-title">Tema 04: Diseño y operación de almacenes en minería</h3>
+              </div>
+              <div class="partes-wrap">
+                
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 1</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión comprenderás las funciones críticas de la administración de almacenes mineros orientada al control del costo de oportunidad del inventario inmovilizado. Aprenderás a evaluar opciones entre almacenes propios, alquilados y de campo alimentados por energías sostenibles según las necesidades de la faena. Desarrollarás competencias para diseñar layouts eficientes orientados a flujos operativos continuos, aplicando metodologías Lean y herramientas de Industria 4.0 para optimizar el picking.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Funciones estratégicas del almacén minero</li><li>Tipología de almacenes mineros</li><li>Control documental y gestión de no conformidades</li><li>Diseño de layout y flujos de materiales</li><li>Industria 4.0 y metodologías de mejora continua</li></ul>
+                         </div>
+                </div>
+              
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 2</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión aprenderás a aplicar la metodología de clasificación ABC para categorizar materiales de almacén según su valor y frecuencia de rotación en faena. Desarrollarás competencias para establecer protocolos diferenciados de seguridad e inspección en ítems de alta prioridad respecto a insumos generales. Adquirirás conocimientos en codificación estructurada, gestión de almacenes de materiales peligrosos y aplicación de herramientas de mejora continua como Kaizen y el ciclo PDCA.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Clasificación ABC aplicada a minería</li><li>Estrategias de control por categoría A, B y C</li><li>Codificación y trazabilidad de materiales</li><li>Seguridad y almacenamiento de MATPEL</li><li>Auditorías y metodologías Kaizen / PDCA</li></ul>
+                         </div>
+                </div>
+              
+              </div>
+            </article>
+          
+            <article class="tema-card">
+              <div class="tema-head">
+                <span class="tema-bar"></span>
+                <h3 class="tema-title">Tema 05: Control de inventarios y sistemas de gestión</h3>
+              </div>
+              <div class="partes-wrap">
+                
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 1</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión dominarás los métodos de valoración de inventarios PEPS, UEPS y Promedio Móvil, identificando los beneficios contables del método UEPS en el sector minero. Aprenderás a calcular la Cantidad Económica de Pedido (EOQ) para equilibrar los costos de emisión de órdenes con el mantenimiento de stock. Desarrollarás competencias para establecer niveles óptimos de stock de seguridad y responder eficazmente ante las variaciones de la demanda en proyectos temporales.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Métodos de valoración de inventarios (PEPS, UEPS, Promedio)</li><li>Sistemas de registro de inventario periódico y perpetuo</li><li>Modelo de Cantidad Económica de Pedido (EOQ)</li><li>Análisis de supuestos y limitaciones del EOQ en minería</li><li>Gestión del stock de seguridad y estado óptimo</li></ul>
+                         </div>
+                </div>
+              
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 2</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión aprenderás a implementar y operar sistemas WMS (Warehouse Management System) integrados con soluciones ERP como SAP u Oracle en entono minero. Desarrollarás competencias en el uso de tecnologías de captura automática de datos como RFID, QR y códigos de barras bajo estándares GS1. Capacitarás tus conocimientos en la aplicación de metodologías de picking por voz, estrategias de prevención de pérdidas y en el cálculo del indicador OTIF para medir el nivel de servicio.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Sistemas WMS e integración con ERP (SAP / Oracle)</li><li>Tecnologías de identificación RFID, QR y códigos de barras</li><li>Modalidades avanzadas de despacho y picking</li><li>Prevención de pérdidas y control de riesgos</li><li>Métrica OTIF (On Time In Full)</li></ul>
+                         </div>
+                </div>
+              
+              </div>
+            </article>
+          
+            <article class="tema-card">
+              <div class="tema-head">
+                <span class="tema-bar"></span>
+                <h3 class="tema-title">Tema 06: Seguridad, sostenibilidad y cumplimiento</h3>
+              </div>
+              <div class="partes-wrap">
+                
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 1</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión comprenderás el marco normativo de seguridad y salud ocupacional aplicable al sector minero según el Decreto Supremo 024 y su modificación DS 023. Aprenderás a implementar medidas de seguridad operativa, señalización estandarizada y zonificación de tránsito vehicular y peatonal en almacenes. Desarrollarás habilidades para coordinar la gestión de insumos críticos y materiales peligrosos asegurando la actualización y disponibilidad de las Hojas de Datos de Seguridad (MSDS).</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Marco regulatorio de seguridad (DS 024 / DS 023-EM)</li><li>Seguridad operativa y señalización en almacenes</li><li>Gestión coordinada de insumos críticos y MATPEL</li><li>Administración y actualización de Hojas MSDS/SDS</li><li>Inspecciones multidisciplinarias y diagnóstico de brechas</li></ul>
+                         </div>
+                </div>
+              
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 2</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión adquirirás competencias para integrar la gestión logística con el cumplimiento ambiental y la responsabilidad social en operaciones mineras. Aprenderás a diseñar procesos de logística verde, promoviendo el reciclaje de materiales y la optimización de empaques sostenibles para insumos industriales. Desarrollarás metodologías para evaluar la eficiencia operativa y mantener la trazabilidad documental exigida en auditorías y revisiones normativas.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Logística verde y diseño de empaquetados sostenibles</li><li>Gestión del impacto ambiental y responsabilidad social</li><li>Modelado y mensuración del valor en procesos logísticos</li><li>Trazabilidad y custodia de registros documentales</li><li>Sostenibilidad operacional e integración tecnológica</li></ul>
+                         </div>
+                </div>
+              
+              </div>
+            </article>
+          
+          </div>
+        </section>
+      
+
+        <section class="module-section " id="modulo-03">
+          <div class="module-banner">
+            <div class="mb-top">
+              <span class="mb-label">Módulo 03</span>
+              <span class="mb-meta tabular-nums">3 temas · 6 partes</span>
+            </div>
+            <h2 class="mb-title">Tecnología, innovación y sostenibilidad en logística minera</h2>
+          </div>
+          <div class="temas-list">
+            
+            <article class="tema-card">
+              <div class="tema-head">
+                <span class="tema-bar"></span>
+                <h3 class="tema-title">Tema 07: Transformación digital en la cadena logística minera</h3>
+              </div>
+              <div class="partes-wrap">
+                
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 1</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión aprenderás a identificar, clasificar y evaluar los riesgos que pueden interrumpir la cadena de abastecimiento minera en sus distintas etapas. Desarrollarás capacidades para deslindar responsabilidades técnicas entre ingeniería y logística, garantizando especificaciones de compra precisas. Incorporarás la metodología del FODA matemático para superar la subjetividad de los métodos tradicionales y respaldar cuantitativamente licitaciones de gran escala.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Identificación de riesgos en la cadena de abastecimiento</li><li>Articulación entre ingeniería y logística</li><li>Problemática del FODA tradicional</li><li>Metodología del FODA matemático</li><li>Matriz de comparaciones y priorización estratégica</li></ul>
+                         </div>
+                </div>
+              
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 2</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión dominarás la construcción de matrices de riesgo 5x5 para evaluar la probabilidad e impacto de contingencias en flujos de almacenamiento y compras. Aprenderás a utilizar herramientas de Inteligencia Artificial para acelerar el procesamiento de memorias anuales y documentos técnicos de gran extensión. Desarrollarás competencias para estructurar planes de mitigación prácticos que aseguren la continuidad operativa frente a fallos de proveedores o sistemas.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Evaluación y priorización cuantitativa de riesgos</li><li>Matriz de riesgo 5x5 en flujos de almacén</li><li>Aplicación de Inteligencia Artificial en análisis documental</li><li>Automatización de informes y extracción de datos financieros</li><li>Diseño de planes de mitigación en procesos de compras</li></ul>
+                         </div>
+                </div>
+              
+              </div>
+            </article>
+          
+            <article class="tema-card">
+              <div class="tema-head">
+                <span class="tema-bar"></span>
+                <h3 class="tema-title">Tema 08: Gestión del riesgo, continuidad operativa</h3>
+              </div>
+              <div class="partes-wrap">
+                
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 1</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión adquirirás competencias sobre las distintas arquitecturas de sistemas WMS (On-Premise, SaaS y módulos integrados en ERP) y sus aplicaciones en minería. Aprenderás algoritmos de optimización de espacio para almacenes subterráneos y superficiales, mejorando la velocidad de putaway, picking y packing. Desarrollarás habilidades para implementar controles de peso al despacho y conteos cíclicos sincronizados en tiempo real mediante tecnología RFID.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Arquitectura de sistemas WMS (On-Premise, SaaS, ERP Integrado)</li><li>Algoritmos de optimización de espacio subterráneo</li><li>Trazabilidad automatizada mediante RFID y código de barras</li><li>Ciclo de preparación de pedidos (Picking y Packing)</li><li>Control de despacho y verificación de peso</li></ul>
+                         </div>
+                </div>
+              
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 2</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión comprenderás el impacto de las innovaciones tecnológicas como drones con escaneo RFID y robots de asistencia por voz en la auditoría de almacenes. Aprenderás a diseñar layouts físicos considerando perímetros reales, vías de tránsito y la rotación de familias de insumos críticos. Desarrollarás competencias para definir la presentación comercial, volumen y peso de combustibles y explosivos, integrándolos eficientemente al ciclo WMS.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Drones y visión computacional en auditorías de almacén</li><li>Robótica y asistencia por voz en la manipulación</li><li>Diseño de layout por familias y rotación de stock</li><li>Estandarización de presentaciones comerciales</li><li>Integración total del WMS en el ciclo de almacenamiento</li></ul>
+                         </div>
+                </div>
+              
+              </div>
+            </article>
+          
+            <article class="tema-card">
+              <div class="tema-head">
+                <span class="tema-bar"></span>
+                <h3 class="tema-title">Tema 09: Estrategias sostenibles y responsabilidad social</h3>
+              </div>
+              <div class="partes-wrap">
+                
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 1</span>
+                  </div>
+                  <p class="parte-resumen">En esta sesión conocerás el marco normativo sobre Insumos Químicos y Bienes Fiscalizados regulados por la SUNAT para prevenir desvíos en la cadena logística. Aprenderás los requisitos legales aplicables al transporte y custodia de hidrocarburos dentro de las concesiones mineras. Desarrollarás competencias para implementar sistemas de trazabilidad digital y controles físicos que eviten pérdidas de reactivos y metales de alto valor.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Marco normativo de Bienes Fiscalizados y SUNAT</li><li>Regulación del transporte de hidrocarburos</li><li>Prevención de pérdidas en materiales de alto valor</li><li>Trazabilidad digital en la cadena de distribución</li><li>Auditorías y preparación para inspecciones oficiales</li></ul>
+                         </div>
+                </div>
+              
+                <div class="parte-item">
+                  <div class="parte-header">
+                    <span class="parte-label">Parte 2</span>
+                  </div>
+                  <p class="parte-resumen">En esta última sesión comprenderás la aplicación de la logística inversa en la eliminación autorizada de residuos peligrosos e insumos obsoletos como aceites PCB. Aprenderás a integrar los estándares ISO 9001, 14001 y 45001 en los procesos de compra, transporte y almacenamiento. Desarrollarás competencias para aplicar el modelo de la Cadena de Valor de Porter y elaborar matrices de riesgo estratégico que garanticen la continuidad del negocio.</p>
+                  <div class="parte-puntos">
+                           <div class="puntos-heading">Puntos clave</div>
+                           <ul class="puntos-grid"><li>Logística inversa y gestión de residuos peligrosos</li><li>Sistemas Integrados de Gestión (ISO 9001, 14001, 45001)</li><li>Gestión contractual y penalidades a proveedores</li><li>Cadena de Valor de Michael Porter en minería</li><li>Respuesta estratégica a emergencias y matriz de riesgos</li></ul>
+                         </div>
+                </div>
+              
+              </div>
+            </article>
+          
+          </div>
+        </section>
+      
+  </main>
+</body>
+</html>

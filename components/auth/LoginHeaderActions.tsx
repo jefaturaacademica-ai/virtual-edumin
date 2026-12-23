@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ShieldCheck, UserRound, GraduationCap } from 'lucide-react';
 
-export function LoginHeaderActions() {
+export function LoginHeaderActions({ invitadoActivo = true }: { invitadoActivo?: boolean }) {
   const [esModoInvitado, setEsModoInvitado] = useState(false);
   const [esModoRecuperar, setEsModoRecuperar] = useState(false);
 
@@ -41,8 +41,8 @@ export function LoginHeaderActions() {
 
   return (
     <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-30 flex items-center gap-2 sm:gap-3">
-      {/* Botón Alternable: oculto mientras se restablece la contraseña */}
-      {!esModoRecuperar && (
+      {/* Botón Alternable: oculto mientras se restablece la contraseña o si el modo invitado está desactivado */}
+      {invitadoActivo && !esModoRecuperar && (
         <button
           type="button"
           onClick={handleToggleInvitado}

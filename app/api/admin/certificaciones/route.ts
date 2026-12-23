@@ -927,14 +927,21 @@ export async function PATCH(request: Request) {
         updatedRows = (data || []).length;
       }
 
-      // Si no existía aún en la tabla certificaciones, registrarlo
+      // Si no existía aún en la tabla certificaciones, registrarlo solo si viene DNI real
       if (updatedRows === 0 && (codigo || isUuid)) {
+        const dniReal = String(body.dni || '').trim();
+        if (!dniReal) {
+          return NextResponse.json(
+            { success: false, error: 'El número de documento del estudiante es obligatorio para registrar una certificación.' },
+            { status: 400 }
+          );
+        }
         try {
           await admin.from('certificaciones').insert({
             codigo_verificacion: normalizarCodigoCertificado(codigo || `EDM-CERT-${Date.now()}`),
             tipo: body.tipo || (body.modulo ? 'MODULAR' : 'DIPLOMA'),
             estudiante_nombre: capitalizarPalabras(body.estudiante || 'Estudiante EDUMIN'),
-            numero_documento: body.dni || '71234567',
+            numero_documento: dniReal,
             programa_titulo: body.programa || 'DIPLOMADO',
             modulo_titulo: body.modulo || null,
             horas_lectivas: cargaActualizada?.horas || '108 horas académicas',

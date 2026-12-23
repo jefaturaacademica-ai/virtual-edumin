@@ -233,9 +233,9 @@ export async function POST(request: Request) {
       const tieneNotaAprobada = !Number.isNaN(notaNum) && notaNum >= 12;
       targetCurso.completado = ((targetCurso.avance || 0) === 100) && (noAplicaExamen || tieneNotaAprobada);
 
-      if (targetCurso.completado && !targetCurso.fecha) {
+      if (targetCurso.completado && !targetCurso.fecha && profile.numero_documento) {
         targetCurso.fecha = new Date().toISOString().split('T')[0];
-        targetCurso.codigo = targetCurso.codigo || `EDUMIN-CUR-${profile.numero_documento || '71234567'}-${targetSlug}`;
+        targetCurso.codigo = targetCurso.codigo || `EDUMIN-CUR-${profile.numero_documento}-${targetSlug}`;
       }
     }
 

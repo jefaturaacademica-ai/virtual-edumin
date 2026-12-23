@@ -15,6 +15,7 @@ import { LoginPersonalizacionTab } from '@/components/admin/configuracion/LoginP
 import { PaqueteDefinicion, PaqueteItemDefecto } from '@/lib/types/paquetes';
 import { PermisosRolesTab } from '@/components/admin/configuracion/PermisosRolesTab';
 import { AsignarRolesModal } from '@/components/admin/configuracion/AsignarRolesModal';
+import { SimuladorInvitadoTab } from '@/components/admin/configuracion/SimuladorInvitadoTab';
 import { RolePermisoDefinicion, ROLES_PREDEFINIDOS } from '@/lib/types/roles';
 
 
@@ -642,7 +643,7 @@ export default function ConfiguracionRolesPage({ initialTab }: { initialTab?: 'r
               onClick={() => setActiveTab('simulador')}
               className={`pb-3 px-6 font-bold text-sm transition border-b-2 cursor-pointer flex items-center gap-2 shrink-0 ${activeTab === 'simulador' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
             >
-              <Eye className="w-4 h-4" /> Simulador de Alumno Full
+              <Eye className="w-4 h-4" /> Simulador e invitado
             </button>
           </div>
 
@@ -984,45 +985,13 @@ export default function ConfiguracionRolesPage({ initialTab }: { initialTab?: 'r
               })()}
             </div>
           ) : activeTab === 'simulador' ? (
-            /* TAB: SIMULADOR DE VISTA ESTUDIANTE FULL */
-            <div className="space-y-6">
-              <div className="bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 rounded-3xl p-6 sm:p-8 border border-indigo-500/30 text-white shadow-xl relative overflow-hidden">
-                <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
-                  <GraduationCap className="w-64 h-64 text-indigo-400" />
-                </div>
-
-                <div className="relative z-10 max-w-3xl space-y-4">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                    <span className="size-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    SIMULADOR ACTIVO EN TIEMPO REAL
-                  </div>
-
-                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-                    Vista Estudiante con Paquete FULL
-                  </h2>
-
-                  <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                    Como administrador, puedes ingresar directamente al Aula Virtual (<code className="text-indigo-300 bg-white/10 px-1.5 py-0.5 rounded tabular-nums">/dashboard</code>). Tu sesión ejecutará automáticamente los privilegios de un alumno con <strong>Paquete FULL</strong>, con todas las cuotas al día, acceso irrestricto a los 3 módulos de <strong>Derecho Minero</strong> y opción de rendir exámenes y generar certificados.
-                  </p>
-
-                  <div className="pt-2 flex flex-wrap gap-3">
-                    <Link
-                      href="/dashboard"
-                      className="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition inline-flex items-center gap-2"
-                    >
-                      <ExternalLink className="w-4 h-4" /> Entrar al Aula como Alumno Simulado
-                    </Link>
-
-                    <Link
-                      href="/dashboard/examenes"
-                      className="bg-white/10 hover:bg-white/20 text-white border border-white/20 px-5 py-2.5 rounded-xl font-bold text-xs transition inline-flex items-center gap-2"
-                    >
-                      <BookOpen className="w-4 h-4" /> Probar Exámenes
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </div>
+            /* TAB: MODO INVITADO Y SIMULADOR DE ADMINISTRADOR */
+            <SimuladorInvitadoTab
+              onExito={(msg) => {
+                setMensajeExito(msg);
+                setTimeout(() => setMensajeExito(null), 4000);
+              }}
+            />
           ) : null}
 
           </div>

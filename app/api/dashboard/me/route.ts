@@ -1,5 +1,13 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { obtenerConfiguracionInvitado } from '@/lib/services/invitadoService';
+import { resolverPerfilInvitado } from '@/lib/types/invitado';
+import {
+  INVITADO_CANJES_COOKIE,
+  leerCanjesInvitadoDesdeCookie,
+  fusionarProgramasUnicos,
+} from '@/lib/invitado/canjesCookie';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { calculateEduminCredits, derivePaymentStateForCredits } from '@/lib/utils/credits';
 import { formatearDocumentoOficial } from '@/lib/utils/documento';
@@ -417,6 +425,121 @@ export async function GET(req: Request) {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
 
     if (authError || !user) {
+      const cookieStore = await cookies();
+      const esInvitado = cookieStore.get('edumin_invitado')?.value === '1';
+      if (esInvitado) {
+        const cfg = await obtenerConfiguracionInvitado();
+        if (cfg.activo) {
+          const perfilSlug = cookieStore.get('edumin_invitado_perfil')?.value || null;
+          const efectivo = resolverPerfilInvitado(cfg, perfilSlug);
+          const canjes = leerCanjesInvitadoDesdeCookie(cookieStore.get(INVITADO_CANJES_COOKIE)?.value);
+          const diplomadosInv = fusionarProgramasUnicos(efectivo.diplomados, canjes.diplomados);
+          const cursosInv = fusionarProgramasUnicos(efectivo.cursos, canjes.cursos);
+          const dipCreds = efectivo.creditosDiplomados;
+          const curCreds = efectivo.creditosCursos;
+          const dipCons = diplomadosInv.length;
+          const curCons = cursosInv.length;
+          const eduminCredits = {
+            diplomadosRenovables: false,
+            diplomados: {
+              contratados: dipCreds,
+              liberados: dipCreds,
+              habilitados: dipCreds,
+              consumidos: dipCons,
+              disponibles: Math.max(0, dipCreds - dipCons),
+            },
+            cursos: {
+              contratados: curCreds,
+              liberados: curCreds,
+              habilitados: curCreds,
+              consumidos: curCons,
+              disponibles: Math.max(0, curCreds - curCons),
+            },
+            total: {
+              contratados: dipCreds + curCreds,
+              liberados: dipCreds + curCreds,
+              habilitados: dipCreds + curCreds,
+              consumidos: dipCons + curCons,
+              disponibles: Math.max(0, dipCreds - dipCons) + Math.max(0, curCreds - curCons),
+            },
+          };
+          const pagoVirtual = {
+            id: 'pago-invitado-virtual',
+            profile_id: 'invitado-virtual',
+            numero_documento: cfg.dniReservado,
+            num_credito: 1,
+            paquete: 'INVITADO',
+            paquete_id: 'INVITADO',
+            paquete_nombre: 'Modo invitado',
+            monto: 0,
+            metodo: 'Contado',
+            estado: 'Completado',
+            created_at: new Date().toISOString(),
+            cuotas: ['0'],
+            total_pagado: 0,
+            total_deuda: 0,
+          };
+          return NextResponse.json({
+            esInvitado: true,
+            user: { id: 'invitado-virtual', email: '' },
+            profile: {
+              id: 'invitado-virtual',
+              nombres: cfg.nombresInvitado,
+              apellidos: cfg.apellidosInvitado,
+              tipo_documento: 'DNI',
+              numero_documento: cfg.dniReservado,
+              documento_formateado: `DNI ${cfg.dniReservado}`,
+              email: '',
+              foto_perfil: null,
+              role: 'ESTUDIANTE',
+              paquete_adquirido: 'INVITADO',
+              paquete_nombre: 'Modo invitado',
+              cuotas_pagadas: 1,
+              cuotas_totales: 1,
+              tipo_pago: 'CONTADO',
+              diplomados: diplomadosInv,
+              cursos: cursosInv,
+              diplomados_json: diplomadosInv,
+              cursos_json: cursosInv,
+              cupos_creditos: {
+                diplomados: { asignados: dipCreds, adicionales: 0, canjeados: dipCons },
+                cursos: { asignados: curCreds, adicionales: 0, canjeados: curCons },
+                compras_directas: [],
+              },
+            },
+            pagos: [pagoVirtual],
+            rawPagos: [
+              {
+                ...pagoVirtual,
+                creditos_diplomados: dipCreds,
+                creditos_cursos: curCreds,
+                cuotas_totales: 1,
+                cuotas_pagadas: 1,
+                monto_total: 0,
+                monto_pagado: 0,
+                cuotas_recibos: [],
+                paquete_snapshot: {
+                  id: 'INVITADO',
+                  nombre: 'Modo invitado',
+                  creditosDiplomados: dipCreds,
+                  creditosCursos: curCreds,
+                  bolsaTrabajoRegular: true,
+                  bolsaTrabajoExclusiva: true,
+                  dreambuilder: efectivo.mostrarDreambuilder,
+                },
+              },
+            ],
+            matriculas: [],
+            solicitudes: [],
+            releasedCredits: dipCreds,
+            availableCredits: dipCreds,
+            eduminCredits,
+            accesoRestringido: { accesoRestringido: false },
+          }, {
+            headers: { 'Cache-Control': 'no-store' },
+          });
+        }
+      }
       return NextResponse.json({ error: 'No autorizado. Inicie sesión.' }, { status: 401 });
     }
 
