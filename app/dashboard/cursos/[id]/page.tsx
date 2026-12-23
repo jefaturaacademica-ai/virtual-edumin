@@ -35,9 +35,12 @@ import {
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTheme } from '@/context/theme-context';
+import { useInvitado } from '@/context/invitado-context';
+import { esCookieInvitadoActiva } from '@/lib/invitado/sessionStore';
 import { useProfile } from '@/context/profile-context';
 import { DashboardLoader } from '@/components/dashboard/dashboard-loader';
 import { parseCursosFromProfile } from '@/lib/utils/profileParser';
+import { extraerPrefijoUuid } from '@/lib/utils/slugCatalogo';
 import { fetchWithClientCache, invalidateClientCache } from '@/lib/utils/clientCache';
 import {
   guardarEstadoExamenActivo,
@@ -116,6 +119,8 @@ export default function ReproductorCursoPage() {
   const cursoId = (params.id as string) || '';
 
   const { esOscuro } = useTheme();
+  const { esInvitado, config: invitadoConfig, mostrarAvisoBloqueado } = useInvitado();
+  const esModoInvitadoActivo = esInvitado || esCookieInvitadoActiva();
   const { nombres, apellidos } = useProfile();
 
   // Estados de datos de Supabase y Catálogo
@@ -293,10 +298,11 @@ export default function ReproductorCursoPage() {
           ...(catData.todos || [])
         ].filter((c: any) => c.tipo !== 'diplomado' && !String(c.codigo || '').toUpperCase().startsWith('DIP-'));
         const targetLower = cursoId.toLowerCase();
-        const catItem = todos.find((c: any) =>
-          (c.slug && String(c.slug).toLowerCase() === targetLower) ||
-          (c.slug_codigo && targetLower.endsWith(`-${String(c.slug_codigo).toLowerCase()}`))
-        );
+        const catItem = todos.find((c: any) => {
+          if (c.slug && String(c.slug).toLowerCase() === targetLower) return true;
+          const prefijo = extraerPrefijoUuid(c.id);
+          return Boolean(prefijo && targetLower.endsWith(`-${prefijo}`));
+        });
         if (catItem) {
           resolvedCatItem = catItem;
           setCursoCatalogo(catItem);
@@ -377,6 +383,25 @@ export default function ReproductorCursoPage() {
       setIntentoVerificado(true);
       return;
     }
+    if (esModoInvitadoActivo) {
+      fetch(`/api/dashboard/examenes?codigoDiplomado=${encodeURIComponent(codigoCursoActual)}&accion=disponibilidad`)
+        .then(r => r.json())
+        .then(d => {
+          if (d.success && d.configsPorModulo) {
+            const cfg =
+              d.configsPorModulo['Examen del Curso'] ||
+              d.configsPorModulo['Examen del taller'] ||
+              Object.values(d.configsPorModulo)[0];
+            if (cfg) {
+              setConfigExamenActivo(cfg as ConfigExamenEstudiante);
+            }
+          }
+        })
+        .catch(err => console.warn('Error al verificar configuración de examen del curso:', err))
+        .finally(() => setIntentoVerificado(true));
+      return;
+    }
+
     fetch(`/api/dashboard/examenes?codigoDiplomado=${encodeURIComponent(codigoCursoActual)}&modulo=${encodeURIComponent('Examen del Curso')}&dni=${encodeURIComponent(dniAlumno)}&accion=ver_intento`)
       .then(r => r.json())
       .then(d => {
@@ -649,6 +674,7 @@ export default function ReproductorCursoPage() {
 
   // Marcar automáticamente la lección como completada
   const marcarLeccionCompletadaAuto = useCallback(async (targetId: string) => {
+    if (esInvitado || esCookieInvitadoActiva()) return;
     if (!targetId || completadosMap[targetId]) return;
 
     try {
@@ -689,8 +715,20 @@ export default function ReproductorCursoPage() {
     }
   }, [completadosMap, todasLasPartes, cursoId, cursoEstructurado.titulo, dniAlumno]);
 
+  const puedeAccederTemaInvitado = (temaId: string) => {
+    if (!esModoInvitadoActivo) return true;
+    const temas = cursoEstructurado?.temas || [];
+    const idxTema = temas.findIndex((t: any) => t.id === temaId);
+    const maxClases = Math.max(1, Number(invitadoConfig?.clasesLiberadas ?? 1));
+    return idxTema >= 0 && idxTema < maxClases;
+  };
+
   // Selección de tema y de parte
   const seleccionarTema = (tema: TemaCurso) => {
+    if (!puedeAccederTemaInvitado(tema.id)) {
+      mostrarAvisoBloqueado();
+      return;
+    }
     setExamenActivoModal(false);
     setTemarioMovilAbierto(false);
     setTemaActivoId(tema.id);
@@ -702,6 +740,10 @@ export default function ReproductorCursoPage() {
   };
 
   const seleccionarParte = (tema: TemaCurso, parteNum: number) => {
+    if (!puedeAccederTemaInvitado(tema.id)) {
+      mostrarAvisoBloqueado();
+      return;
+    }
     setExamenActivoModal(false);
     setTemarioMovilAbierto(false);
     setTemaActivoId(tema.id);
@@ -830,6 +872,10 @@ export default function ReproductorCursoPage() {
 
   // Abrir vista previa de indicaciones del examen
   const abrirModalExamen = async () => {
+    if (esInvitado || esCookieInvitadoActiva()) {
+      mostrarAvisoBloqueado();
+      return;
+    }
     if (configExamenActivo && configExamenActivo.aplica_examen === false) {
       return;
     }

@@ -37,6 +37,7 @@ import { getDiplomadoBySlug } from '@/lib/data/diplomadosData';
 import { getDriveVideoForClass } from '@/lib/data/driveVideos';
 import { useTheme } from '@/context/theme-context';
 import { useInvitado } from '@/context/invitado-context';
+import { esCookieInvitadoActiva } from '@/lib/invitado/sessionStore';
 import { useProfile } from '@/context/profile-context';
 import { DashboardLoader } from '@/components/dashboard/dashboard-loader';
 import { parseDiplomadosFromProfile, formatearCodigoModulo } from '@/lib/utils/profileParser';
@@ -1434,6 +1435,21 @@ export default function ReproductorClasesPage() {
   useEffect(() => {
     if (!diplomadoActual || !diplomadoActual.modulos?.length) return;
 
+    const esInvitadoNav = esInvitado || esCookieInvitadoActiva();
+    const primerModNav = diplomadoActual.modulos[0];
+
+    // En modo invitado siempre forzamos iniciar en módulo 1, tema 1 (ignorando ?modulo= en la URL)
+    if (esInvitadoNav && primerModNav && primerModNav.clases?.length) {
+      const primeraClaseMod1 = primerModNav.temas?.[0]?.clases?.[0] || primerModNav.clases[0];
+      if (moduloActivo !== primerModNav.id || !claseActual || !primerModNav.clases.some((c: ClaseCompleta) => c.id === claseActual.id)) {
+        setModuloActivo(primerModNav.id);
+        setClaseActual(primeraClaseMod1);
+        setParteSeleccionada(1);
+        setInicializadoNav(true);
+      }
+      return;
+    }
+
     // Si ya tenemos una claseActual, buscar su versión actualizada en el nuevo diplomadoActual
     if (claseActual) {
       for (const mod of diplomadoActual.modulos) {
@@ -1455,7 +1471,7 @@ export default function ReproductorClasesPage() {
       setParteSeleccionada(1);
       setInicializadoNav(true);
     }
-  }, [diplomadoActual, modInicial, claseActual, moduloQuery]);
+  }, [diplomadoActual, modInicial, claseActual, moduloQuery, esInvitado, moduloActivo]);
 
   // Si la URL viene con ?accion=examen, abrir automáticamente el examen una sola vez al cargar
   useEffect(() => {
@@ -1696,12 +1712,41 @@ export default function ReproductorClasesPage() {
     }
   }, [completadosMap, diplomadoActual, diplomadoId]);
 
+  const esModoInvitadoActivo = esInvitado || esCookieInvitadoActiva();
+
+  const puedeAccederClaseInvitado = (moduloId: string, claseId?: string) => {
+    if (!esModoInvitadoActivo) return true;
+    const modulos = diplomadoActual?.modulos || [];
+    const primerMod = modulos[0];
+    if (!primerMod) return false;
+    const esPrimerModulo = moduloId === primerMod.id || moduloId === primerMod.codigo;
+    if (!esPrimerModulo) return false;
+    if (!claseId) return true;
+    const maxClases = Math.max(1, Number(invitadoConfig?.clasesLiberadas ?? 1));
+
+    // 1. Verificar por índice de tema (si el módulo está agrupado por temas)
+    if (Array.isArray(primerMod.temas) && primerMod.temas.length > 0) {
+      const idxTema = primerMod.temas.findIndex((t: any) =>
+        Array.isArray(t?.clases) && t.clases.some((c: any) => c.id === claseId)
+      );
+      if (idxTema !== -1) return idxTema < maxClases;
+    }
+
+    // 2. Fallback por índice de clase directa
+    const idxClase = primerMod.clases?.findIndex((c: any) => c.id === claseId) ?? -1;
+    return idxClase >= 0 && idxClase < maxClases;
+  };
+
   const seleccionarTema = (moduloId: string, temaObj: any) => {
+    const primeraClase = temaObj?.clases?.[0];
+    if (!puedeAccederClaseInvitado(moduloId, primeraClase?.id)) {
+      mostrarAvisoBloqueado();
+      return;
+    }
     setExamenActivoModal(null);
     setTemarioMovilAbierto(false);
     setModuloActivo(moduloId);
-    if (temaObj.clases && temaObj.clases.length > 0) {
-      const primeraClase = temaObj.clases[0];
+    if (primeraClase) {
       setClaseActual(primeraClase);
       setParteSeleccionada(1);
       activarRecursoEnVisor('video_clase', 'Video de la Clase');
@@ -1710,6 +1755,10 @@ export default function ReproductorClasesPage() {
   };
 
   const seleccionarSesion = (moduloId: string, claseObj: ClaseCompleta) => {
+    if (!puedeAccederClaseInvitado(moduloId, claseObj?.id)) {
+      mostrarAvisoBloqueado();
+      return;
+    }
     setExamenActivoModal(null);
     setTemarioMovilAbierto(false);
     setModuloActivo(moduloId);
@@ -1720,18 +1769,9 @@ export default function ReproductorClasesPage() {
   };
 
   const seleccionarClaseYParte = (moduloId: string, clase: ClaseCompleta, parteNum: number = 1) => {
-    if (esInvitado) {
-      const primerMod = diplomadoActual?.modulos?.[0];
-      const esPrimerModulo =
-        !primerMod ||
-        moduloId === primerMod.id ||
-        moduloId === primerMod.codigo;
-      const idxClase = primerMod?.clases?.findIndex((c: any) => c.id === clase.id) ?? 0;
-      const maxClases = Math.max(1, Number(invitadoConfig?.clasesLiberadas ?? 1));
-      if (!esPrimerModulo || idxClase < 0 || idxClase >= maxClases) {
-        mostrarAvisoBloqueado();
-        return;
-      }
+    if (!puedeAccederClaseInvitado(moduloId, clase?.id)) {
+      mostrarAvisoBloqueado();
+      return;
     }
     setModuloActivo(moduloId);
     setTemarioMovilAbierto(false);
@@ -2844,16 +2884,24 @@ export default function ReproductorClasesPage() {
                   {/* Lista de Temas */}
                   {mod.temas && mod.temas.length > 0 ? (
                     <div className="space-y-2 pt-1">
-                      {mod.temas.map((tema: any) => {
+                      {mod.temas.map((tema: any, temaIdx: number) => {
                         const temaClases = tema.clases || [];
                         const esTemaCompletado = temaClases.length > 0 && temaClases.every((c: any) => Boolean(completadosMap[c.id] || completadosMap[mod.codigo]));
                         const esTemaSeleccionado = !examenActivoModal && (temaActual?.id === tema.id);
+                        const maxTemasInv = Math.max(1, Number(invitadoConfig?.clasesLiberadas ?? 1));
+                        const bloqueadoInvitado = esModoInvitadoActivo && (modIdx > 0 || temaIdx >= maxTemasInv);
 
                         return (
                           <button
                             key={tema.id}
                             type="button"
-                            onClick={() => seleccionarTema(mod.id, tema)}
+                            onClick={() => {
+                              if (bloqueadoInvitado) {
+                                mostrarAvisoBloqueado();
+                                return;
+                              }
+                              seleccionarTema(mod.id, tema);
+                            }}
                             className={`w-full text-left p-3 rounded-xl flex items-center gap-2.5 text-xs font-semibold transition-all border cursor-pointer ${
                               esTemaSeleccionado
                                 ? 'bg-indigo-600 text-white border-indigo-500 shadow-md font-bold'
@@ -2885,14 +2933,22 @@ export default function ReproductorClasesPage() {
                     </div>
                   ) : (
                     <div className="space-y-1">
-                      {mod.clases.map((clase: ClaseCompleta) => {
+                      {mod.clases.map((clase: ClaseCompleta, claseIdx: number) => {
                         const esClaseSeleccionada = !examenActivoModal && (claseActual?.id === clase.id);
                         const estaCompletada = estaModCompletado || Boolean(completadosMap[clase.id]);
+                        const maxClasesInv = Math.max(1, Number(invitadoConfig?.clasesLiberadas ?? 1));
+                        const bloqueadoInvitado = esModoInvitadoActivo && (modIdx > 0 || claseIdx >= maxClasesInv);
 
                         return (
                           <button 
                             key={clase.id} 
-                            onClick={() => seleccionarClaseYParte(mod.id, clase, 1)}
+                            onClick={() => {
+                              if (bloqueadoInvitado) {
+                                mostrarAvisoBloqueado();
+                                return;
+                              }
+                              seleccionarClaseYParte(mod.id, clase, 1);
+                            }}
                             className={`w-full p-2.5 rounded-xl flex items-center gap-2.5 text-left transition-all cursor-pointer border ${
                               esClaseSeleccionada 
                                 ? 'bg-indigo-600 text-white border-indigo-500 shadow-md font-bold'

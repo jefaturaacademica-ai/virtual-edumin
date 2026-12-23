@@ -327,22 +327,33 @@ export default function CursosPage() {
 
         titulosDiplomados.forEach((dipTitulo: string) => {
           const taller = obtenerTallerParaDiplomado(dipTitulo);
-          if (taller && !idsAgregados.has(taller.id.toLowerCase())) {
-            idsAgregados.add(taller.id.toLowerCase());
+          if (taller) {
             const catMatch = buscarMatchCatalogo(taller.codigo, taller.titulo, taller.id);
-            cursosEnrolados.push({
-              id: taller.id,
-              codigo: taller.codigo,
-              titulo: catMatch.titulo || taller.titulo,
-              tipo: 'TALLER',
-              categoria: catMatch.categoria || 'Taller',
-              duracion: catMatch.duracion || taller.duracion || '20 Horas Académicas',
-              avance: 0,
-              nota: 0,
-              rendido: false,
-              imagen: catMatch.imagen || taller.imagen || '/assets/images/portada-default.svg',
-              esRegalo: true
-            });
+            const idSlug = catMatch.id || taller.id;
+            const slugFinal = catMatch.slug || idSlug;
+            const codUp = String(catMatch.codigo || taller.codigo || '').toUpperCase();
+            const yaExiste =
+              idsAgregados.has(idSlug) ||
+              idsAgregados.has(idSlug.toLowerCase()) ||
+              idsAgregados.has(taller.id.toLowerCase()) ||
+              (codUp && cursosEnrolados.some((c: any) => String(c.codigo || '').toUpperCase() === codUp));
+            if (!yaExiste) {
+              idsAgregados.add(idSlug);
+              cursosEnrolados.push({
+                id: idSlug,
+                slug: slugFinal,
+                codigo: catMatch.codigo || taller.codigo,
+                titulo: catMatch.titulo || taller.titulo,
+                tipo: 'TALLER',
+                categoria: catMatch.categoria || 'Taller',
+                duracion: catMatch.duracion || taller.duracion || '20 Horas Académicas',
+                avance: 0,
+                nota: 0,
+                rendido: false,
+                imagen: catMatch.imagen || taller.imagen || '/assets/images/portada-default.svg',
+                esRegalo: true
+              });
+            }
           }
         });
 

@@ -7,6 +7,7 @@ import {
 } from '@/lib/data/diplomadosLeccionesService';
 import { getDiplomadoBySlug } from '@/lib/data/diplomadosData';
 import { CATALOGO_CURSOS } from '@/lib/data/catalogoGeneral';
+import { limpiarSufijoSlug } from '@/lib/utils/slugCatalogo';
 
 // Caché en memoria para lecciones con TTL de 3 minutos
 const leccionesCache = new Map<string, { data: any; timestamp: number }>();
@@ -69,7 +70,7 @@ export async function GET(request: Request) {
         const num = matchPrefix[2].padStart(2, '0');
         targetCodigo = `${pfx}-${num}`;
       } else {
-        const slugClean = normSlug(slugParam);
+        const slugClean = normSlug(limpiarSufijoSlug(slugParam));
 
         // 1. Buscar en diplomados_y_cursos de Supabase por id, código o título normalizado
         if (admin) {

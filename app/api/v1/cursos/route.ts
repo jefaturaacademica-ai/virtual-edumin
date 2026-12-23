@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { validarApiKey } from '@/lib/auth/apiKeyValidator';
+import { construirSlugPrograma } from '@/lib/utils/slugCatalogo';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
     const admin = createAdminClient();
     const { data, error } = await admin
       .from('diplomados_y_cursos')
-      .select('id, codigo, titulo, categoria, tipo, nivel, horas, creditos, docente, precio, slug_codigo')
+      .select('id, codigo, titulo, categoria, tipo, nivel, horas, creditos, docente, precio')
       .order('titulo', { ascending: true });
 
     if (error) throw error;
@@ -35,6 +36,7 @@ export async function GET(request: Request) {
       .map((c: any) => ({
         ...c,
         titulo: String(c.titulo || '').trim().toUpperCase(),
+        slug: construirSlugPrograma({ titulo: c.titulo, id: c.id }),
       }));
 
     if (codigoParam !== null) {
