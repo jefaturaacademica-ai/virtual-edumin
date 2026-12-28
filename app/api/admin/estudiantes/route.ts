@@ -1800,10 +1800,47 @@ export async function POST(request: Request) {
 
     const esContado = tipo_pago === 'CONTADO';
     const numCuotasTotales = esContado ? 1 : Number(cuotas_totales || pkgConfig?.cuotasSugeridas || (paqueteInput === 'ILIMITADO' ? 5 : 3));
-    const montoTotalNum = Number(monto_total ?? pkgConfig?.precioContado ?? (paqueteInput === 'ILIMITADO' ? 1500 : (paqueteInput === 'FULL' ? 900 : 540)));
-    const montoCuotaNum = esContado 
-      ? montoTotalNum 
-      : Number(monto_cuota || (paqueteInput === 'ILIMITADO' ? 300 : 180));
+
+    const montoTotalFuente = monto_total !== undefined && monto_total !== null && monto_total !== ''
+      ? monto_total
+      : pkgConfig?.precioContado;
+    const montoTotalNum = Number(montoTotalFuente);
+    if (
+      montoTotalFuente === undefined ||
+      montoTotalFuente === null ||
+      montoTotalFuente === '' ||
+      !Number.isFinite(montoTotalNum) ||
+      montoTotalNum < 0
+    ) {
+      return NextResponse.json(
+        { error: 'Debe indicar un monto total válido mayor o igual a 0.' },
+        { status: 400 }
+      );
+    }
+
+    let montoCuotaNum = montoTotalNum;
+    if (!esContado) {
+      const montoCuotaRaw = Number(monto_cuota);
+      if (
+        monto_cuota === undefined ||
+        monto_cuota === null ||
+        monto_cuota === '' ||
+        !Number.isFinite(montoCuotaRaw) ||
+        montoCuotaRaw < 0
+      ) {
+        return NextResponse.json(
+          { error: 'Debe indicar el monto real de la cuota inicial (mayor o igual a 0).' },
+          { status: 400 }
+        );
+      }
+      if (montoCuotaRaw > montoTotalNum) {
+        return NextResponse.json(
+          { error: 'La cuota inicial no puede ser mayor al monto total.' },
+          { status: 400 }
+        );
+      }
+      montoCuotaNum = montoCuotaRaw;
+    }
 
     // Determinar cupos según el paquete elegido
     const cuposDiplomadosFinal = Number(cupos_diplomados_personalizados ?? pkgConfig?.creditosDiplomados ?? (paqueteInput === 'ILIMITADO' ? 3 : 1));
