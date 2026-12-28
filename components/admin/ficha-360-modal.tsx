@@ -542,20 +542,6 @@ export default function Ficha360Modal({
     setGuardandoCreditosExtra(true);
     setMensajeCreditosExtra(null);
 
-    if (editFechaNacimiento.trim()) {
-      const mFecha = editFechaNacimiento.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      const anioNac = mFecha ? Number(mFecha[1]) : 0;
-      const anioActual = new Date().getFullYear();
-      if (!mFecha || anioNac < 1900 || anioNac > anioActual) {
-        setMensajePerfil({
-          texto: `Ingrese una fecha de nacimiento válida (año de 4 dígitos entre 1900 y ${anioActual}).`,
-          tipo: 'error'
-        });
-        setGuardandoPerfil(false);
-        return;
-      }
-    }
-
     try {
       const res = await fetch('/api/admin/estudiantes', {
         method: 'PATCH',
