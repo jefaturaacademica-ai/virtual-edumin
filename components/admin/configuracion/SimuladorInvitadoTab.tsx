@@ -39,12 +39,25 @@ export function SimuladorInvitadoTab({ onExito }: SimuladorInvitadoTabProps) {
   const [copiado, setCopiado] = useState(false);
   const [copiadoPerfilId, setCopiadoPerfilId] = useState<string | null>(null);
   const [guardandoActivo, setGuardandoActivo] = useState(false);
+  const [nuevoPerfilTipo, setNuevoPerfilTipo] = useState<'DIPLOMADO' | 'CURSO'>('DIPLOMADO');
+  const [nuevoPerfilItemId, setNuevoPerfilItemId] = useState('');
   const [nuevoPerfilSlug, setNuevoPerfilSlug] = useState('');
-  const [nuevoPerfilEtiqueta, setNuevoPerfilEtiqueta] = useState('');
-  const [nuevoPerfilDip, setNuevoPerfilDip] = useState(0);
-  const [nuevoPerfilCur, setNuevoPerfilCur] = useState(1);
   const [nuevoPerfilClases, setNuevoPerfilClases] = useState(1);
   const [mostrarFormPerfil, setMostrarFormPerfil] = useState(false);
+  const [guardandoPerfiles, setGuardandoPerfiles] = useState(false);
+  const [diplomadosCatalogo, setDiplomadosCatalogo] = useState<Array<{ id: string; codigo?: string; titulo: string }>>([]);
+  const [cursosCatalogo, setCursosCatalogo] = useState<Array<{ id: string; codigo?: string; titulo: string }>>([]);
+
+  const slugifyTexto = (texto: string) =>
+    String(texto || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/^diplomado\s+(?:de\s+alta\s+especializacion\s+)?en\s+/i, '')
+      .replace(/^especializate\s+en\s+/i, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 48);
 
   const cargar = async () => {
     setCargando(true);
@@ -67,7 +80,64 @@ export function SimuladorInvitadoTab({ onExito }: SimuladorInvitadoTabProps) {
 
   useEffect(() => {
     cargar();
+    fetch('/api/admin/catalogo')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        const dips = Array.isArray(data.diplomados) ? data.diplomados : [];
+        setDiplomadosCatalogo(
+          dips
+            .filter((d: any) => d && (d.id || d.codigo) && (d.titulo || d.nombre))
+            .map((d: any) => ({
+              id: String(d.id || d.codigo),
+              codigo: d.codigo ? String(d.codigo) : undefined,
+              titulo: String(d.titulo || d.nombre).trim().toUpperCase(),
+            }))
+        );
+        const curs = Array.isArray(data.cursosEspecializacion)
+          ? data.cursosEspecializacion
+          : Array.isArray(data.cursos)
+            ? data.cursos
+            : [];
+        setCursosCatalogo(
+          curs
+            .filter((c: any) => c && (c.id || c.codigo) && (c.titulo || c.nombre))
+            .map((c: any) => ({
+              id: String(c.id || c.codigo),
+              codigo: c.codigo ? String(c.codigo) : undefined,
+              titulo: String(c.titulo || c.nombre).trim().toUpperCase(),
+            }))
+        );
+      })
+      .catch(() => {});
   }, []);
+
+  const persistirPerfiles = async (listaNueva: NonNullable<InvitadoConfig['perfilesPersonalizados']>, msgExito: string) => {
+    setGuardandoPerfiles(true);
+    setError(null);
+    const anterior = config.perfilesPersonalizados || [];
+    setConfig((prev) => ({ ...prev, perfilesPersonalizados: listaNueva }));
+    try {
+      const res = await fetch('/api/admin/configuracion-invitado', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ perfilesPersonalizados: listaNueva }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setConfig((prev) => ({ ...prev, perfilesPersonalizados: anterior }));
+        setError(data.error || 'No se pudo guardar el enlace personalizado.');
+      } else {
+        setConfig(data.config);
+        onExito?.(msgExito);
+      }
+    } catch {
+      setConfig((prev) => ({ ...prev, perfilesPersonalizados: anterior }));
+      setError('Error de conexión al guardar el enlace personalizado.');
+    } finally {
+      setGuardandoPerfiles(false);
+    }
+  };
 
   const guardarToggleActivo = async (nuevoActivo: boolean) => {
     setConfig((prev) => ({ ...prev, activo: nuevoActivo }));
@@ -388,81 +458,142 @@ export function SimuladorInvitadoTab({ onExito }: SimuladorInvitadoTabProps) {
                   </button>
                 </div>
 
-                {mostrarFormPerfil && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
-                    <input
-                      type="text"
-                      value={nuevoPerfilSlug}
-                      onChange={(e) => setNuevoPerfilSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-_]/g, '-'))}
-                      placeholder="Slug (ej. curso-ia)"
-                      className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
-                    />
-                    <input
-                      type="text"
-                      value={nuevoPerfilEtiqueta}
-                      onChange={(e) => setNuevoPerfilEtiqueta(e.target.value)}
-                      placeholder="Nombre descriptivo"
-                      className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      max={50}
-                      value={nuevoPerfilDip}
-                      onChange={(e) => setNuevoPerfilDip(Number(e.target.value))}
-                      placeholder="Diplomados"
-                      title="Créditos de diplomados"
-                      className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold tabular-nums"
-                    />
-                    <input
-                      type="number"
-                      min={0}
-                      max={50}
-                      value={nuevoPerfilCur}
-                      onChange={(e) => setNuevoPerfilCur(Number(e.target.value))}
-                      placeholder="Cursos"
-                      title="Créditos de cursos"
-                      className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold tabular-nums"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const slug = nuevoPerfilSlug.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
-                        if (!slug) return;
-                        const actual = config.perfilesPersonalizados || [];
-                        if (actual.some((p) => p.slug === slug)) {
-                          setError('Ya existe un enlace personalizado con ese slug.');
-                          return;
-                        }
-                        const nuevo = {
-                          id: `perfil-${Date.now()}`,
-                          slug,
-                          etiqueta: nuevoPerfilEtiqueta.trim() || slug,
-                          creditosDiplomados: Math.max(0, nuevoPerfilDip),
-                          creditosCursos: Math.max(0, nuevoPerfilCur),
-                          clasesLiberadas: Math.max(1, nuevoPerfilClases),
-                          mostrarDreambuilder: false,
-                          diplomadosPreasignados: [],
-                          cursosPreasignados: [],
-                          activo: true,
-                        };
-                        setConfig((prev) => ({
-                          ...prev,
-                          perfilesPersonalizados: [...(prev.perfilesPersonalizados || []), nuevo],
-                        }));
-                        setNuevoPerfilSlug('');
-                        setNuevoPerfilEtiqueta('');
-                        setNuevoPerfilDip(0);
-                        setNuevoPerfilCur(1);
-                        setNuevoPerfilClases(1);
-                        setMostrarFormPerfil(false);
-                      }}
-                      className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer"
-                    >
-                      Agregar
-                    </button>
-                  </div>
-                )}
+                {mostrarFormPerfil && (() => {
+                  const opciones = nuevoPerfilTipo === 'DIPLOMADO' ? diplomadosCatalogo : cursosCatalogo;
+                  const itemSel = opciones.find((o) => o.id === nuevoPerfilItemId) || null;
+                  const slugPreview = (nuevoPerfilSlug || (itemSel ? slugifyTexto(itemSel.titulo) : '')).trim();
+
+                  return (
+                    <div className="space-y-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                        {/* Tipo de programa */}
+                        <div className="md:col-span-3 space-y-1.5">
+                          <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block">
+                            Tipo de acceso
+                          </label>
+                          <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNuevoPerfilTipo('DIPLOMADO');
+                                setNuevoPerfilItemId('');
+                                setNuevoPerfilSlug('');
+                              }}
+                              className={`py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                                nuevoPerfilTipo === 'DIPLOMADO'
+                                  ? 'bg-indigo-600 text-white shadow-sm'
+                                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              Diplomado
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNuevoPerfilTipo('CURSO');
+                                setNuevoPerfilItemId('');
+                                setNuevoPerfilSlug('');
+                              }}
+                              className={`py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                                nuevoPerfilTipo === 'CURSO'
+                                  ? 'bg-cyan-600 text-white shadow-sm'
+                                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              Curso
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Selector del diplomado o curso */}
+                        <div className="md:col-span-6 space-y-1.5">
+                          <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block">
+                            {nuevoPerfilTipo === 'DIPLOMADO' ? 'Selecciona el diplomado' : 'Selecciona el curso'}
+                          </label>
+                          <select
+                            value={nuevoPerfilItemId}
+                            onChange={(e) => {
+                              const idSel = e.target.value;
+                              setNuevoPerfilItemId(idSel);
+                              const found = opciones.find((o) => o.id === idSel);
+                              setNuevoPerfilSlug(found ? slugifyTexto(found.titulo) : '');
+                            }}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          >
+                            <option value="">
+                              {nuevoPerfilTipo === 'DIPLOMADO' ? 'Elegir un diplomado...' : 'Elegir un curso...'}
+                            </option>
+                            {opciones.map((o) => (
+                              <option key={o.id} value={o.id}>
+                                {o.codigo ? `[${o.codigo}] ` : ''}{o.titulo}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Temas liberados */}
+                        <div className="md:col-span-3 space-y-1.5">
+                          <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400 block">
+                            Temas liberados
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            max={20}
+                            value={nuevoPerfilClases}
+                            onChange={(e) => setNuevoPerfilClases(Math.max(1, Number(e.target.value) || 1))}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Vista previa automática del enlace + botón agregar */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                            Enlace generado automáticamente
+                          </p>
+                          <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 truncate tabular-nums">
+                            {slugPreview ? `/login?modo=invitado&perfil=${slugPreview}` : 'Selecciona un programa para generar el enlace'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!itemSel || !slugPreview || guardandoPerfiles}
+                          onClick={async () => {
+                            if (!itemSel || !slugPreview) return;
+                            const actual = config.perfilesPersonalizados || [];
+                            if (actual.some((p) => p.slug === slugPreview)) {
+                              setError('Ya existe un enlace personalizado para este programa.');
+                              return;
+                            }
+                            const esDip = nuevoPerfilTipo === 'DIPLOMADO';
+                            const nuevo = {
+                              id: `perfil-${Date.now()}`,
+                              slug: slugPreview,
+                              etiqueta: itemSel.titulo,
+                              creditosDiplomados: esDip ? 1 : 0,
+                              creditosCursos: esDip ? 0 : 1,
+                              clasesLiberadas: Math.max(1, nuevoPerfilClases),
+                              mostrarDreambuilder: false,
+                              diplomadosPreasignados: esDip ? [{ id: itemSel.id, codigo: itemSel.codigo, titulo: itemSel.titulo }] : [],
+                              cursosPreasignados: esDip ? [] : [{ id: itemSel.id, codigo: itemSel.codigo, titulo: itemSel.titulo, tipo: 'CURSO' as const }],
+                              activo: true,
+                            };
+                            await persistirPerfiles([...actual, nuevo], 'Enlace personalizado creado y guardado.');
+                            setNuevoPerfilItemId('');
+                            setNuevoPerfilSlug('');
+                            setNuevoPerfilClases(1);
+                            setMostrarFormPerfil(false);
+                          }}
+                          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold transition cursor-pointer shrink-0"
+                        >
+                          {guardandoPerfiles ? 'Guardando...' : 'Crear enlace'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {(config.perfilesPersonalizados || []).length > 0 && (
                   <div className="space-y-2 pt-2">
@@ -493,13 +624,14 @@ export function SimuladorInvitadoTab({ onExito }: SimuladorInvitadoTabProps) {
                           </button>
                           <button
                             type="button"
+                            disabled={guardandoPerfiles}
                             onClick={() =>
-                              setConfig((prev) => ({
-                                ...prev,
-                                perfilesPersonalizados: (prev.perfilesPersonalizados || []).filter((p) => p.id !== perfil.id),
-                              }))
+                              persistirPerfiles(
+                                (config.perfilesPersonalizados || []).filter((p) => p.id !== perfil.id),
+                                'Enlace personalizado eliminado.'
+                              )
                             }
-                            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer disabled:opacity-50"
                           >
                             Eliminar
                           </button>

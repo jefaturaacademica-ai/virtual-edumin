@@ -230,7 +230,7 @@ export function UserProfileCard({
             </div>
           ) : (
             <Link
-              href="/admin/catalogo"
+              href="/admin/estudiantes"
               onClick={() => {
                 document.cookie = "edumin_active_view=admin; path=/; max-age=31536000; SameSite=Lax";
                 handleLinkClick();

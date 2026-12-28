@@ -3,9 +3,9 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
-  ShieldCheck, User, Mail, Phone, MapPin, Globe, FileText, KeyRound, 
+  ShieldCheck, User, Mail, Phone, MapPin, Map, Globe, FileText, KeyRound, 
   Camera, Check, X, Trash2, ArrowUpRight, Lock, CheckCircle2,
-  Calendar, ShieldAlert, Sparkles, GraduationCap, Edit3
+  Calendar, ShieldAlert, Sparkles, GraduationCap, Edit3, Building2, Contact
 } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 import AdminSidebar from '@/components/admin/admin-sidebar';
@@ -303,8 +303,8 @@ export default function AdminPerfilPage() {
     e.preventDefault();
     setPasswordError('');
 
-    if (nuevaPassword.length < 6) {
-      setPasswordError('La contraseña debe tener al menos 6 caracteres.');
+    if (nuevaPassword.length < 8) {
+      setPasswordError('La contraseña debe tener al menos 8 caracteres.');
       return;
     }
     if (nuevaPassword !== confirmarPassword) {
@@ -314,11 +314,19 @@ export default function AdminPerfilPage() {
 
     setGuardandoPassword(true);
     try {
-      const { error } = await supabase.auth.updateUser({
-        password: nuevaPassword
+      const res = await fetch('/api/dashboard/perfil', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'cambiar_password',
+          passwordActual: passwordActual.trim(),
+          nuevaPassword: nuevaPassword.trim(),
+        }),
       });
-
-      if (error) throw error;
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Error al actualizar la contraseña.');
+      }
 
       setPasswordExito(true);
       setTimeout(() => {
@@ -398,15 +406,15 @@ export default function AdminPerfilPage() {
               {/* Información y Acciones Principales */}
               <div className="min-w-0 flex-1 flex flex-col items-center sm:items-start text-center sm:text-left gap-2.5">
                 
-                {/* 1. Arriba: Badge de Rol con rounded-md exactamente igual al sidebar */}
+                {/* 1. Arriba: Badge de Rol con punto parpadeante y badge de documento, armonizado con Perfil Estudiante */}
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-indigo-300 bg-indigo-500/15 rounded-md border border-indigo-500/25">
-                    <ShieldCheck className="size-3.5" />
+                    <span className="size-1.5 rounded-full bg-indigo-400 animate-pulse shrink-0" />
                     <span>{rolLabel}</span>
                   </span>
-                  {dni && (
+                  {(dni || perfil?.numero_documento || perfil?.dni) && (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-200 bg-white/10 rounded-md border border-white/15">
-                      <span>{`${formatoTipoDocumento(perfil?.tipo_documento)} - ${dni}`}</span>
+                      <span>{`${formatoTipoDocumento(perfil?.tipo_documento)} - ${dni || perfil?.numero_documento || perfil?.dni}`}</span>
                     </span>
                   )}
                 </div>
@@ -471,7 +479,7 @@ export default function AdminPerfilPage() {
           {/* BLOQUE 1: DATOS INSTITUCIONALES */}
           <div className={`rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden transition-colors ${esOscuro ? 'bg-slate-900 text-slate-100 ring-1 ring-slate-800' : 'bg-white text-slate-900 shadow-slate-950/5 ring-1 ring-slate-200'}`}>
             <div className="flex items-center gap-3 mb-6 border-b pb-4 border-slate-200 dark:border-slate-800">
-              <User className="w-5 h-5 text-indigo-500" />
+              <Building2 className="w-5 h-5 text-indigo-500" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white">Datos institucionales</h3>
             </div>
 
@@ -532,7 +540,7 @@ export default function AdminPerfilPage() {
           {/* BLOQUE 2: DATOS DE CONTACTO */}
           <div className={`rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden transition-colors ${esOscuro ? 'bg-slate-900 text-slate-100 ring-1 ring-slate-800' : 'bg-white text-slate-900 shadow-slate-950/5 ring-1 ring-slate-200'}`}>
             <div className="flex items-center gap-3 mb-6 border-b pb-4 border-slate-200 dark:border-slate-800">
-              <Phone className="w-5 h-5 text-emerald-500" />
+              <Contact className="w-5 h-5 text-emerald-500" />
               <h3 className="text-base font-bold text-slate-900 dark:text-white">Datos de contacto</h3>
             </div>
 
@@ -582,7 +590,7 @@ export default function AdminPerfilPage() {
 
                     <div>
                       <label className={`flex items-center gap-2 text-sm font-semibold mb-2 ${esOscuro ? 'text-slate-300' : 'text-slate-700'}`}>
-                        <MapPin className="w-4 h-4 text-slate-400" /> {resParsed.pais === 'Perú' ? 'Departamento' : 'Departamento / Región'}
+                        <Map className="w-4 h-4 text-slate-400" /> {resParsed.pais === 'Perú' ? 'Departamento' : 'Departamento / Región'}
                       </label>
                       <div 
                         className={`w-full border rounded-xl px-4 py-3 cursor-default select-text font-medium min-h-[48px] flex items-center ${esOscuro ? 'bg-slate-950/60 border-slate-800 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-700'}`}
@@ -611,14 +619,14 @@ export default function AdminPerfilPage() {
               <div className="flex items-center gap-3 flex-1 min-w-0">
                 <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0" />
                 <p className={`text-sm leading-relaxed text-balance ${esOscuro ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Perfil institucional verificado. Tus datos oficiales son gestionados con estrictos protocolos de seguridad corporativa.
+                  Mantén tus datos de contacto al día para recibir avisos y comunicaciones importantes.
                 </p>
               </div>
               <button 
                 onClick={abrirModalEdicion}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-bold transition-all shadow-md flex items-center gap-2 shrink-0 cursor-pointer"
+                className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold transition-all shadow-md flex items-center gap-2 shrink-0 cursor-pointer text-xs sm:text-sm"
               >
-                <Edit3 className="w-4 h-4" /> Editar perfil
+                <Edit3 className="w-4 h-4" /> Editar contacto
               </button>
             </div>
           </div>

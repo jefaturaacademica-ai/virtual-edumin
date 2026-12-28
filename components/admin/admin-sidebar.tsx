@@ -235,7 +235,7 @@ export default function AdminSidebar() {
         }`}
       >
         <div className="px-4 py-2.5 border-b border-white/5 shrink-0 flex items-center justify-between">
-          <Link href="/admin/catalogo" onClick={() => setMobileOpen(false)} className="flex items-center">
+          <Link href="/admin/estudiantes" onClick={() => setMobileOpen(false)} className="flex items-center">
             <img 
               src="/logo-blanco.png" 
               alt="Edumin Logo" 
@@ -311,7 +311,7 @@ export default function AdminSidebar() {
       <aside className="w-64 h-screen bg-slate-950 text-slate-300 flex flex-col hidden md:flex shrink-0 z-20 border-r border-slate-900 sticky top-0">
         {/* Header Logo Desktop */}
         <div className="px-4 py-3 flex items-center justify-start border-b border-white/5 shrink-0">
-          <Link href="/admin/catalogo" className="flex items-center">
+          <Link href="/admin/estudiantes" className="flex items-center">
             <img 
               src="/logo-blanco.png" 
               alt="Edumin Logo" 

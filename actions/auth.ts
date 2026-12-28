@@ -204,7 +204,7 @@ export async function loginWithDni(
             id: 'admin',
             titulo: 'Ingresar como administrador',
             subtitulo: '',
-            ruta: '/admin/catalogo',
+            ruta: '/admin/estudiantes',
           },
         ],
       };
@@ -213,14 +213,14 @@ export async function loginWithDni(
     // Si es personal administrativo puro (sin rol de estudiante), entra directo a /admin
     const cookieStore = await cookies();
     cookieStore.delete("edumin_selecting_role");
-    redirect("/admin/catalogo");
+    redirect("/admin/estudiantes");
   }
 
   // Si tiene un solo rol, redirige directamente sin mostrar selector
   const cookieStore = await cookies();
   cookieStore.delete("edumin_selecting_role");
   if (esDocente) {
-    redirect("/admin/catalogo");
+    redirect("/admin/estudiantes");
   }
 
   redirect("/dashboard");

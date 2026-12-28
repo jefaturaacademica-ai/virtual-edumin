@@ -30,6 +30,8 @@ import {
   Loader2
 } from 'lucide-react';
 import { useTheme } from '@/context/theme-context';
+import { useInvitado } from '@/context/invitado-context';
+import { esCookieInvitadoActiva } from '@/lib/invitado/sessionStore';
 import { StudentPageHeader } from '@/components/dashboard/StudentPageHeader';
 import { DashboardLoader } from '@/components/dashboard/dashboard-loader';
 import { TarjetaBloqueoOverlay } from '@/components/dashboard/TarjetaBloqueoOverlay';
@@ -357,6 +359,8 @@ function parseTabFromSlug(param?: string | null): TabTipo | null {
 
 function CertificadosContent() {
   const { esOscuro } = useTheme();
+  const { esInvitado, config: invitadoConfig } = useInvitado();
+  const esModoInvitadoCert = esInvitado || esCookieInvitadoActiva();
 
   // Perfil real del estudiante y estado de créditos/cuotas desde Supabase
   const [loading, setLoading] = useState<boolean>(true);
@@ -1156,6 +1160,20 @@ function CertificadosContent() {
   // - Paquete con diplomados renovables (ej. ILIMITADO): 1 único beneficio CIP + 1 único beneficio Miami para elegir entre los diplomados aprobados de ese paquete.
   const slotsCertificadosAdicionales = useMemo(() => {
     if (!tieneActividadAcademica) return [];
+
+    // En modo invitado, mostrar únicamente una tanda de certificaciones adicionales sin repetir tarjetas aunque elija varios diplomados
+    if (esModoInvitadoCert) {
+      return [{
+        dip: diplomadosProgreso[0] || null,
+        diplomadosDelSlot: diplomadosProgreso,
+        codPkg: 'INVITADO',
+        pkgCfg: configPaqueteEstudiante,
+        esRenovable: true,
+        incluidoCip: true,
+        incluidoMiami: true,
+        incluidoDreambuilder: Boolean(invitadoConfig?.mostrarDreambuilder),
+      }];
+    }
     const creditos = (pagosEstudiante || []).filter((p: any) => p && !p.is_cargo_extra);
 
     const resolverPaqueteParaDiplomado = (tituloDip?: string, idx?: number) => {
@@ -1246,7 +1264,7 @@ function CertificadosContent() {
       incluidoMiami: Boolean(configPaqueteEstudiante?.certInternacional),
       incluidoDreambuilder: Boolean(configPaqueteEstudiante?.dreambuilder),
     }];
-  }, [tieneActividadAcademica, pagosEstudiante, diplomadosProgreso, paquetesConfig, paqueteUsuario, configPaqueteEstudiante]);
+  }, [tieneActividadAcademica, esModoInvitadoCert, invitadoConfig?.mostrarDreambuilder, pagosEstudiante, diplomadosProgreso, paquetesConfig, paqueteUsuario, configPaqueteEstudiante]);
 
   const incluyeDreambuilderEstudiante = useMemo(() => {
     if (!tieneActividadAcademica) return false;

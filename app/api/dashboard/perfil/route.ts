@@ -174,6 +174,61 @@ export async function POST(request: Request) {
       });
     }
 
+    // 3b. Cambiar contraseña sincronizando auth.users y profiles.contrasena
+    if (action === 'cambiar_password') {
+      const actual = typeof body.passwordActual === 'string' ? body.passwordActual.trim() : '';
+      const nueva = typeof body.nuevaPassword === 'string' ? body.nuevaPassword.trim() : '';
+
+      if (!nueva || nueva.length < 8) {
+        return NextResponse.json(
+          { error: 'La nueva contraseña debe tener al menos 8 caracteres.' },
+          { status: 400 }
+        );
+      }
+
+      if (actual) {
+        const hasCustomPassword = Boolean(profile.contrasena && String(profile.contrasena).trim() !== '');
+        const matchCustom = hasCustomPassword && actual === String(profile.contrasena).trim();
+        const matchDoc = actual === String(profile.numero_documento || '').trim();
+        if (!matchCustom && !matchDoc) {
+          return NextResponse.json(
+            { error: 'La contraseña actual no es correcta.' },
+            { status: 400 }
+          );
+        }
+      }
+
+      const { error: authUpdErr } = await admin.auth.admin.updateUserById(user.id, {
+        password: nueva,
+      });
+      if (authUpdErr) {
+        return NextResponse.json(
+          { error: authUpdErr.message || 'No se pudo actualizar la contraseña en autenticación.' },
+          { status: 500 }
+        );
+      }
+
+      const { error: profUpdErr } = await admin
+        .from('profiles')
+        .update({
+          contrasena: nueva,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', profile.id);
+
+      if (profUpdErr) {
+        return NextResponse.json(
+          { error: profUpdErr.message || 'No se pudo guardar la contraseña en el perfil.' },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: 'Contraseña actualizada correctamente.',
+      });
+    }
+
     // 4. Si es solicitud de cambio de datos personales (nombres / DNI / correo)
     let solicitudCreada = null;
     if (action === 'solicitud_cambio_datos' || nombresSolicitados || dniSolicitado || emailSolicitado) {

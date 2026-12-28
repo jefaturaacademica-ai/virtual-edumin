@@ -27,6 +27,11 @@
         --espacio-ajuste: -0.02em;
         --espacio-amplio: 0.03em;
 
+        /* Interlineados unificados */
+        --interlineado-titulo: 1.15;
+        --interlineado-base: 1.25;
+        --interlineado-lectura: 1.4;
+
         /* Radios de borde unificados */
         --radio-tarjeta: 2mm;
         --radio-pastilla: 1mm;
@@ -45,15 +50,15 @@
 
       html,
       body {
-        font-family: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-family:
+          "Figtree",
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
         color: var(--gris-800);
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
-      }
-
-      .numeros-tabulares {
-        font-variant-numeric: tabular-nums;
-        font-feature-settings: "tnum";
       }
 
       /* === BARRA SUPERIOR DEL VISOR (solo en pantalla) === */
@@ -130,14 +135,6 @@
         font-size: 12px;
         color: #cbd5e1;
       }
-      .visor-badge {
-        background: #1e3a8a;
-        color: #dbeafe;
-        padding: 5px 10px;
-        border-radius: 999px;
-        font-weight: 600;
-        white-space: nowrap;
-      }
 
       /* === CONTENEDOR DE HOJAS === */
       #contenedor-hojas {
@@ -199,6 +196,7 @@
         justify-content: space-between;
         gap: 6mm;
         padding-bottom: 3mm;
+        margin-bottom: 5mm;
         border-bottom: 0.6mm solid var(--azul-700);
         flex-shrink: 0;
       }
@@ -210,12 +208,12 @@
       }
       .encabezado-derecha {
         text-align: right;
-        line-height: 1.25;
+        line-height: var(--interlineado-base);
         font-size: 9pt;
         font-weight: 700;
         color: var(--marino-900);
         letter-spacing: var(--espacio-amplio);
-        max-width: 130mm;
+        max-width: 120mm;
         text-wrap: balance;
       }
 
@@ -224,8 +222,7 @@
         flex: 1;
         display: flex;
         flex-direction: column;
-        padding-top: 5mm;
-        padding-bottom: 4mm;
+        padding: 0;
         min-height: 0;
       }
 
@@ -233,7 +230,7 @@
       .portada-dos-columnas {
         display: grid;
         grid-template-columns: 1.15fr 0.85fr;
-        gap: 7mm;
+        gap: 6mm;
         align-items: stretch;
       }
       .portada-izquierda {
@@ -254,7 +251,7 @@
         font-size: 20pt;
         font-weight: 900;
         color: var(--marino-900);
-        line-height: 1.15;
+        line-height: var(--interlineado-titulo);
         letter-spacing: var(--espacio-ajuste);
         text-wrap: balance;
       }
@@ -263,7 +260,7 @@
       .grilla-datos {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 2mm;
+        gap: 3mm;
       }
       .tarjeta-dato {
         background: var(--azul-50);
@@ -275,16 +272,16 @@
         grid-column: 1 / -1;
       }
       .dato-etiqueta {
-        font-size: 8pt;
+        font-size: 9pt;
         font-weight: 600;
         color: var(--azul-800);
         margin-bottom: 1mm;
       }
       .dato-valor {
         font-size: 10pt;
-        font-weight: 800;
+        font-weight: 700;
         color: var(--marino-900);
-        line-height: 1.25;
+        line-height: var(--interlineado-base);
       }
       .dato-valor-taller {
         font-size: 9pt;
@@ -312,7 +309,7 @@
 
       /* === SECCIONES === */
       .seccion {
-        margin-top: 5mm;
+        margin-top: 6mm;
       }
       .titulo-seccion {
         font-size: 12pt;
@@ -321,7 +318,7 @@
         letter-spacing: var(--espacio-amplio);
         padding-bottom: 1mm;
         border-bottom: 0.3mm solid var(--gris-200);
-        margin-bottom: 3mm;
+        margin-bottom: 4mm;
       }
 
       /* Pastilla unificada de módulo (ancho fijo alineado en 3 columnas) */
@@ -333,33 +330,31 @@
         color: var(--azul-900);
         font-size: 8pt;
         font-weight: 800;
-        padding: 1mm 2mm;
+        padding: 1mm 0;
         border-radius: var(--radio-pastilla);
         white-space: nowrap;
         flex-shrink: 0;
       }
 
-      /* Cabecera unificada de 3 columnas (3mm entre col 1-2, 5mm entre col 2-3) */
+      /* Grilla de 3 columnas compartida entre cabecera y filas de resumen */
+      .cabecera-tarjeta,
+      .resumen-fila {
+        padding: 2mm 3mm;
+        display: grid;
+        grid-template-columns: 20mm 1fr 15mm;
+        align-items: center;
+        column-gap: 3mm;
+      }
       .cabecera-tarjeta {
         background: linear-gradient(135deg, var(--marino-950) 0%, var(--azul-900) 70%, var(--azul-800) 100%);
         color: #ffffff;
-        padding: 2mm 3mm;
-        display: grid;
-        grid-template-columns: 22mm 1fr auto;
-        align-items: center;
-        column-gap: 3mm;
         font-size: 9pt;
         font-weight: 700;
-        letter-spacing: var(--espacio-amplio);
-      }
-      .cabecera-tarjeta > :nth-child(3),
-      .resumen-fila > :nth-child(3),
-      .cabecera-etiqueta-derecha {
-        margin-left: 2mm;
       }
       .cabecera-etiqueta {
         padding: 1mm 0;
-        line-height: 1.25;
+        line-height: var(--interlineado-base);
+        letter-spacing: var(--espacio-amplio);
       }
       .cabecera-etiqueta-unida {
         grid-column: 1 / 3;
@@ -368,19 +363,46 @@
         text-align: right;
       }
 
-      /* === RESUMEN DE MÓDULOS === */
-      .resumen-tarjeta {
+      /* Contenedor compartido para Resumen y cada Módulo */
+      .resumen-tarjeta,
+      .modulo-tarjeta {
         border: 0.3mm solid var(--gris-200);
         border-radius: var(--radio-tarjeta);
         overflow: hidden;
         background: #ffffff;
       }
+
+      /* Contadores compartidos (solo cambia el color según fondo claro u oscuro) */
+      .resumen-contadores,
+      .modulo-contadores {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        font-size: 8pt;
+        font-weight: 700;
+        line-height: var(--interlineado-base);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .resumen-contadores {
+        color: var(--marino-900);
+      }
+      .modulo-contadores {
+        color: #ffffff;
+      }
+      .contador-secundario,
+      .modulo-contador-secundario {
+        font-weight: 500;
+      }
+      .contador-secundario {
+        color: var(--gris-600);
+      }
+      .modulo-contador-secundario {
+        color: var(--azul-200);
+      }
+
+      /* === RESUMEN DE MÓDULOS === */
       .resumen-fila {
-        display: grid;
-        grid-template-columns: 22mm 1fr auto;
-        align-items: center;
-        column-gap: 3mm;
-        padding: 2mm 3mm;
         background: #ffffff;
         border-bottom: 0.3mm solid var(--gris-100);
       }
@@ -391,77 +413,38 @@
         font-size: 9pt;
         font-weight: 700;
         color: var(--marino-900);
-        line-height: 1.3;
+        line-height: var(--interlineado-base);
         min-width: 0;
         text-wrap: balance;
-      }
-      .resumen-contadores {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        font-size: 8pt;
-        font-weight: 700;
-        color: var(--marino-900);
-        line-height: 1.25;
-        white-space: nowrap;
-        flex-shrink: 0;
-      }
-      .contador-secundario {
-        font-weight: 500;
-        color: var(--gris-600);
       }
 
       /* === PLAN DE ESTUDIOS === */
       .lista-modulos {
         display: flex;
         flex-direction: column;
-        gap: 3mm;
-      }
-      .modulo-tarjeta {
-        border: 0.3mm solid var(--gris-200);
-        border-radius: var(--radio-tarjeta);
-        overflow: hidden;
-        background: #ffffff;
+        gap: 4mm;
       }
       .modulo-titulo {
         font-size: 10pt;
         font-weight: 700;
-        line-height: 1.25;
+        line-height: var(--interlineado-base);
         color: #ffffff;
-        letter-spacing: 0;
         min-width: 0;
         text-wrap: balance;
       }
-      .modulo-contadores {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        font-size: 8pt;
-        font-weight: 700;
-        color: #ffffff;
-        line-height: 1.25;
-        white-space: nowrap;
-        flex-shrink: 0;
-      }
-      .modulo-contador-secundario {
-        font-weight: 500;
-        color: var(--azul-200);
-      }
 
-      /* Temas alineados a la misma grilla vertical que los módulos (22mm para TEMA XX: | 1fr para el título) */
+      /* Temas alineados a la misma grilla vertical que los módulos (sin padding vertical duplicado) */
       .lista-temas {
-        list-style: none;
-        padding: 2mm 3mm;
-        margin: 0;
+        padding: 0 3mm;
       }
       .tema-elemento {
         display: grid;
-        grid-template-columns: 22mm 1fr;
+        grid-template-columns: 20mm 1fr 15mm;
         column-gap: 3mm;
         align-items: baseline;
         font-size: 9pt;
         font-weight: 500;
-        line-height: 1.4;
+        line-height: var(--interlineado-lectura);
         color: var(--marino-900);
         padding: 2mm 0;
         border-bottom: 0.3mm solid var(--gris-100);
@@ -469,7 +452,7 @@
       }
       .tema-prefijo {
         font-weight: 700;
-        text-align: right;
+        text-align: center;
         white-space: nowrap;
       }
       .tema-elemento:last-child {
@@ -478,7 +461,7 @@
 
       /* === PIE DE PÁGINA IDÉNTICO EN TODAS LAS PÁGINAS === */
       .pie-hoja {
-        margin-top: auto;
+        margin-top: 5mm;
         padding-top: 2mm;
         border-top: 0.3mm solid var(--gris-200);
         display: flex;
@@ -518,69 +501,73 @@
     <script src="./data/diplomados.js"></script>
     <script>
       const diplomados = window.DIPLOMADOS_MALLAS || [];
-      const selector = document.getElementById('selector-diplomado');
-      const contenedor = document.getElementById('contenedor-hojas');
-      const btnAnterior = document.getElementById('btn-anterior');
-      const btnSiguiente = document.getElementById('btn-siguiente');
+      const selector = document.getElementById("selector-diplomado");
+      const contenedor = document.getElementById("contenedor-hojas");
+      const btnAnterior = document.getElementById("btn-anterior");
+      const btnSiguiente = document.getElementById("btn-siguiente");
 
       function escaparHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
       }
 
       // Evita que "Y" o "E" queden separados de la palabra anterior
       function unirConectores(texto) {
-        return escaparHtml(texto).replace(/(\S+)\s+([YE])(?=\s|$)/gi, '$1&nbsp;$2');
+        return escaparHtml(texto).replace(/(\S+)\s+([YE])(?=\s|$)/gi, "$1&nbsp;$2");
       }
 
       function crearEncabezado(esPrimera, titulo) {
         return `
           <header class="encabezado-hoja">
             <img src="./assets/logo-edumin-negro.png" alt="EDUMIN" class="logotipo-edumin" />
-            <div class="encabezado-derecha">${esPrimera ? 'MALLA CURRICULAR' : unirConectores(titulo)}</div>
+            <div class="encabezado-derecha">${esPrimera ? "MALLA CURRICULAR" : unirConectores(titulo)}</div>
           </header>
         `;
       }
 
-      function crearTarjetaModulo(m) {
+      function crearContadoresHtml(m, claseContenedor, claseSecundario) {
         const nTemas = m.temas.length;
         const nClases = m.totalClases;
+        return `
+          <div class="${claseContenedor}">
+            <span>${nTemas} ${nTemas === 1 ? "tema" : "temas"}</span>
+            <span class="${claseSecundario}">${nClases} ${nClases === 1 ? "clase" : "clases"}</span>
+          </div>
+        `;
+      }
+
+      function crearTarjetaModulo(m) {
         const temasHtml = m.temas
-          .map(t => {
+          .map((t) => {
             const match = String(t).match(/^(TEMA\s*\d+)\s*:\s*([\s\S]*)$/i);
-            const contenido = match
-              ? `<span class="tema-prefijo">${escaparHtml(match[1])}</span><span>${unirConectores(match[2])}</span>`
-              : `<span></span><span>${unirConectores(t)}</span>`;
-            return `<li class="tema-elemento">${contenido}</li>`;
+            const contenido = match ? `<span class="tema-prefijo">${escaparHtml(match[1])}</span><span>${unirConectores(match[2])}</span>` : `<span></span><span>${unirConectores(t)}</span>`;
+            return `<div class="tema-elemento">${contenido}</div>`;
           })
-          .join('');
+          .join("");
         return `
           <article class="modulo-tarjeta">
             <div class="cabecera-tarjeta">
               <span class="pastilla-modulo">${escaparHtml(m.etiqueta)}</span>
               <h3 class="modulo-titulo">${unirConectores(m.nombre)}</h3>
-              <div class="modulo-contadores numeros-tabulares">
-                <span>${nTemas} ${nTemas === 1 ? 'tema' : 'temas'}</span>
-                <span class="modulo-contador-secundario">${nClases} ${nClases === 1 ? 'clase' : 'clases'}</span>
-              </div>
+              ${crearContadoresHtml(m, "modulo-contadores", "modulo-contador-secundario")}
             </div>
-            <ul class="lista-temas">${temasHtml}</ul>
+            <div class="lista-temas">${temasHtml}</div>
           </article>
         `;
       }
 
       function crearHojaVacia(esPrimera, titulo) {
-        const sec = document.createElement('section');
-        sec.className = 'hoja';
+        const sec = document.createElement("section");
+        sec.className = "hoja";
         sec.innerHTML = `
           ${crearEncabezado(esPrimera, titulo)}
           <div class="cuerpo-hoja"></div>
           <footer class="pie-hoja">
             <span class="pie-marca">EDUMIN - CENTRO DE CAPACITACIÓN ESPECIALIZADO EN EL SECTOR MINERO</span>
-            <span class="pie-pagina numeros-tabulares"></span>
+            <span class="pie-pagina"></span>
           </footer>
         `;
         return sec;
@@ -592,33 +579,30 @@
         if (!dip) return;
 
         document.title = `Malla curricular — ${dip.titulo} | EDUMIN`;
-        contenedor.innerHTML = '';
+        contenedor.innerHTML = "";
 
         // 1. Crear hoja 1 con portada + resumen de módulos + sección PLAN DE ESTUDIOS
         const hoja1 = crearHojaVacia(true, dip.titulo);
-        const cuerpo1 = hoja1.querySelector('.cuerpo-hoja');
+        const cuerpo1 = hoja1.querySelector(".cuerpo-hoja");
 
-        const filasResumen = dip.modulos.map(m => {
-          const nTemas = m.temas.length;
-          const nClases = m.totalClases;
-          return `
+        const filasResumen = dip.modulos
+          .map(
+            (m) => `
             <div class="resumen-fila">
               <span class="pastilla-modulo">${escaparHtml(m.etiqueta)}</span>
               <span class="resumen-modulo-nombre">${unirConectores(m.nombre)}</span>
-              <div class="resumen-contadores numeros-tabulares">
-                <span>${nTemas} ${nTemas === 1 ? 'tema' : 'temas'}</span>
-                <span class="contador-secundario">${nClases} ${nClases === 1 ? 'clase' : 'clases'}</span>
-              </div>
+              ${crearContadoresHtml(m, "resumen-contadores", "contador-secundario")}
             </div>
-          `;
-        }).join('');
+          `,
+          )
+          .join("");
 
         const tallerHtml = dip.taller
           ? `<div class="tarjeta-dato tarjeta-dato-ancha">
                <div class="dato-etiqueta">Taller incluido</div>
                <div class="dato-valor dato-valor-taller">${unirConectores(dip.taller)}</div>
              </div>`
-          : '';
+          : "";
 
         cuerpo1.innerHTML = `
           <section class="portada-dos-columnas">
@@ -634,15 +618,15 @@
                 </div>
                 <div class="tarjeta-dato">
                   <div class="dato-etiqueta">Horas</div>
-                  <div class="dato-valor numeros-tabulares">${escaparHtml(dip.horas)} horas</div>
+                  <div class="dato-valor">${escaparHtml(dip.horas)} horas</div>
                 </div>
                 <div class="tarjeta-dato">
                   <div class="dato-etiqueta">Créditos</div>
-                  <div class="dato-valor numeros-tabulares">${escaparHtml(dip.creditos)} créditos</div>
+                  <div class="dato-valor">${escaparHtml(dip.creditos)} créditos</div>
                 </div>
                 <div class="tarjeta-dato">
                   <div class="dato-etiqueta">Estructura</div>
-                  <div class="dato-valor numeros-tabulares">${dip.modulos.length} módulos</div>
+                  <div class="dato-valor">${dip.modulos.length} módulos</div>
                 </div>
                 ${tallerHtml}
               </div>
@@ -673,11 +657,11 @@
 
         let hojaActual = hoja1;
         let cuerpoActual = cuerpo1;
-        let stackActual = cuerpo1.querySelector('.lista-modulos');
+        let stackActual = cuerpo1.querySelector(".lista-modulos");
 
         // 2. Ir agregando cada módulo; si no entra completo, salta a una nueva hoja con PLAN DE ESTUDIOS arriba
         dip.modulos.forEach((mod, modIdx) => {
-          const temp = document.createElement('div');
+          const temp = document.createElement("div");
           temp.innerHTML = crearTarjetaModulo(mod).trim();
           const card = temp.firstChild;
 
@@ -689,7 +673,7 @@
             stackActual.removeChild(card);
 
             const nuevaHoja = crearHojaVacia(false, dip.titulo);
-            const nuevoCuerpo = nuevaHoja.querySelector('.cuerpo-hoja');
+            const nuevoCuerpo = nuevaHoja.querySelector(".cuerpo-hoja");
             nuevoCuerpo.innerHTML = `
               <h2 class="titulo-seccion">PLAN DE ESTUDIOS</h2>
               <div class="lista-modulos"></div>
@@ -698,45 +682,54 @@
 
             hojaActual = nuevaHoja;
             cuerpoActual = nuevoCuerpo;
-            stackActual = nuevoCuerpo.querySelector('.lista-modulos');
+            stackActual = nuevoCuerpo.querySelector(".lista-modulos");
             stackActual.appendChild(card);
           }
         });
 
         // 3. Numerar todas las hojas
-        const todas = contenedor.querySelectorAll('.hoja');
+        const todas = contenedor.querySelectorAll(".hoja");
         const total = todas.length;
         todas.forEach((h, i) => {
-          const pie = h.querySelector('.pie-pagina');
+          const pie = h.querySelector(".pie-pagina");
           if (pie) pie.textContent = `Página ${i + 1} de ${total}`;
         });
       }
 
       // Inicializar selector
       diplomados.forEach((d, i) => {
-        const opt = document.createElement('option');
+        const opt = document.createElement("option");
         opt.value = String(i);
         opt.textContent = `${d.codigo} — ${d.titulo} (${d.modulos.length} mód · ${d.totalTemas} temas)`;
         selector.appendChild(opt);
       });
 
-      const idxInicial = Math.max(0, diplomados.findIndex(d => d.codigo === 'DIP-13'));
+      const CLAVE_STORAGE = "edumin_ultimo_diplomado";
+      const codigoGuardado = localStorage.getItem(CLAVE_STORAGE);
+      const idxInicial = Math.max(
+        0,
+        diplomados.findIndex((d) => d.codigo === (codigoGuardado || "DIP-13")),
+      );
       selector.value = String(idxInicial);
       renderizarDiplomado(idxInicial);
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => renderizarDiplomado(Number(selector.value)));
       }
 
-      selector.addEventListener('change', () => renderizarDiplomado(Number(selector.value)));
-      btnAnterior.addEventListener('click', () => {
-        const nuevo = (Number(selector.value) - 1 + diplomados.length) % diplomados.length;
-        selector.value = String(nuevo);
-        renderizarDiplomado(nuevo);
+      function cambiarDiplomado(idx) {
+        const dip = diplomados[idx];
+        if (!dip) return;
+        selector.value = String(idx);
+        localStorage.setItem(CLAVE_STORAGE, dip.codigo);
+        renderizarDiplomado(idx);
+      }
+
+      selector.addEventListener("change", () => cambiarDiplomado(Number(selector.value)));
+      btnAnterior.addEventListener("click", () => {
+        cambiarDiplomado((Number(selector.value) - 1 + diplomados.length) % diplomados.length);
       });
-      btnSiguiente.addEventListener('click', () => {
-        const nuevo = (Number(selector.value) + 1) % diplomados.length;
-        selector.value = String(nuevo);
-        renderizarDiplomado(nuevo);
+      btnSiguiente.addEventListener("click", () => {
+        cambiarDiplomado((Number(selector.value) + 1) % diplomados.length);
       });
     </script>
   </body>

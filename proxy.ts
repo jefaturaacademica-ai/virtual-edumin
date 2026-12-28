@@ -72,12 +72,12 @@ export async function proxy(request: NextRequest) {
     let targetHome = "/dashboard";
     if (isPrivilegedAdmin) {
       if (activeViewCookie === "admin") {
-        targetHome = "/admin/catalogo";
+        targetHome = "/admin/estudiantes";
       } else if (activeViewCookie === "estudiante") {
         targetHome = "/dashboard";
       } else {
         // Por defecto si es admin y no ha seleccionado estudiante
-        targetHome = "/admin/catalogo";
+        targetHome = "/admin/estudiantes";
       }
     }
 
@@ -109,7 +109,7 @@ export async function proxy(request: NextRequest) {
     const isSuperAdminRoute = pathname.startsWith("/admin/configuracion") || pathname.startsWith("/admin/auditoria");
     if (isSuperAdminRoute && adminRole !== "SUPERADMIN") {
       const adminHomeUrl = request.nextUrl.clone();
-      adminHomeUrl.pathname = "/admin/catalogo";
+      adminHomeUrl.pathname = "/admin/estudiantes";
       return NextResponse.redirect(adminHomeUrl);
     }
 

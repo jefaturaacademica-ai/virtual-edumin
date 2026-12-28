@@ -13,7 +13,7 @@ export default async function RootPage() {
   }
 
   if (activeView === "admin") {
-    redirect("/admin/catalogo");
+    redirect("/admin/estudiantes");
   }
 
   redirect("/dashboard");

@@ -7,14 +7,17 @@ import {
   Phone, 
   FileText, 
   ShieldAlert, 
+  ShieldCheck,
   CheckCircle, 
   X,
   Calendar,
   MapPin,
+  Map,
   Globe,
   Edit3,
   Camera,
   Building2,
+  Contact,
   Trash2,
   KeyRound,
   Check
@@ -380,15 +383,24 @@ export default function PerfilEstudiante() {
       setPasswordError('Las nuevas contraseñas no coinciden');
       return;
     }
-    if (formPassword.nueva.length < 6) {
-      setPasswordError('La nueva contraseña debe tener al menos 6 caracteres');
+    if (formPassword.nueva.length < 8) {
+      setPasswordError('La nueva contraseña debe tener al menos 8 caracteres');
       return;
     }
 
     try {
-      const { error } = await supabase.auth.updateUser({ password: formPassword.nueva });
-      if (error) {
-        setPasswordError(error.message);
+      const res = await fetch('/api/dashboard/perfil', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'cambiar_password',
+          passwordActual: formPassword.actual.trim(),
+          nuevaPassword: formPassword.nueva.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setPasswordError(data.error || 'Error al actualizar la contraseña.');
         return;
       }
       setPasswordExito(true);
@@ -597,8 +609,8 @@ export default function PerfilEstudiante() {
               <ShieldAlert className="w-5 h-5 text-amber-500 shrink-0" />
               <p className={`text-sm leading-relaxed text-balance ${esOscuro ? 'text-slate-400' : 'text-slate-500'}`}>
                 {solicitudPendiente
-                  ? 'Tienes una solicitud pendiente de validación administrativa. Puedes editarla si necesitas corregir algún dato antes de su aprobación.'
-                  : 'Tus datos son utilizados para la emisión oficial de tus certificados y diplomas digitales. La modificación pasará a validación de administración.'}
+                  ? 'Tienes una solicitud pendiente de revisión y puedes editarla si necesitas corregir algún dato.'
+                  : 'Estos datos aparecen en tus certificados y cualquier cambio será validado por administración.'}
               </p>
             </div>
             <button 
@@ -613,7 +625,7 @@ export default function PerfilEstudiante() {
         {/* BLOQUE 2: DATOS DE CONTACTO (Edición Directa Inmediata) */}
         <div className={`rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden transition-colors ${esOscuro ? 'bg-slate-900 text-slate-100 ring-1 ring-slate-800' : 'bg-white text-slate-900 shadow-slate-950/5 ring-1 ring-slate-200'}`}>
           <div className="flex items-center gap-3 mb-6 border-b pb-4 border-slate-200 dark:border-slate-800">
-            <Phone className="w-5 h-5 text-emerald-500" />
+            <Contact className="w-5 h-5 text-emerald-500" />
             <h3 className="text-base font-bold text-slate-900 dark:text-white">Datos de contacto</h3>
           </div>
 
@@ -663,7 +675,7 @@ export default function PerfilEstudiante() {
 
                   <div>
                     <label className={`flex items-center gap-2 text-sm font-semibold mb-2 ${esOscuro ? 'text-slate-300' : 'text-slate-700'}`}>
-                      <MapPin className="w-4 h-4 text-slate-400" /> {resParsed.pais === 'Perú' ? 'Departamento' : 'Departamento / Región'}
+                      <Map className="w-4 h-4 text-slate-400" /> {resParsed.pais === 'Perú' ? 'Departamento' : 'Departamento / Región'}
                     </label>
                     <div 
                       className={`w-full border rounded-xl px-4 py-3 cursor-default select-text font-medium min-h-[48px] flex items-center ${esOscuro ? 'bg-slate-950/60 border-slate-800 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-700'}`}
@@ -690,9 +702,9 @@ export default function PerfilEstudiante() {
           {/* Barra inferior: Edición directa inmediata */}
           <div className={`pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-4 ${esOscuro ? 'border-slate-800' : 'border-slate-100'}`}>
             <div className="flex items-center gap-3 flex-1 min-w-0">
-              <Phone className="w-5 h-5 text-emerald-500 shrink-0" />
+              <ShieldCheck className="w-5 h-5 text-emerald-500 shrink-0" />
               <p className={`text-sm leading-relaxed text-balance ${esOscuro ? 'text-slate-400' : 'text-slate-500'}`}>
-                Mantén actualizados tus canales de contacto directo para recibir notificaciones académicas, cronogramas y alertas del aula virtual.
+                Mantén tus datos de contacto al día para recibir avisos y comunicaciones importantes.
               </p>
             </div>
             <button 

@@ -80,7 +80,7 @@ export const INVITADO_DEFAULT_CONFIG: InvitadoConfig = {
   clasesLiberadas: 1,
   mostrarDreambuilder: false,
   duracionMinutos: 60,
-  mensajeBloqueado: 'Este contenido es parte del programa completo. Contacta a un asesor para desbloquear tu acceso.',
+  mensajeBloqueado: 'Esta función es exclusiva para quienes cuentan con matrícula activa. Escríbenos para activar tu acceso completo.',
   perfilesPersonalizados: INVITADO_PERFILES_DEFAULT,
 };
 
