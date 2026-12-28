@@ -239,7 +239,11 @@ export async function POST(request: Request) {
     }
 
     const dni = typeof body.numero_documento === "string" ? body.numero_documento.trim() : "";
-    const montoPago = Number(body.monto) || 150.00;
+    const montoRaw = Number(body.monto);
+    if (body.monto === undefined || body.monto === null || body.monto === '' || !Number.isFinite(montoRaw) || montoRaw < 0) {
+      return NextResponse.json({ error: "El monto del pago es obligatorio y debe ser un número válido mayor o igual a 0." }, { status: 400 });
+    }
+    const montoPago = montoRaw;
     const metodo = normalizarMetodoPago(body.metodo);
     const comprobante = body.comprobante || '';
     const nro_recibo = typeof body.nro_recibo === 'string' ? body.nro_recibo.trim() : (body.recibo || '');

@@ -153,12 +153,16 @@ export default function PagosEstudiantePage() {
       const cuotasArray: string[] = Array.isArray(pago.cuotas) ? pago.cuotas : ['0', 'no corresponde', 'no corresponde', 'no corresponde', 'no corresponde', 'no corresponde'];
       const cuotasValidas = cuotasArray.filter(v => v !== 'no corresponde');
       const totalValidasCount = cuotasValidas.length;
+      const montoTotalPago = Number(pago.monto ?? 0);
+      const deudaTotalPago = Number(pago.total_deuda ?? Math.max(0, montoTotalPago - Number(pago.total_pagado ?? 0)));
+      const esPagoGratuito = montoTotalPago <= 0 && deudaTotalPago <= 0;
+      const esPagoSaldado = esPagoGratuito || deudaTotalPago <= 0;
       const cuotasPagadasSum = cuotasValidas.reduce((acc, v) => acc + (Number(v) > 0 ? Number(v) : 0), 0);
       const pendientesCount = cuotasValidas.filter(v => !(Number(v) > 0)).length;
-      const saldoPendiente = Math.max(0, Number(pago.monto || 0) - cuotasPagadasSum);
-      const montoBaseCuota = pago.monto
-        ? (pendientesCount > 0 ? (saldoPendiente / pendientesCount) : (pago.monto / Math.max(1, totalValidasCount)))
-        : 300;
+      const saldoPendiente = Math.max(0, montoTotalPago - cuotasPagadasSum);
+      const montoBaseCuota = montoTotalPago > 0
+        ? (pendientesCount > 0 ? (saldoPendiente / pendientesCount) : (montoTotalPago / Math.max(1, totalValidasCount)))
+        : 0;
       const programaCredito = pago.programa || nombreProgramaFallback;
       const itemsCredito: any[] = [];
 
@@ -168,7 +172,7 @@ export default function PagosEstudiantePage() {
         const numCuota = cIdx + 1;
         const nroFmt = String(numCuota).padStart(2, '0');
         const montoCuota = Number(cVal) > 0 ? Number(cVal) : montoBaseCuota;
-        const esPagada = Number(cVal) > 0;
+        const esPagada = Number(cVal) > 0 || esPagoSaldado;
 
         const fechaCalculada = resolverFechaVencimiento(
           cIdx,
@@ -176,7 +180,13 @@ export default function PagosEstudiantePage() {
           pago.created_at || profile?.created_at
         );
         const estaVencida = !esPagada && esFechaVencida(fechaCalculada);
-        const estadoCuota = esPagada ? 'Pagado' : (estaVencida || profile?.bloqueado) ? 'Vencido' : 'Por vencer';
+        const estadoCuota = esPagoGratuito
+          ? 'Sin costo'
+          : esPagada
+            ? 'Pagado'
+            : (estaVencida || profile?.bloqueado)
+              ? 'Vencido'
+              : 'Por vencer';
 
         const reciboObj = pago.cuotas_recibos?.[cIdx];
         const reciboCuota = reciboObj?.nro_recibo || (esPagada ? (cIdx === 0 ? pago.nro_recibo : null) : null);
@@ -219,6 +229,7 @@ export default function PagosEstudiantePage() {
           medio: esPagada ? medioPagoCuota : '-',
           estado: estadoCuota,
           esPagada,
+          esGratuita: esPagoGratuito,
           recibos: recibosCuotaLista,
         };
         itemsCredito.push(cuotaItem);
@@ -266,6 +277,9 @@ export default function PagosEstudiantePage() {
     items.forEach((item: any) => {
       if (item.cuota === 'Cargo extra') {
         out.push(item);
+        return;
+      }
+      if (item.esGratuita) {
         return;
       }
       if (!(item.esPagada || item.estado === 'Pagado' || item.estado === 'APROBADO' || item.estado === 'Completado')) {
@@ -626,17 +640,21 @@ export default function PagosEstudiantePage() {
                             <td className="py-4 px-4 tabular-nums font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">{item.fecha_vencimiento}</td>
                             <td className="py-4 px-4 whitespace-nowrap">
                               <span className={`inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                                item.esPagada || item.estado === 'Pagado' || item.estado === 'APROBADO' || item.estado === 'Completado'
+                                item.esPagada || item.estado === 'Pagado' || item.estado === 'Sin costo' || item.estado === 'APROBADO' || item.estado === 'Completado'
                                   ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300'
                                   : item.estado === 'Vencido'
                                     ? 'bg-red-100 dark:bg-red-950/80 text-red-800 dark:text-red-300'
                                     : 'bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300'
                               }`}>
-                                {item.esPagada ? 'Pagado' : item.estado}
+                                {item.esGratuita ? 'Sin costo' : item.esPagada ? 'Pagado' : item.estado}
                               </span>
                             </td>
                             <td className="py-4 px-4 text-right whitespace-nowrap">
-                              {item.esPagada ? (
+                              {item.esGratuita ? (
+                                <span className="text-[11px] font-medium italic text-slate-400 dark:text-slate-500">
+                                  No aplica
+                                </span>
+                              ) : item.esPagada ? (
                                 <div className="inline-flex flex-col items-end gap-1.5">
                                   {(Array.isArray(item.recibos) && item.recibos.length > 0 ? item.recibos : [{ nro_recibo: item.comprobante, nro_operacion: item.nro_operacion, metodo: item.medio, fecha: item.fecha_pago, monto: item.monto }]).map((rec: any, rIdx: number) => (
                                     <button

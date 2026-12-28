@@ -191,12 +191,18 @@ export function evaluarEstadoDeuda(profile?: any, pagos: any[] = []): Evaluacion
       }
     }
 
+    const montoFila = Number(pago.monto ?? 0);
+    const pagoSaldadoOGratuito =
+      montoFila <= 0 ||
+      (deudaFila !== undefined && deudaFila <= 0) ||
+      String(pago.estado || '').toUpperCase() === 'COMPLETADO';
+
     if (cuotasArray.length > 0) {
       cuotasArray.forEach((cVal: string, cIdx: number) => {
         if (cVal === 'no corresponde') return;
         cuotasTotalActivas++;
-        const esPagada = Number(cVal) > 0;
-        const montoCuota = Number(cVal) || 0;
+        const esPagada = Number(cVal) > 0 || pagoSaldadoOGratuito;
+        const montoCuota = Number(cVal) > 0 ? Number(cVal) : 0;
 
         if (esPagada) {
           result.cuotasPagadasCount++;
