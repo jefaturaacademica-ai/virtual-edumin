@@ -20,6 +20,7 @@ import {
   encriptarTokenCertificado, 
   normalizarCodigoCertificado 
 } from '@/lib/utils/certificateUtils';
+import { formatearFechaVisual } from '@/lib/utils/fechasCuotas';
 
 export default function ValidarCertificadoPage() {
   const params = useParams();
@@ -235,10 +236,10 @@ export default function ValidarCertificadoPage() {
 
                   <div className="bg-slate-50 border border-slate-100 rounded-xl p-3 space-y-0.5">
                     <div className="flex items-center gap-1.5 text-slate-500 text-[11px] font-semibold">
-                      <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />
+                      <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
                       <span>Nota final</span>
                     </div>
-                    <p className="text-xs sm:text-sm font-bold text-emerald-700">{certificado.nota} / 20</p>
+                    <p className="text-xs sm:text-sm font-bold text-slate-900">{certificado.nota} / 20</p>
                   </div>
                 </div>
 
@@ -248,7 +249,7 @@ export default function ValidarCertificadoPage() {
                     <Calendar className="w-3.5 h-3.5 text-indigo-600" />
                     <span>Emisión y tipo</span>
                   </div>
-                  <p className="text-sm font-bold text-slate-900">{certificado.fecha}</p>
+                  <p className="text-sm font-bold text-slate-900">{formatearFechaVisual(certificado.fecha)}</p>
                   <p className="text-xs text-slate-500">Tipo: {certificado.tipo}</p>
                 </div>
               </div>

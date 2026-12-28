@@ -1011,6 +1011,7 @@ function CertificadosContent() {
     return result;
   }, [perfilEstudiante, certificadosEmitidosDb]);
 
+  const encuestasCacheRef = useRef<Map<string, { pendiente: boolean; modelo: EncuestaModelo | null }>>(new Map());
   const [encuestaPendienteCert, setEncuestaPendienteCert] = useState<{
     modelo: EncuestaModelo;
     tipoPrograma: 'MODULO' | 'CURSO' | 'TALLER' | 'DIPLOMADO';
@@ -1381,26 +1382,47 @@ function CertificadosContent() {
       const tipoProg = tipoProgramaMap[certData.tipo] || 'CURSO';
       const progTit = certData.tipo === 'Modular' ? (certData.subtitulo || certData.titulo) : certData.titulo;
       const modTit = certData.tipo === 'Modular' ? certData.titulo : '';
-      try {
-        const encRes = await fetch(
-          `/api/dashboard/encuestas?tipo_programa=${encodeURIComponent(tipoProg)}&programa_codigo=${encodeURIComponent(certData.codigo)}&programa_titulo=${encodeURIComponent(progTit)}${modTit ? `&modulo_titulo=${encodeURIComponent(modTit)}` : ''}`
-        );
-        if (encRes.ok) {
-          const encData = await encRes.json();
-          if (encData?.pendiente && encData?.modelo) {
-            setEncuestaPendienteCert({
-              modelo: encData.modelo,
-              tipoPrograma: tipoProg,
-              programaCodigo: certData.codigo,
-              programaTitulo: progTit,
-              moduloTitulo: modTit || undefined,
-              previewParams: certData,
-            });
-            return;
-          }
+      const cacheKey = `${tipoProg}|${certData.codigo}|${progTit}|${modTit}`;
+      const cachedEnc = encuestasCacheRef.current.get(cacheKey);
+      if (cachedEnc) {
+        if (cachedEnc.pendiente && cachedEnc.modelo) {
+          setEncuestaPendienteCert({
+            modelo: cachedEnc.modelo,
+            tipoPrograma: tipoProg,
+            programaCodigo: certData.codigo,
+            programaTitulo: progTit,
+            moduloTitulo: modTit || undefined,
+            previewParams: certData,
+          });
+          return;
         }
-      } catch {
-        // Si falla la consulta de encuesta, no bloquear la vista previa
+      } else {
+        try {
+          const encRes = await fetch(
+            `/api/dashboard/encuestas?tipo_programa=${encodeURIComponent(tipoProg)}&programa_codigo=${encodeURIComponent(certData.codigo)}&programa_titulo=${encodeURIComponent(progTit)}${modTit ? `&modulo_titulo=${encodeURIComponent(modTit)}` : ''}`
+          );
+          if (encRes.ok) {
+            const encData = await encRes.json();
+            const entry = {
+              pendiente: Boolean(encData?.pendiente && encData?.modelo),
+              modelo: encData?.modelo || null,
+            };
+            encuestasCacheRef.current.set(cacheKey, entry);
+            if (entry.pendiente && entry.modelo) {
+              setEncuestaPendienteCert({
+                modelo: entry.modelo,
+                tipoPrograma: tipoProg,
+                programaCodigo: certData.codigo,
+                programaTitulo: progTit,
+                moduloTitulo: modTit || undefined,
+                previewParams: certData,
+              });
+              return;
+            }
+          }
+        } catch {
+          // Si falla la consulta de encuesta, no bloquear la vista previa
+        }
       }
     }
     setCopiadoLink(false);
@@ -2975,7 +2997,9 @@ function CertificadosContent() {
             >
               <div 
                 onClick={(e) => e.stopPropagation()}
-                className={`rounded-3xl w-fit max-w-[94vw] p-4 sm:p-5 shadow-2xl relative border flex flex-col gap-3 my-auto ${
+                className={`rounded-3xl w-full ${
+                  esVerticalModal ? 'max-w-[520px]' : 'max-w-[840px]'
+                } p-4 sm:p-5 shadow-2xl relative border flex flex-col gap-3 my-auto ${
                   esOscuro ? 'bg-slate-900 text-white border-slate-800' : 'bg-white text-slate-900 border-slate-200'
                 }`}
               >
@@ -3331,6 +3355,10 @@ function CertificadosContent() {
         obligatoria={true}
         onClose={() => setEncuestaPendienteCert(null)}
         onEnviada={() => {
+          if (encuestaPendienteCert) {
+            const sentKey = `${encuestaPendienteCert.tipoPrograma}|${encuestaPendienteCert.programaCodigo}|${encuestaPendienteCert.programaTitulo}|${encuestaPendienteCert.moduloTitulo || ''}`;
+            encuestasCacheRef.current.set(sentKey, { pendiente: false, modelo: null });
+          }
           const params = encuestaPendienteCert?.certParams;
           const preview = encuestaPendienteCert?.previewParams;
           setEncuestaPendienteCert(null);

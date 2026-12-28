@@ -14,6 +14,7 @@ import {
   AlertCircle,
   IdCard,
   Award,
+  LogIn,
 } from 'lucide-react';
 import Link from 'next/link';
 import AvanzaCertificateRenderer from '@/components/certificates/AvanzaCertificateRenderer';
@@ -23,6 +24,7 @@ import {
   normalizarCodigoCertificado,
 } from '@/lib/utils/certificateUtils';
 import { formatearDocumentoOficial } from '@/lib/utils/documento';
+import { formatearFechaVisual } from '@/lib/utils/fechasCuotas';
 
 function obtenerEtiquetaPrograma(tipo?: string | null): string {
   const t = String(tipo || '').trim().toUpperCase();
@@ -147,9 +149,13 @@ function ValidarCertificadoContent() {
             className="h-8 w-auto object-contain"
           />
         </Link>
-        <span className="text-[11px] font-semibold text-slate-300">
-          Verificación oficial
-        </span>
+        <Link
+          href="/login"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition"
+        >
+          <LogIn className="w-3.5 h-3.5" />
+          <span>Iniciar sesión</span>
+        </Link>
       </header>
 
       {/* Sidebar izquierdo estilo vista estudiantes */}
@@ -186,6 +192,16 @@ function ValidarCertificadoContent() {
               <Search className="w-4 h-4 shrink-0" />
               <span>Validar otro certificado</span>
             </button>
+          </div>
+
+          <div className="pt-4 border-t border-white/10">
+            <Link
+              href="/login"
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 text-slate-200 hover:text-white border border-white/10 transition"
+            >
+              <LogIn className="w-4 h-4 shrink-0" />
+              <span>Iniciar sesión</span>
+            </Link>
           </div>
         </div>
       </aside>
@@ -380,10 +396,10 @@ function ValidarCertificadoContent() {
 
                         <div className={`bg-slate-50 border border-slate-100 rounded-xl p-3 space-y-0.5 ${tieneCreditos ? 'col-span-2' : ''}`}>
                           <div className="flex items-center gap-1.5 text-slate-500 text-[11px] font-semibold">
-                            <GraduationCap className="w-3.5 h-3.5 text-emerald-600" />
+                            <GraduationCap className="w-3.5 h-3.5 text-indigo-600" />
                             <span>Nota</span>
                           </div>
-                          <p className="text-xs sm:text-sm font-bold text-emerald-700">
+                          <p className="text-xs sm:text-sm font-bold text-slate-900">
                             {tieneNota ? `${certificado.nota} / 20` : '—'}
                           </p>
                         </div>
@@ -395,7 +411,7 @@ function ValidarCertificadoContent() {
                           <Calendar className="w-3.5 h-3.5 text-indigo-600" />
                           <span>Fecha de emisión</span>
                         </div>
-                        <p className="text-sm font-bold text-slate-900">{certificado.fecha || '—'}</p>
+                        <p className="text-sm font-bold text-slate-900">{certificado.fecha ? formatearFechaVisual(certificado.fecha) : '—'}</p>
                       </div>
                     </div>
 
