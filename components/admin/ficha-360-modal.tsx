@@ -1731,7 +1731,8 @@ export default function Ficha360Modal({
                               const pagadoNum = Number(cuotaVal) || 0;
                               const planNum = obtenerPlanCuota(idx);
                               const pendienteNum = Math.max(0, planNum - pagadoNum);
-                              const estaTotalmentePagada = pagadoNum >= planNum && planNum > 0;
+                              const esCuotaGratuita = planNum === 0 && totalDeudaCredito <= 0;
+                              const estaTotalmentePagada = (pagadoNum >= planNum && planNum > 0) || esCuotaGratuita;
                               const esPagoParcial = pagadoNum > 0 && pagadoNum < planNum;
 
                               const fechaVencCuota = creditoSeleccionado?.fechas_vencimiento?.[idx] 
@@ -1789,6 +1790,8 @@ export default function Ficha360Modal({
                                           </span>
                                         ))}
                                       </div>
+                                    ) : esCuotaGratuita ? (
+                                      <span className="text-slate-400 dark:text-slate-500 italic text-[10px]">No aplica</span>
                                     ) : (
                                       <span className="text-slate-300 dark:text-slate-600 italic text-[10px]">Por emitir</span>
                                     )}
@@ -1796,7 +1799,7 @@ export default function Ficha360Modal({
                                   <td className="py-3 px-4 font-bold whitespace-nowrap">
                                     {estaTotalmentePagada ? (
                                       <span className="bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] px-2.5 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800 inline-flex items-center gap-1">
-                                        <CheckCircle2 className="size-3" /> Pagado
+                                        <CheckCircle2 className="size-3" /> {esCuotaGratuita ? 'Sin costo' : 'Pagado'}
                                       </span>
                                     ) : esPagoParcial ? (
                                       <span className="bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 text-[10px] px-2.5 py-0.5 rounded-full border border-sky-200 dark:border-sky-800 inline-flex items-center gap-1">
