@@ -64,6 +64,8 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
   const [filtroPaquete, setFiltroPaquete] = useState('todos');
   const [filtroFecha, setFiltroFecha] = useState<'todos' | 'hoy' | 'ayer' | '7dias' | '30dias' | 'exacta'>('todos');
   const [fechaExacta, setFechaExacta] = useState('');
+  const [paginaActual, setPaginaActual] = useState(1);
+  const [porPagina, setPorPagina] = useState<25 | 50 | 100>(50);
   
   // Modal Ficha 360°
   const [alumnoSeleccionado, setAlumnoSeleccionado] = useState<EstudianteCompleto | null>(null);
@@ -955,7 +957,9 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
       limpiarTexto(est.numero_documento).includes(q) ||
       limpiarTexto(est.email).includes(q);
 
-    const coincideEstado = filtroEstado === 'todos' || est.estado === filtroEstado;
+    const coincideEstado =
+      filtroEstado === 'todos' ||
+      limpiarTexto(est.estado) === limpiarTexto(filtroEstado);
     const coincideRiesgo = filtroRiesgo === 'todos' || est.nivel_riesgo_churn === filtroRiesgo;
     const paqueteEst = String(est.paquete_adquirido || 'COMPLETO').toUpperCase().trim();
     const coincidePaquete = filtroPaquete === 'todos' || paqueteEst === filtroPaquete;
@@ -1008,6 +1012,48 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
     const fechaB = b.created_at ? new Date(b.created_at).getTime() : 0;
     return (Number.isNaN(fechaB) ? 0 : fechaB) - (Number.isNaN(fechaA) ? 0 : fechaA);
   });
+
+  const hayFiltrosActivos =
+    busqueda.trim() !== '' ||
+    filtroEstado !== 'todos' ||
+    filtroRiesgo !== 'todos' ||
+    filtroPaquete !== 'todos' ||
+    filtroFecha !== 'todos';
+
+  const totalFiltrados = estudiantesFiltrados.length;
+  const totalPaginas = Math.max(1, Math.ceil(totalFiltrados / porPagina));
+  const paginaSegura = Math.min(paginaActual, totalPaginas);
+  const indiceInicio = (paginaSegura - 1) * porPagina;
+  const indiceFin = Math.min(indiceInicio + porPagina, totalFiltrados);
+  const estudiantesPaginados = estudiantesFiltrados.slice(indiceInicio, indiceFin);
+
+  useEffect(() => {
+    setPaginaActual(1);
+  }, [busqueda, filtroEstado, filtroRiesgo, filtroPaquete, filtroFecha, fechaExacta, porPagina]);
+
+  const limpiarFiltros = () => {
+    setBusqueda('');
+    setFiltroEstado('todos');
+    setFiltroRiesgo('todos');
+    setFiltroPaquete('todos');
+    setFiltroFecha('todos');
+    setFechaExacta('');
+    setPaginaActual(1);
+  };
+
+  const obtenerPaginasVisibles = (): Array<number | 'ellipsis'> => {
+    if (totalPaginas <= 7) {
+      return Array.from({ length: totalPaginas }, (_, i) => i + 1);
+    }
+    const paginas: Array<number | 'ellipsis'> = [1];
+    const inicio = Math.max(2, paginaSegura - 1);
+    const fin = Math.min(totalPaginas - 1, paginaSegura + 1);
+    if (inicio > 2) paginas.push('ellipsis');
+    for (let i = inicio; i <= fin; i++) paginas.push(i);
+    if (fin < totalPaginas - 1) paginas.push('ellipsis');
+    paginas.push(totalPaginas);
+    return paginas;
+  };
 
   return (
     <div className="min-h-screen md:h-screen md:overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row font-sans relative transition-colors">
@@ -1148,10 +1194,13 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
                     className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200"
                   >
                     <option value="todos">Todos los estados de deuda</option>
-                    <option value="Al Día">Al día</option>
-                    <option value="Deuda Activa">Deuda activa</option>
+                    <option value="Al día">Al día</option>
+                    <option value="Deuda activa">Deuda activa</option>
                     <option value="Constancia de no adeudo">Constancia de no adeudo</option>
-                    <option value="Bloqueado por Sistema">Bloqueado por sistema</option>
+                    <option value="Prórroga activa">Prórroga activa</option>
+                    <option value="Prórroga vencida">Prórroga vencida</option>
+                    <option value="Bloqueado por sistema">Bloqueado por sistema</option>
+                    <option value="Sin plan de pagos registrado">Sin plan de pagos registrado</option>
                   </select>
                 </div>
 
@@ -1169,42 +1218,99 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
                   </select>
                 </div>
 
-                <div className={filtroFecha === 'exacta' ? 'sm:col-span-6' : 'sm:col-span-12'}>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
-                      <select
-                        value={filtroFecha}
-                        onChange={(e) => {
-                          const val = e.target.value as typeof filtroFecha;
-                          setFiltroFecha(val);
-                          if (val !== 'exacta') setFechaExacta('');
-                        }}
-                        className="px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200"
-                      >
-                        <option value="todos">Fecha de registro: Todas</option>
-                        <option value="hoy">Registrados hoy</option>
-                        <option value="ayer">Registrados ayer</option>
-                        <option value="7dias">Últimos 7 días</option>
-                        <option value="30dias">Últimos 30 días</option>
-                        <option value="exacta">Fecha exacta (calendario)</option>
-                      </select>
+                <div className="sm:col-span-12">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+                        <select
+                          value={filtroFecha}
+                          onChange={(e) => {
+                            const val = e.target.value as typeof filtroFecha;
+                            setFiltroFecha(val);
+                            if (val !== 'exacta') setFechaExacta('');
+                          }}
+                          className="px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200"
+                        >
+                          <option value="todos">Fecha de registro: todas</option>
+                          <option value="hoy">Registrados hoy</option>
+                          <option value="ayer">Registrados ayer</option>
+                          <option value="7dias">Últimos 7 días</option>
+                          <option value="30dias">Últimos 30 días</option>
+                          <option value="exacta">Fecha exacta (calendario)</option>
+                        </select>
+                      </div>
+                      {filtroFecha === 'exacta' && (
+                        <input
+                          type="date"
+                          max="9999-12-31"
+                          value={fechaExacta}
+                          onChange={(e) => setFechaExacta(e.target.value)}
+                          className="px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200"
+                        />
+                      )}
                     </div>
-                    {filtroFecha === 'exacta' && (
-                      <input
-                        type="date"
-                        max="9999-12-31"
-                        value={fechaExacta}
-                        onChange={(e) => setFechaExacta(e.target.value)}
-                        className="px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-semibold text-slate-800 dark:text-slate-200"
-                      />
-                    )}
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      {!cargando && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200/70 dark:border-indigo-800/70 text-xs font-bold text-indigo-700 dark:text-indigo-300 tabular-nums">
+                          {hayFiltrosActivos
+                            ? `${totalFiltrados} ${totalFiltrados === 1 ? 'resultado' : 'resultados'} de ${estudiantes.length}`
+                            : `${estudiantes.length} ${estudiantes.length === 1 ? 'estudiante' : 'estudiantes'} en total`}
+                        </span>
+                      )}
+                      {hayFiltrosActivos && (
+                        <button
+                          type="button"
+                          onClick={limpiarFiltros}
+                          className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+                        >
+                          Limpiar filtros
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
 
               {/* Tabla de estudiantes */}
               <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30">
+                  <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
+                    {cargando ? (
+                      'Cargando estudiantes...'
+                    ) : totalFiltrados === 0 ? (
+                      '0 resultados'
+                    ) : (
+                      <>
+                        Mostrando <span className="font-bold text-slate-900 dark:text-white">{indiceInicio + 1}–{indiceFin}</span> de{' '}
+                        <span className="font-bold text-slate-900 dark:text-white">{totalFiltrados}</span>{' '}
+                        {hayFiltrosActivos
+                          ? `${totalFiltrados === 1 ? 'resultado' : 'resultados'} (total: ${estudiantes.length})`
+                          : totalFiltrados === 1
+                          ? 'estudiante'
+                          : 'estudiantes'}
+                      </>
+                    )}
+                  </p>
+
+                  <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <label htmlFor="estudiantes-por-pagina" className="font-semibold">
+                      Mostrar:
+                    </label>
+                    <select
+                      id="estudiantes-por-pagina"
+                      value={porPagina}
+                      onChange={(e) => setPorPagina(Number(e.target.value) as 25 | 50 | 100)}
+                      className="px-2.5 py-1.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer"
+                    >
+                      <option value={25}>25 por página</option>
+                      <option value={50}>50 por página</option>
+                      <option value={100}>100 por página</option>
+                    </select>
+                  </div>
+                </div>
+
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse">
                     <thead>
@@ -1234,7 +1340,7 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
                           </td>
                         </tr>
                       ) : (
-                        estudiantesFiltrados.map((est) => (
+                        estudiantesPaginados.map((est) => (
                           <tr
                             key={est.id || est.numero_documento}
                             onClick={() => setAlumnoSeleccionado(est)}
@@ -1314,12 +1420,14 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
                             </td>
                             <td className="py-3 px-4 text-center">
                               <span className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                                est.estado === 'Constancia de no adeudo'
+                                limpiarTexto(est.estado) === 'constancia de no adeudo'
                                   ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                                  : est.estado === 'Deuda Activa'
+                                  : limpiarTexto(est.estado) === 'deuda activa' || limpiarTexto(est.estado) === 'prorroga activa'
                                   ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                                  : est.estado === 'Bloqueado por Sistema'
+                                  : limpiarTexto(est.estado) === 'bloqueado por sistema' || limpiarTexto(est.estado) === 'prorroga vencida'
                                   ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                                  : limpiarTexto(est.estado) === 'sin plan de pagos registrado'
+                                  ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                                   : 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300'
                               }`}>
                                 {est.estado}
@@ -1345,6 +1453,56 @@ export default function AdminEstudiantesPage({ initialTab }: { initialTab?: 'dir
                     </tbody>
                   </table>
                 </div>
+
+                {!cargando && totalFiltrados > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                      Página <strong className="text-slate-800 dark:text-slate-200">{paginaSegura}</strong> de{' '}
+                      <strong className="text-slate-800 dark:text-slate-200">{totalPaginas}</strong>
+                    </span>
+
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}
+                        disabled={paginaSegura <= 1}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                      >
+                        Anterior
+                      </button>
+
+                      {obtenerPaginasVisibles().map((item, idx) =>
+                        item === 'ellipsis' ? (
+                          <span key={`ellipsis-${idx}`} className="px-2 text-xs text-slate-400 select-none">
+                            …
+                          </span>
+                        ) : (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => setPaginaActual(item)}
+                            className={`min-w-[32px] px-2.5 py-1.5 rounded-lg text-xs font-bold tabular-nums transition cursor-pointer ${
+                              item === paginaSegura
+                                ? 'bg-indigo-600 text-white border border-indigo-600 shadow-xs'
+                                : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            {item}
+                          </button>
+                        )
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}
+                        disabled={paginaSegura >= totalPaginas}
+                        className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                      >
+                        Siguiente
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
