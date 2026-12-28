@@ -93,16 +93,17 @@ export async function POST(request: Request) {
       }
     } else {
       targetDip = diplomadosList.find(d => 
-        (d.slug && d.slug.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlug) ||
-        (d.id && d.id.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlug) ||
-        (d.titulo && d.titulo.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlug)
+        (d.slug && normKey(d.slug) === targetSlug) ||
+        (d.id && normKey(d.id) === targetSlug) ||
+        (d.codigo && normKey(d.codigo) === targetSlug) ||
+        (d.titulo && normKey(d.titulo) === targetSlug)
       );
 
       if (!targetDip) {
         targetCurso = cursosList.find(c => 
-          (c.id && c.id.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlug) ||
-          (c.codigo && c.codigo.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlug) ||
-          (c.titulo && c.titulo.toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlug)
+          (c.id && normKey(c.id) === targetSlug) ||
+          (c.codigo && normKey(c.codigo) === targetSlug) ||
+          (c.titulo && normKey(c.titulo) === targetSlug)
         );
       }
 
@@ -161,9 +162,11 @@ export async function POST(request: Request) {
               const fechaHoy = new Date().toISOString().split('T')[0];
               const codUnico = normalizarCodigoCertificado(targetDip.modulos[idxToUpdate].codigo_cert || generarCodigoUnicoCertificado());
               targetDip.modulos[idxToUpdate].codigo_cert = codUnico;
-              targetDip.modulos[idxToUpdate].fecha = fechaHoy;
+              targetDip.modulos[idxToUpdate].fecha = targetDip.modulos[idxToUpdate].fecha || fechaHoy;
               targetDip.modulos[idxToUpdate].horas = targetDip.modulos[idxToUpdate].horas || formatearHorasModulo(idxToUpdate, targetDip.modulos.length, (targetDip as any).horas || 325);
-              if (moduloNombre) targetDip.modulos[idxToUpdate].nombre = moduloNombre;
+              if (moduloNombre && !/^M[ÓO]DULO\s*\d+\s*$/i.test(String(moduloNombre).trim())) {
+                targetDip.modulos[idxToUpdate].nombre = moduloNombre;
+              }
             }
           } else if (completado !== undefined) {
             targetDip.modulos[idxToUpdate].completado = Boolean(completado);
@@ -306,7 +309,12 @@ export async function POST(request: Request) {
       return modelos.find((m: any) => String(m.tipo).toUpperCase() === tipoUpper) || null;
     }
 
-    const fechaEmisionHoy = new Date().toISOString().split('T')[0];
+    const fechaEmisionHoy = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Lima',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
     const nombreEstudianteOficial = formatearNombreCertificado(profile.nombres, profile.apellidos);
 
     if (esDiplomado && targetDip && Array.isArray(targetDip.modulos)) {
@@ -369,13 +377,15 @@ export async function POST(request: Request) {
               await admin
                 .from('certificaciones')
                 .update({
-                  nota_final: typeof modItem.nota === 'number' && modItem.nota > 0 ? Math.round(modItem.nota) : null,
-                  fecha_emision: fechaEmisionHoy,
+                  nota_final: typeof modItem.nota === 'number' && modItem.nota > 0 ? Number(modItem.nota) : null,
                   estado_financiero_al_dia: !profile.bloqueado,
                   ...(!tieneSnapshotCompleto ? { plantilla_snapshot: snapshotModular } : {})
                 })
                 .eq('id', certModExistente.id);
             } else {
+              const fechaModReal = modItem.fecha && /^\d{4}-\d{2}-\d{2}/.test(String(modItem.fecha))
+                ? String(modItem.fecha).slice(0, 10)
+                : fechaEmisionHoy;
               const payloadMod = {
                 codigo_verificacion: codVerifModular,
                 profile_id: profile.id,
@@ -387,8 +397,8 @@ export async function POST(request: Request) {
                 modulo_titulo: moduloNombreFinal,
                 horas_lectivas: horasModCalc,
                 creditos: creditosMod,
-                nota_final: typeof modItem.nota === 'number' && modItem.nota > 0 ? Math.round(modItem.nota) : null,
-                fecha_emision: fechaEmisionHoy,
+                nota_final: typeof modItem.nota === 'number' && modItem.nota > 0 ? Number(modItem.nota) : null,
+                fecha_emision: fechaModReal,
                 estado_financiero_al_dia: !profile.bloqueado,
                 plantilla_snapshot: snapshotModular
               };
@@ -614,8 +624,7 @@ export async function POST(request: Request) {
               .from('certificaciones')
               .update({
                 horas_lectivas: horasCur,
-                nota_final: typeof targetCurso.nota === 'number' && targetCurso.nota > 0 ? Math.round(targetCurso.nota) : null,
-                fecha_emision: fechaEmisionHoy,
+                nota_final: typeof targetCurso.nota === 'number' && targetCurso.nota > 0 ? Number(targetCurso.nota) : null,
                 estado_financiero_al_dia: !profile.bloqueado,
                 ...(esModeloEspecificoNuevo || !tieneSnapshotCompleto ? { plantilla_snapshot: snapshotCurso } : {})
               })
@@ -632,7 +641,7 @@ export async function POST(request: Request) {
               modulo_titulo: null,
               horas_lectivas: horasCur,
               creditos: creditosCur,
-              nota_final: typeof targetCurso.nota === 'number' && targetCurso.nota > 0 ? Math.round(targetCurso.nota) : null,
+              nota_final: typeof targetCurso.nota === 'number' && targetCurso.nota > 0 ? Number(targetCurso.nota) : null,
               fecha_emision: fechaEmisionHoy,
               estado_financiero_al_dia: !profile.bloqueado,
               plantilla_snapshot: snapshotCurso
