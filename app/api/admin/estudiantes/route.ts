@@ -330,8 +330,18 @@ export async function GET(request?: Request) {
       const montoTotalPagado = creditosAlumno.reduce((acc, c) => acc + c.total_pagado, 0);
       const deudaTotalPendiente = creditosAlumno.reduce((acc, c) => acc + c.total_deuda, 0);
 
-      const totalCuotasAplicables = creditosAlumno.reduce((acc, c) => acc + c.cuotas.filter(val => val !== 'no corresponde').length, 0);
-      const cuotasPagadas = creditosAlumno.reduce((acc, c) => acc + c.cuotas.filter(val => val !== 'no corresponde' && Number(val) > 0).length, 0);
+      const totalCuotasAplicables = creditosAlumno.reduce(
+        (acc, c) => acc + c.cuotas.filter((val: string) => val !== 'no corresponde').length,
+        0
+      );
+      const cuotasPagadas = creditosAlumno.reduce((acc, c) => {
+        const cuotasActivas = c.cuotas.filter((val: string) => val !== 'no corresponde');
+        // Si el contrato ya no tiene deuda (o es de S/ 0.00), todas sus cuotas aplicables se consideran cubiertas.
+        if (Number(c.total_deuda || 0) <= 0) {
+          return acc + cuotasActivas.length;
+        }
+        return acc + cuotasActivas.filter((val: string) => Number(val) > 0).length;
+      }, 0);
       const cuotasPendientes = Math.max(0, totalCuotasAplicables - cuotasPagadas);
       // Mapeo detallado de historial de transacciones individuales
       const historialTransacciones: any[] = [];
