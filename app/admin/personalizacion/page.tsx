@@ -8,7 +8,7 @@ import PersonalizacionClient from './PersonalizacionClient';
 
 export const dynamic = 'force-dynamic';
 
-const ALLOWED_TABS = ['login', 'portada'] as const;
+const ALLOWED_TABS = ['login', 'portada', 'cumpleanos'] as const;
 
 export default async function PersonalizacionPage({
   searchParams,

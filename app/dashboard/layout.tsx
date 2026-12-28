@@ -13,6 +13,7 @@ import { esCookieInvitadoActiva } from '@/lib/invitado/sessionStore';
 import { UserProfileCard } from '@/components/navigation/UserProfileCard';
 import { ThemeMenuButton } from '@/components/navigation/ThemeMenuButton';
 import { ModalCambioPassword } from '@/components/auth/modal-cambio-password';
+import { BirthdayModal } from '@/components/common/BirthdayModal';
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -341,6 +342,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           onCompletado={marcarPasswordActualizada}
         />
       )}
+
+      {/* Modal de cumpleaños (si coincide con la fecha actual y no está en modo invitado) */}
+      {!esInvitado && !debeCambiarPassword && <BirthdayModal />}
     </div>
   );
 }

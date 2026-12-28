@@ -12,16 +12,18 @@ import {
   Image as ImageIcon,
   History,
   Trash2,
+  Cake,
 } from 'lucide-react';
 import AdminSidebar from '@/components/admin/admin-sidebar';
 import { LoginPersonalizacionTab } from '@/components/admin/configuracion/LoginPersonalizacionTab';
+import { CumpleanosPersonalizacionTab } from '@/components/admin/configuracion/CumpleanosPersonalizacionTab';
 import { type BienvenidaConfig } from '@/lib/services/bienvenidaService';
 
 const DEFAULT_MENSAJE_BIENVENIDA = '¡Hola, {nombre}, bienvenid@ a tu ruta de aprendizaje!';
 const DEFAULT_FONDO_BIENVENIDA =
   'https://img.magnific.com/foto-gratis/retrato-ingenieros-horas-trabajo-sitio-trabajo_23-2151589536.jpg?semt=ais_hybrid&w=740&q=80';
 
-export type PersonalizacionTab = 'login' | 'portada';
+export type PersonalizacionTab = 'login' | 'portada' | 'cumpleanos';
 
 export default function PersonalizacionClient({
   initialTab = 'login',
@@ -267,11 +269,25 @@ export default function PersonalizacionClient({
             >
               <BookOpen className="w-4 h-4" /> Portada del estudiante
             </button>
+            <button
+              onClick={() => setActiveTab('cumpleanos')}
+              className={`pb-3 px-6 font-bold text-sm transition border-b-2 cursor-pointer flex items-center gap-2 shrink-0 ${
+                activeTab === 'cumpleanos'
+                  ? 'border-indigo-600 text-indigo-600'
+                  : 'border-transparent text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              <Cake className="w-4 h-4" /> Cumpleaños
+            </button>
           </div>
 
           {activeTab === 'login' ? (
             <div className="space-y-6">
               <LoginPersonalizacionTab />
+            </div>
+          ) : activeTab === 'cumpleanos' ? (
+            <div className="space-y-6">
+              <CumpleanosPersonalizacionTab />
             </div>
           ) : (
             <div className="space-y-6">
