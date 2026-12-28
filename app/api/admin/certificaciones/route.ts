@@ -449,6 +449,7 @@ export async function POST(request: Request) {
           .from('certificaciones')
           .insert({
             codigo_verificacion: codigoGenerado,
+            profile_id: profDoc?.id || null,
             estudiante_nombre: capitalizarPalabras(estudiante || ''),
             numero_documento: profDoc?.numero_documento || dni,
             tipo_documento: tipoDocumentoEmitido,

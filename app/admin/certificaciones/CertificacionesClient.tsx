@@ -32,7 +32,7 @@ import AvanzaCertificateRenderer, {
   resolverTextoDocumento
 } from '@/components/certificates/AvanzaCertificateRenderer';
 import { descargarCertificadoA4Pdf, optimizarImagenFondo } from '@/lib/utils/certificatePdf';
-import { formatearHorasModulo, calcularFechasCip } from '@/lib/utils/certificateUtils';
+import { formatearHorasModulo, calcularFechasCip, generarUrlQRValidacion } from '@/lib/utils/certificateUtils';
 import EmisionExternaLotes from '@/components/admin/emision-externa-lotes';
 
 function normalizarHorasAcademicas(valor: unknown): string {
@@ -1678,7 +1678,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
   };
 
   const copiarEnlaceVerificacion = (codigo: string) => {
-    const link = `https://edumin.pe/validar/${codigo}`;
+    const link = generarUrlQRValidacion(codigo);
     navigator.clipboard.writeText(link);
     setCopiadoLink(true);
     setTimeout(() => setCopiadoLink(false), 2500);

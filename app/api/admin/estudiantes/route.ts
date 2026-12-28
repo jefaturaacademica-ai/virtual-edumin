@@ -848,6 +848,36 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: `Error al actualizar perfil: ${updateErr.message}` }, { status: 500 });
       }
 
+      // Sincronizar datos de identidad con certificados ya emitidos
+      const oldDniPerfil = String(currentProfile.numero_documento || '').trim();
+      const certUpdates: Record<string, any> = {};
+      if (updateData.nombres !== undefined || updateData.apellidos !== undefined) {
+        const nombreCompletoFinal = `${updated?.nombres ?? currentProfile.nombres ?? ''} ${updated?.apellidos ?? currentProfile.apellidos ?? ''}`.trim();
+        if (nombreCompletoFinal) certUpdates.estudiante_nombre = nombreCompletoFinal;
+      }
+      if (updateData.numero_documento !== undefined) {
+        certUpdates.numero_documento = updateData.numero_documento;
+      }
+      if (updateData.tipo_documento !== undefined) {
+        certUpdates.tipo_documento = updateData.tipo_documento;
+      }
+      if (Object.keys(certUpdates).length > 0 && (currentProfile.id || oldDniPerfil)) {
+        try {
+          certUpdates.profile_id = currentProfile.id;
+          let certQuery = admin.from('certificaciones').update(certUpdates);
+          if (currentProfile.id && oldDniPerfil) {
+            certQuery = certQuery.or(`profile_id.eq.${currentProfile.id},numero_documento.eq.${oldDniPerfil}`);
+          } else if (currentProfile.id) {
+            certQuery = certQuery.eq('profile_id', currentProfile.id);
+          } else {
+            certQuery = certQuery.eq('numero_documento', oldDniPerfil);
+          }
+          await certQuery;
+        } catch (certErr) {
+          console.warn('No se pudieron sincronizar certificados previos tras actualizar perfil:', certErr);
+        }
+      }
+
       return NextResponse.json({ success: true, estudiante: updated });
     }
 

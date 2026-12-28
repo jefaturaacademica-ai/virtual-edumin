@@ -150,19 +150,25 @@ export async function PATCH(request: Request) {
       }
 
       // 3. Actualizar certificados ya emitidos para que reflejen los datos rectificados
-      if (oldDni && (nombresFinal || apellidosFinal || dniFinal)) {
+      const tipoDocFinal = updateFields.tipo_documento || null;
+      if ((targetId || oldDni) && (nombresFinal || apellidosFinal || dniFinal || tipoDocFinal)) {
         const nombreCompletoFinal = `${nombresFinal} ${apellidosFinal}`.trim();
         const certUpdates: Record<string, any> = {};
         if (nombreCompletoFinal) certUpdates.estudiante_nombre = nombreCompletoFinal;
-        if (dniFinal) {
-          certUpdates.numero_documento = dniFinal;
-        }
+        if (dniFinal) certUpdates.numero_documento = dniFinal;
+        if (tipoDocFinal) certUpdates.tipo_documento = tipoDocFinal;
+        if (targetId) certUpdates.profile_id = targetId;
         if (Object.keys(certUpdates).length > 0) {
           try {
-            await admin
-              .from('certificaciones')
-              .update(certUpdates)
-              .eq('numero_documento', oldDni);
+            let certQuery = admin.from('certificaciones').update(certUpdates);
+            if (targetId && oldDni) {
+              certQuery = certQuery.or(`profile_id.eq.${targetId},numero_documento.eq.${oldDni}`);
+            } else if (targetId) {
+              certQuery = certQuery.eq('profile_id', targetId);
+            } else {
+              certQuery = certQuery.eq('numero_documento', oldDni);
+            }
+            await certQuery;
           } catch (certErr) {
             console.warn('No se pudieron actualizar certificados previos:', certErr);
           }
