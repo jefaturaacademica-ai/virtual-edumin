@@ -196,7 +196,7 @@
         justify-content: space-between;
         gap: 6mm;
         padding-bottom: 3mm;
-        margin-bottom: 5mm;
+        margin-bottom: 8mm;
         border-bottom: 0.6mm solid var(--azul-700);
         flex-shrink: 0;
       }
@@ -248,7 +248,7 @@
         margin-bottom: 2mm;
       }
       .portada-titulo {
-        font-size: 20pt;
+        font-size: 22pt;
         font-weight: 900;
         color: var(--marino-900);
         line-height: var(--interlineado-titulo);
@@ -310,6 +310,9 @@
       /* === SECCIONES === */
       .seccion {
         margin-top: 6mm;
+      }
+      .portada-dos-columnas + .seccion {
+        margin-top: 8mm;
       }
       .titulo-seccion {
         font-size: 12pt;
@@ -573,6 +576,26 @@
         return sec;
       }
 
+      // Ajusta dinámicamente el título: 26pt si cabe en 1 línea, 22pt base, o baja 1pt hasta máx. 4 líneas
+      function ajustarTamanoTitulo(tituloEl) {
+        if (!tituloEl) return;
+        const contarLineas = () => {
+          const altoLinea = parseFloat(getComputedStyle(tituloEl).lineHeight);
+          if (!altoLinea) return 1;
+          return Math.round(tituloEl.getBoundingClientRect().height / altoLinea);
+        };
+
+        tituloEl.style.fontSize = "26pt";
+        if (contarLineas() === 1) return;
+
+        let tamano = 22;
+        tituloEl.style.fontSize = `${tamano}pt`;
+        while (contarLineas() > 4 && tamano > 14) {
+          tamano -= 1;
+          tituloEl.style.fontSize = `${tamano}pt`;
+        }
+      }
+
       // Renderiza y autopagina midiendo el alto real del DOM en cada hoja A4
       function renderizarDiplomado(idx) {
         const dip = diplomados[idx];
@@ -647,20 +670,20 @@
             </div>
           </section>
 
-          <section class="seccion">
+          <section class="seccion" id="seccion-plan-inicial">
             <h2 class="titulo-seccion">PLAN DE ESTUDIOS</h2>
             <div class="lista-modulos"></div>
           </section>
         `;
 
         contenedor.appendChild(hoja1);
+        ajustarTamanoTitulo(cuerpo1.querySelector(".portada-titulo"));
 
-        let hojaActual = hoja1;
         let cuerpoActual = cuerpo1;
         let stackActual = cuerpo1.querySelector(".lista-modulos");
 
         // 2. Ir agregando cada módulo; si no entra completo, salta a una nueva hoja con PLAN DE ESTUDIOS arriba
-        dip.modulos.forEach((mod, modIdx) => {
+        dip.modulos.forEach((mod) => {
           const temp = document.createElement("div");
           temp.innerHTML = crearTarjetaModulo(mod).trim();
           const card = temp.firstChild;
@@ -668,9 +691,15 @@
           stackActual.appendChild(card);
 
           const seDesborda = cuerpoActual.scrollHeight > cuerpoActual.clientHeight + 1;
-          // Si no entra (y ya hay al menos un módulo en esta hoja), moverlo a una nueva hoja
-          if (seDesborda && stackActual.children.length > 1) {
+          if (!seDesborda) return;
+
+          // Si ni el primer módulo entra en la hoja 1, mover también el título PLAN DE ESTUDIOS a la hoja 2
+          const moverSeccionInicial = cuerpoActual === cuerpo1 && stackActual.children.length === 1;
+          if (moverSeccionInicial || stackActual.children.length > 1) {
             stackActual.removeChild(card);
+            if (moverSeccionInicial) {
+              cuerpo1.querySelector("#seccion-plan-inicial")?.remove();
+            }
 
             const nuevaHoja = crearHojaVacia(false, dip.titulo);
             const nuevoCuerpo = nuevaHoja.querySelector(".cuerpo-hoja");
@@ -680,7 +709,6 @@
             `;
             contenedor.appendChild(nuevaHoja);
 
-            hojaActual = nuevaHoja;
             cuerpoActual = nuevoCuerpo;
             stackActual = nuevoCuerpo.querySelector(".lista-modulos");
             stackActual.appendChild(card);
@@ -705,7 +733,8 @@
       });
 
       const CLAVE_STORAGE = "edumin_ultimo_diplomado";
-      const codigoGuardado = localStorage.getItem(CLAVE_STORAGE);
+      const codigoParam = new URLSearchParams(window.location.search).get("dip");
+      const codigoGuardado = codigoParam || localStorage.getItem(CLAVE_STORAGE);
       const idxInicial = Math.max(
         0,
         diplomados.findIndex((d) => d.codigo === (codigoGuardado || "DIP-13")),
