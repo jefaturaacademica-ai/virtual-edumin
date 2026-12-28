@@ -25,7 +25,11 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 // Limpiar PDFs previos para evitar duplicados de versiones piloto
 for (const f of fs.readdirSync(OUT_DIR)) {
   if (f.toLowerCase().endsWith(".pdf")) {
-    fs.unlinkSync(path.join(OUT_DIR, f));
+    try {
+      fs.unlinkSync(path.join(OUT_DIR, f));
+    } catch {
+      console.warn(`Aviso: no se pudo borrar "${f}" (está abierto en otro programa).`);
+    }
   }
 }
 
@@ -41,7 +45,7 @@ console.log(`Exportando ${diplomados.length} PDFs desde ${VISOR_PATH} hacia ${OU
 
 for (let i = 0; i < diplomados.length; i++) {
   const dip = diplomados[i];
-  const nombreArchivo = `${dip.codigo} - ${limpiarNombreArchivo(dip.titulo)}.pdf`;
+  const nombreArchivo = `MALLA CURRICULAR - ${limpiarNombreArchivo(dip.titulo)}.pdf`;
   const pdfPath = path.join(OUT_DIR, nombreArchivo);
   const url = `${visorUrlBase}?dip=${encodeURIComponent(dip.codigo)}`;
 

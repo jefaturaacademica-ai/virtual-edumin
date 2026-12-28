@@ -226,26 +226,27 @@
         min-height: 0;
       }
 
-      /* === PORTADA EN 2 COLUMNAS CON ALTURA DINÁMICA === */
-      .portada-dos-columnas {
-        display: grid;
-        grid-template-columns: 1.15fr 0.85fr;
-        gap: 6mm;
-        align-items: stretch;
-      }
-      .portada-izquierda {
+      /* === PORTADA: TÍTULO ARRIBA + 2 COLUMNAS (DATOS | FOTO) === */
+      .portada {
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
-        gap: 4mm;
-        min-width: 0;
+        gap: 3mm;
+      }
+      .portada-encabezado {
+        max-width: 175mm;
+      }
+      .portada-dos-columnas {
+        display: grid;
+        grid-template-columns: 1fr 0.8fr;
+        gap: 5mm;
+        align-items: stretch;
       }
       .portada-etiqueta {
         font-size: 10pt;
         font-weight: 700;
         color: var(--azul-700);
         letter-spacing: var(--espacio-amplio);
-        margin-bottom: 2mm;
+        margin-bottom: 1mm;
       }
       .portada-titulo {
         font-size: 22pt;
@@ -311,7 +312,7 @@
       .seccion {
         margin-top: 6mm;
       }
-      .portada-dos-columnas + .seccion {
+      .portada + .seccion {
         margin-top: 8mm;
       }
       .titulo-seccion {
@@ -576,7 +577,7 @@
         return sec;
       }
 
-      // Ajusta dinámicamente el título: 26pt si cabe en 1 línea, 22pt base, o baja 1pt hasta máx. 4 líneas
+      // Ajusta dinámicamente el título: 26pt si cabe en 1 línea, 22pt base, o baja 1pt hasta máx. 3 líneas
       function ajustarTamanoTitulo(tituloEl) {
         if (!tituloEl) return;
         const contarLineas = () => {
@@ -590,7 +591,7 @@
 
         let tamano = 22;
         tituloEl.style.fontSize = `${tamano}pt`;
-        while (contarLineas() > 4 && tamano > 14) {
+        while (contarLineas() > 3 && tamano > 14) {
           tamano -= 1;
           tituloEl.style.fontSize = `${tamano}pt`;
         }
@@ -601,7 +602,7 @@
         const dip = diplomados[idx];
         if (!dip) return;
 
-        document.title = `Malla curricular — ${dip.titulo} | EDUMIN`;
+        document.title = `MALLA CURRICULAR - ${dip.titulo}`;
         contenedor.innerHTML = "";
 
         // 1. Crear hoja 1 con portada + resumen de módulos + sección PLAN DE ESTUDIOS
@@ -628,12 +629,12 @@
           : "";
 
         cuerpo1.innerHTML = `
-          <section class="portada-dos-columnas">
-            <div class="portada-izquierda">
-              <div>
-                <div class="portada-etiqueta">DIPLOMADO DE ALTA ESPECIALIZACIÓN</div>
-                <h1 class="portada-titulo">${unirConectores(dip.titulo)}</h1>
-              </div>
+          <section class="portada">
+            <div class="portada-encabezado">
+              <div class="portada-etiqueta">DIPLOMADO DE ALTA ESPECIALIZACIÓN</div>
+              <h1 class="portada-titulo">${unirConectores(dip.titulo)}</h1>
+            </div>
+            <div class="portada-dos-columnas">
               <div class="grilla-datos">
                 <div class="tarjeta-dato">
                   <div class="dato-etiqueta">Modalidad</div>
@@ -653,9 +654,9 @@
                 </div>
                 ${tallerHtml}
               </div>
-            </div>
-            <div class="portada-imagen">
-              <img src="${escaparHtml(dip.imagen)}" alt="${escaparHtml(dip.titulo)}" />
+              <div class="portada-imagen">
+                <img src="${escaparHtml(dip.imagen)}" alt="${escaparHtml(dip.titulo)}" />
+              </div>
             </div>
           </section>
 
