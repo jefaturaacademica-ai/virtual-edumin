@@ -3,14 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bienvenida y Feliz Año Nuevo 2027 - EDUMIN</title>
+  <title>Bienvenid@ y Feliz Año Nuevo 2027 · EDUMIN</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <style>
+    :root {
+      --gold-100: #fff6dc;
+      --gold-200: #f6df9d;
+      --gold-300: #e5c16a;
+      --gold-400: #c99d3b;
+      --text-primary: #f8fafc;
+      --text-secondary: #d1d9e6;
+      --border-gold: rgba(229, 193, 106, 0.32);
+      --font-display: "Playfair Display", Georgia, serif;
+      --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -22,251 +34,231 @@
       width: 100%;
       min-height: 100%;
       background: transparent;
-      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-      color: #f8fafc;
+      font-family: var(--font-sans);
+      color: var(--text-primary);
       -webkit-font-smoothing: antialiased;
     }
 
-    .edumin-container {
+    .card-shell {
+      position: relative;
       width: 100%;
       max-width: 672px;
-      padding: 6px;
+      height: 440px;
+      border-radius: 20px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 100%, rgba(229, 193, 106, 0.14) 0%, transparent 58%),
+        linear-gradient(180deg, #070d1c 0%, #091224 58%, #060b16 100%);
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.85);
       display: flex;
       flex-direction: column;
-      gap: 14px;
-    }
-
-    /* ========== ESTILO UNIFICADO PARA AMBAS TARJETAS ========== */
-    .card {
-      position: relative;
-      overflow: hidden;
-      border-radius: 20px;
-      background: linear-gradient(145deg, rgba(10, 15, 29, 0.88) 0%, rgba(15, 23, 42, 0.82) 100%);
-      border: 1px solid rgba(226, 193, 125, 0.28);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      box-shadow:
-        0 18px 38px -14px rgba(0, 0, 0, 0.72),
-        inset 0 1px 0 rgba(255, 255, 255, 0.10);
       opacity: 0;
-      transform: translateY(16px);
-      animation: fadeSlideUp 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transform: translateY(10px);
+      animation: cardEnter 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    .card::before {
-      content: "";
+    .shine-border {
       position: absolute;
       top: 0;
-      left: -100%;
-      width: 60%;
+      left: -60%;
+      width: 55%;
       height: 1.5px;
-      background: linear-gradient(
-        90deg,
-        transparent 0%,
-        rgba(245, 212, 138, 0.95) 50%,
-        transparent 100%
-      );
-      animation: shimmerLine 5.5s ease-in-out infinite;
-      z-index: 4;
+      background: linear-gradient(90deg, transparent, rgba(255, 246, 220, 0.95), transparent);
+      animation: borderSweep 5.2s ease-in-out infinite;
       pointer-events: none;
+      z-index: 6;
     }
 
-    .card--welcome {
-      min-height: 228px;
+    .fw-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0.9;
+    }
+
+    /* ========== SECCIÓN 1: BIENVENID@ SOBRE EL LADO IZQUIERDO DE LA IMAGEN ========== */
+    .hero-welcome {
+      position: relative;
+      width: 100%;
+      height: 234px;
+      flex-shrink: 0;
+      overflow: hidden;
       display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      padding: 28px 30px;
-      animation-delay: 0.08s;
+      align-items: center;
+      padding: 28px 34px;
     }
 
-    .card--newyear {
-      min-height: 186px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: 24px 30px;
-      animation-delay: 0.26s;
-    }
-
-    .card--newyear::before {
-      animation-delay: 2.2s;
-    }
-
-    /* ========== TARJETA 1: BIENVENIDA CON IMAGEN ========== */
-    .welcome-bg {
+    .hero-welcome__img {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center;
-      animation: slowZoom 16s ease-in-out infinite alternate;
+      object-position: right center;
+      animation: slowKenBurns 18s ease-in-out infinite alternate;
       z-index: 0;
     }
 
-    .welcome-overlay {
+    /* Degradado lateral para legibilidad a la izquierda y foto limpia a la derecha */
+    .hero-welcome__overlay {
       position: absolute;
       inset: 0;
       z-index: 1;
       background:
         linear-gradient(
-          95deg,
-          rgba(7, 11, 22, 0.92) 0%,
-          rgba(7, 11, 22, 0.74) 48%,
-          rgba(7, 11, 22, 0.28) 100%
+          90deg,
+          rgba(7, 13, 28, 0.92) 0%,
+          rgba(7, 13, 28, 0.78) 42%,
+          rgba(7, 13, 28, 0.28) 68%,
+          rgba(7, 13, 28, 0.06) 100%
         ),
         linear-gradient(
-          0deg,
-          rgba(7, 11, 22, 0.88) 0%,
-          rgba(7, 11, 22, 0.10) 65%,
-          rgba(7, 11, 22, 0.25) 100%
+          180deg,
+          rgba(7, 13, 28, 0.14) 0%,
+          rgba(7, 13, 28, 0.08) 66%,
+          rgba(9, 18, 36, 0.96) 100%
         );
       pointer-events: none;
     }
 
-    .card-content {
+    .hero-welcome__content {
       position: relative;
       z-index: 2;
-    }
-
-    .eyebrow {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: #e8c77a;
-      margin-bottom: 10px;
+      max-width: 340px;
       display: flex;
-      align-items: center;
+      flex-direction: column;
       gap: 10px;
     }
 
-    .eyebrow::before {
-      content: "";
-      width: 24px;
-      height: 1px;
-      background: linear-gradient(90deg, #e8c77a, rgba(232, 199, 122, 0.2));
-      display: inline-block;
-    }
-
-    .welcome-title {
-      font-family: "Playfair Display", Georgia, serif;
-      font-size: 30px;
+    .title-welcome {
+      font-family: var(--font-display);
+      font-size: 27px;
       line-height: 1.18;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
       color: #ffffff;
-      max-width: 470px;
-      margin-bottom: 10px;
-      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
+      text-wrap: balance;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.48);
     }
 
-    .welcome-title span {
-      color: #f3d68b;
-    }
-
-    .body-text {
-      font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
-      font-size: 14px;
-      line-height: 1.58;
+    .desc-welcome {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.56;
       font-weight: 400;
-      color: #e2e8f0;
-      max-width: 490px;
+      color: var(--text-secondary);
+      text-wrap: balance;
       text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
     }
 
-    /* ========== TARJETA 2: FELIZ AÑO NUEVO ========== */
-    .newyear-glow {
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(circle at 88% 22%, rgba(232, 199, 122, 0.18) 0%, transparent 45%),
-        radial-gradient(circle at 12% 90%, rgba(232, 199, 122, 0.10) 0%, transparent 42%);
-      pointer-events: none;
-      z-index: 0;
+    /* ========== SEPARADOR DORADO SIN FONDO NEGRO ========== */
+    .divider-row {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 4px 34px 0;
+      height: 22px;
+      flex-shrink: 0;
     }
 
-    .newyear-year-bg {
-      position: absolute;
-      right: 22px;
-      bottom: -10px;
-      font-family: "Playfair Display", Georgia, serif;
-      font-size: 98px;
-      font-weight: 700;
+    .divider-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(229, 193, 106, 0.62) 100%
+      );
+    }
+
+    .divider-line--right {
+      background: linear-gradient(
+        90deg,
+        rgba(229, 193, 106, 0.62) 0%,
+        transparent 100%
+      );
+    }
+
+    .divider-star {
+      font-size: 11px;
       line-height: 1;
-      color: rgba(243, 214, 139, 0.07);
-      letter-spacing: -0.03em;
-      user-select: none;
-      pointer-events: none;
-      z-index: 1;
+      color: var(--gold-200);
+      background: transparent;
+      animation: pulseStar 2.6s ease-in-out infinite;
     }
 
-    /* Partículas doradas delicadas */
-    .spark {
-      position: absolute;
-      border-radius: 999px;
-      background: radial-gradient(circle, #fff3c4 0%, #e8c77a 60%, transparent 100%);
-      pointer-events: none;
-      z-index: 1;
-      opacity: 0;
-      animation: floatSpark 6.5s ease-in-out infinite;
+    /* ========== SECCIÓN 2: FELIZ AÑO NUEVO 2027 ========== */
+    .section-newyear {
+      position: relative;
+      z-index: 3;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px 36px 26px;
+      gap: 8px;
     }
 
-    .spark.s1 { width: 5px; height: 5px; top: 20%; right: 16%; animation-delay: 0s; }
-    .spark.s2 { width: 3px; height: 3px; top: 55%; right: 24%; animation-delay: 1.4s; }
-    .spark.s3 { width: 4px; height: 4px; top: 28%; right: 34%; animation-delay: 2.8s; }
-    .spark.s4 { width: 3px; height: 3px; top: 70%; right: 10%; animation-delay: 3.6s; }
-    .spark.s5 { width: 4px; height: 4px; top: 14%; right: 7%; animation-delay: 4.5s; }
-
-    .newyear-title {
-      font-family: "Playfair Display", Georgia, serif;
-      font-size: 32px;
-      line-height: 1.16;
-      font-weight: 700;
+    .title-newyear {
+      font-family: var(--font-display);
       font-style: italic;
-      margin-bottom: 8px;
+      font-size: 32px;
+      line-height: 1.15;
+      font-weight: 700;
       color: #ffffff;
+      text-wrap: balance;
     }
 
     .gold-shimmer {
       font-style: normal;
       background: linear-gradient(
         110deg,
-        #d4a84f 0%,
-        #fbe4a2 35%,
-        #fff7d6 50%,
-        #e5be67 65%,
-        #d4a84f 100%
+        #c99d3b 0%,
+        #f8e4a8 35%,
+        #fff9e6 50%,
+        #e5c16a 65%,
+        #c99d3b 100%
       );
       background-size: 220% auto;
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      animation: textShimmer 5s linear infinite;
+      animation: shimmerText 4.5s linear infinite;
     }
 
-    .newyear-divider {
-      width: 52px;
-      height: 1px;
-      background: linear-gradient(90deg, #e8c77a 0%, rgba(232, 199, 122, 0.1) 100%);
-      margin: 10px 0 11px;
+    .desc-newyear {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.54;
+      font-weight: 400;
+      color: var(--text-secondary);
+      max-width: 470px;
+      text-wrap: balance;
     }
 
-    .newyear-signature {
-      margin-top: 10px;
-      font-size: 12px;
+    .signature {
+      margin-top: 4px;
+      font-size: 10.5px;
       font-weight: 600;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
-      color: rgba(243, 214, 139, 0.85);
+      color: rgba(246, 223, 157, 0.86);
+      text-wrap: balance;
     }
 
     /* ========== ANIMACIONES ========== */
-    @keyframes fadeSlideUp {
+    @keyframes cardEnter {
       from {
         opacity: 0;
-        transform: translateY(16px);
+        transform: translateY(10px);
       }
       to {
         opacity: 1;
@@ -274,98 +266,204 @@
       }
     }
 
-    @keyframes shimmerLine {
-      0% { left: -65%; }
-      55%, 100% { left: 115%; }
+    @keyframes slowKenBurns {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
     }
 
-    @keyframes slowZoom {
-      from { transform: scale(1.0); }
-      to { transform: scale(1.07); }
-    }
-
-    @keyframes textShimmer {
+    @keyframes shimmerText {
       0% { background-position: 0% center; }
       100% { background-position: 220% center; }
     }
 
-    @keyframes floatSpark {
-      0% {
-        opacity: 0;
-        transform: translateY(10px) scale(0.7);
-      }
-      35% {
-        opacity: 0.85;
-      }
-      70% {
-        opacity: 0.45;
-      }
-      100% {
-        opacity: 0;
-        transform: translateY(-22px) scale(1.1);
-      }
+    @keyframes borderSweep {
+      0% { left: -60%; }
+      55%, 100% { left: 115%; }
+    }
+
+    @keyframes pulseStar {
+      0%, 100% { opacity: 0.45; transform: scale(0.88); }
+      50% { opacity: 1; transform: scale(1.22); }
     }
 
     @media (max-width: 520px) {
-      .card--welcome,
-      .card--newyear {
-        padding: 20px;
+      .card-shell {
+        height: auto;
+        min-height: 440px;
       }
 
-      .welcome-title,
-      .newyear-title {
-        font-size: 24px;
+      .hero-welcome {
+        height: 220px;
+        padding: 22px 20px;
       }
 
-      .newyear-year-bg {
-        font-size: 68px;
+      .title-welcome {
+        font-size: 22px;
+      }
+
+      .title-newyear {
+        font-size: 26px;
+      }
+
+      .divider-row {
+        margin: 4px 20px 0;
+      }
+
+      .section-newyear {
+        padding: 16px 20px 24px;
       }
     }
   </style>
 </head>
 <body>
-  <div class="edumin-container">
-    <!-- 1. Sección de Bienvenida (con la imagen que enviaste) -->
-    <section class="card card--welcome" aria-label="Bienvenida al aula virtual de EDUMIN">
+  <main class="card-shell">
+    <div class="shine-border" aria-hidden="true"></div>
+    <canvas class="fw-canvas" id="fireworks" aria-hidden="true"></canvas>
+
+    <!-- Sección 1: Bienvenid@ sobre el lado izquierdo de la imagen -->
+    <section class="hero-welcome" aria-label="Bienvenida al aula virtual de EDUMIN">
       <img
-        class="welcome-bg"
+        class="hero-welcome__img"
         src="https://wluuomwkxywpfotbngwf.supabase.co/storage/v1/object/public/portadas/hero/portada_1798559460367_1lyjcr.jpg"
-        alt="Bienvenido a tu nueva aula virtual de EDUMIN"
+        alt="Bienvenid@ a EDUMIN"
       />
-      <div class="welcome-overlay"></div>
+      <div class="hero-welcome__overlay" aria-hidden="true"></div>
 
-      <div class="card-content">
-        <div class="eyebrow">Aula virtual EDUMIN</div>
-        <h1 class="welcome-title">
-          Bienvenido a tu nueva <span>aula virtual</span> de EDUMIN
-        </h1>
-        <p class="body-text">
-          Ingresa con tus credenciales para continuar con tus clases, materiales y certificaciones en un entorno renovado, claro y fácil de usar.
+      <div class="hero-welcome__content">
+        <h1 class="title-welcome">Bienvenid@ a tu nueva aula virtual de EDUMIN</h1>
+        <p class="desc-welcome">
+          Ingresa con tus credenciales para continuar tu formación en un espacio renovado, claro y fácil de usar.
         </p>
       </div>
     </section>
 
-    <!-- 2. Sección de Feliz Año Nuevo -->
-    <section class="card card--newyear" aria-label="Saludo de Feliz Año Nuevo 2027">
-      <div class="newyear-glow"></div>
-      <div class="newyear-year-bg" aria-hidden="true">2027</div>
-      <span class="spark s1"></span>
-      <span class="spark s2"></span>
-      <span class="spark s3"></span>
-      <span class="spark s4"></span>
-      <span class="spark s5"></span>
+    <!-- Separador dorado limpio (sin fondo negro detrás del destello) -->
+    <div class="divider-row" aria-hidden="true">
+      <span class="divider-line"></span>
+      <span class="divider-star">✦</span>
+      <span class="divider-line divider-line--right"></span>
+    </div>
 
-      <div class="card-content">
-        <h2 class="newyear-title">
-          ¡Feliz Año Nuevo <span class="gold-shimmer">2027</span>!
-        </h2>
-        <div class="newyear-divider"></div>
-        <p class="body-text">
-          Que este nuevo año traiga consigo salud, nuevos retos y grandes logros en tu desarrollo profesional.
-        </p>
-        <div class="newyear-signature">Con aprecio, el equipo de EDUMIN</div>
-      </div>
+    <!-- Sección 2: Feliz Año Nuevo 2027 -->
+    <section class="section-newyear" aria-label="Saludo de Feliz Año Nuevo 2027">
+      <h2 class="title-newyear">
+        ¡Feliz Año Nuevo <span class="gold-shimmer">2027</span>!
+      </h2>
+      <p class="desc-newyear">
+        Que este nuevo año te traiga salud, nuevos retos y grandes logros profesionales junto a toda nuestra comunidad.
+      </p>
+      <div class="signature">Con aprecio, equipo EDUMIN</div>
     </section>
-  </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('fireworks');
+    const ctx = canvas.getContext('2d');
+    const colors = ['#fff6dc', '#f6df9d', '#e5c16a', '#ffd27d', '#ffffff'];
+    const particles = [];
+    const embers = [];
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.max(300, Math.floor(rect.width));
+      canvas.height = Math.max(200, Math.floor(rect.height));
+    }
+
+    function initEmbers() {
+      embers.length = 0;
+      for (let i = 0; i < 22; i++) {
+        embers.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 0.8 + Math.random() * 1.7,
+          vy: -0.15 - Math.random() * 0.32,
+          vx: (Math.random() - 0.5) * 0.22,
+          alpha: 0.22 + Math.random() * 0.5,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
+    function spawnBurst(x, y) {
+      const count = 30;
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.16;
+        const speed = 0.65 + Math.random() * 2.05;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          decay: 0.012 + Math.random() * 0.012,
+          r: 1 + Math.random() * 1.5,
+          color: i % 3 === 0 ? '#fff9e6' : color,
+        });
+      }
+    }
+
+    function tick(t) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (const e of embers) {
+        e.y += e.vy;
+        e.x += e.vx + Math.sin(t * 0.001 + e.phase) * 0.12;
+        if (e.y < -10) {
+          e.y = canvas.height + 10;
+          e.x = Math.random() * canvas.width;
+        }
+        const twinkle = 0.55 + 0.45 * Math.sin(t * 0.0025 + e.phase);
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(246, 223, 157, ${(e.alpha * twinkle).toFixed(3)})`;
+        ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.022;
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = '#e5c16a';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    resize();
+    initEmbers();
+    window.addEventListener('resize', () => {
+      resize();
+      initEmbers();
+    });
+
+    setTimeout(() => spawnBurst(canvas.width * 0.80, canvas.height * 0.72), 400);
+    setTimeout(() => spawnBurst(canvas.width * 0.20, canvas.height * 0.76), 1150);
+    setInterval(() => {
+      const x = canvas.width * (0.14 + Math.random() * 0.72);
+      const y = canvas.height * (0.58 + Math.random() * 0.32);
+      spawnBurst(x, y);
+    }, 2400);
+
+    requestAnimationFrame(tick);
+  </script>
 </body>
 </html>
