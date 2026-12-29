@@ -23,6 +23,7 @@ export function LoginPersonalizacionTab() {
   const [modo, setModo] = useState<ModoLoginContenido>('contactos');
   const [tituloCampana, setTituloCampana] = useState('');
   const [htmlPersonalizado, setHtmlPersonalizado] = useState('');
+  const [campanaEditandoId, setCampanaEditandoId] = useState<string | null>(null);
   const [historial, setHistorial] = useState<CampanaHtmlHistorialItem[]>([]);
   
   const [cargando, setCargando] = useState(true);
@@ -37,7 +38,9 @@ export function LoginPersonalizacionTab() {
     modo === 'html' &&
     Boolean(nombreNormalizado) &&
     historial.some(
-      (h) => h.titulo.trim().toLowerCase() === nombreNormalizado && h.html.trim() !== htmlPersonalizado.trim()
+      (h) =>
+        h.id !== campanaEditandoId &&
+        h.titulo.trim().toLowerCase() === nombreNormalizado
     );
 
   useEffect(() => {
@@ -51,10 +54,19 @@ export function LoginPersonalizacionTab() {
       if (res.ok) {
         const data = await res.json();
         if (data.config) {
+          const hist: CampanaHtmlHistorialItem[] = Array.isArray(data.config.historial) ? data.config.historial : [];
           setModo(data.config.modo || 'contactos');
           setTituloCampana(data.config.tituloCampana || '');
           setHtmlPersonalizado(data.config.htmlPersonalizado || '');
-          setHistorial(Array.isArray(data.config.historial) ? data.config.historial : []);
+          setHistorial(hist);
+          const tituloActual = (data.config.tituloCampana || '').trim().toLowerCase();
+          const htmlActual = (data.config.htmlPersonalizado || '').trim();
+          const coincidente = hist.find(
+            (h) =>
+              (htmlActual && h.html.trim() === htmlActual) ||
+              (tituloActual && h.titulo.trim().toLowerCase() === tituloActual)
+          );
+          setCampanaEditandoId(coincidente?.id || null);
         }
       }
     } catch (e) {
@@ -74,9 +86,18 @@ export function LoginPersonalizacionTab() {
       if (content) {
         setHtmlPersonalizado(content);
         const nombreLimpio = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ').trim();
+        const existente = historial.find(
+          (h) => h.titulo.trim().toLowerCase() === nombreLimpio.toLowerCase()
+        );
         setTituloCampana(nombreLimpio);
+        setCampanaEditandoId(existente?.id || null);
         setVistaEditor('preview');
-        setMensaje({ tipo: 'exito', texto: `Archivo "${file.name}" cargado en vista previa local (aún no subido a Supabase).` });
+        setMensaje({
+          tipo: 'exito',
+          texto: existente
+            ? `Archivo "${file.name}" cargado en vista previa local (actualizará "${existente.titulo}" al guardar).`
+            : `Archivo "${file.name}" cargado en vista previa local (aún no subido a Supabase).`,
+        });
         setTimeout(() => setMensaje(null), 4000);
       }
     };
@@ -102,14 +123,24 @@ export function LoginPersonalizacionTab() {
         body: JSON.stringify({
           modo,
           tituloCampana,
-          htmlPersonalizado
+          htmlPersonalizado,
+          campanaId: campanaEditandoId,
         })
       });
 
       if (res.ok) {
         const data = await res.json();
         if (data.config?.historial) {
-          setHistorial(data.config.historial);
+          const hist: CampanaHtmlHistorialItem[] = data.config.historial;
+          setHistorial(hist);
+          const tituloActual = (data.config.tituloCampana || tituloCampana || '').trim().toLowerCase();
+          const htmlActual = (data.config.htmlPersonalizado || htmlPersonalizado || '').trim();
+          const guardado = hist.find(
+            (h) =>
+              (htmlActual && h.html.trim() === htmlActual) ||
+              (tituloActual && h.titulo.trim().toLowerCase() === tituloActual)
+          );
+          setCampanaEditandoId(guardado?.id || null);
         }
         setMensaje({ 
           tipo: 'exito', 
@@ -135,10 +166,20 @@ export function LoginPersonalizacionTab() {
       if (res.ok) {
         const data = await res.json();
         if (data.config) {
-          setHistorial(Array.isArray(data.config.historial) ? data.config.historial : []);
+          const hist: CampanaHtmlHistorialItem[] = Array.isArray(data.config.historial) ? data.config.historial : [];
+          setHistorial(hist);
           setTituloCampana(data.config.tituloCampana || '');
           setHtmlPersonalizado(data.config.htmlPersonalizado || '');
           if (data.config.modo) setModo(data.config.modo);
+          if (campanaEditandoId === id) {
+            const tituloActual = (data.config.tituloCampana || '').trim().toLowerCase();
+            const coincidente = hist.find(
+              (h) =>
+                (data.config.htmlPersonalizado || '').trim() === h.html.trim() ||
+                (tituloActual && h.titulo.trim().toLowerCase() === tituloActual)
+            );
+            setCampanaEditandoId(coincidente?.id || null);
+          }
         }
       }
     } catch {
@@ -432,8 +473,9 @@ export function LoginPersonalizacionTab() {
                 <div className="space-y-2 max-h-[350px] overflow-y-auto pr-1">
                   {historial.map((item) => {
                     const estaActiva =
-                      item.titulo.trim().toLowerCase() === tituloCampana.trim().toLowerCase() &&
-                      item.html.trim() === htmlPersonalizado.trim();
+                      (campanaEditandoId && item.id === campanaEditandoId) ||
+                      (item.titulo.trim().toLowerCase() === tituloCampana.trim().toLowerCase() &&
+                        item.html.trim() === htmlPersonalizado.trim());
                     return (
                       <div
                         key={item.id}
@@ -446,6 +488,7 @@ export function LoginPersonalizacionTab() {
                         <button
                           type="button"
                           onClick={() => {
+                            setCampanaEditandoId(item.id);
                             setTituloCampana(item.titulo);
                             setHtmlPersonalizado(item.html);
                             setVistaEditor('preview');

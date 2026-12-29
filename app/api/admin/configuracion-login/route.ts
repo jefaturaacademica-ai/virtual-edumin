@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { modo, tituloCampana, htmlPersonalizado } = body;
+    const { modo, tituloCampana, htmlPersonalizado, campanaId } = body;
 
     if (!modo || !['contactos', 'html', 'vacio'].includes(modo)) {
       return NextResponse.json({ error: 'Modo de visualización no válido' }, { status: 400 });
@@ -39,30 +39,49 @@ export async function POST(req: Request) {
     let historial = Array.isArray(actual.historial) ? [...actual.historial] : [];
     const htmlLimpio = typeof htmlPersonalizado === 'string' ? htmlPersonalizado : '';
     const tituloLimpio = (tituloCampana || '').trim();
+    const campanaIdLimpio = typeof campanaId === 'string' ? campanaId.trim() : '';
 
     if (modo === 'html' && htmlLimpio.trim()) {
-      if (
+      const porId = campanaIdLimpio
+        ? historial.find((h) => h.id === campanaIdLimpio)
+        : undefined;
+
+      // Bloquear solo si intenta usar el nombre de OTRA campaña diferente
+      const conflictoOtroNombre =
         tituloLimpio &&
         historial.some(
-          (h) => h.titulo.trim().toLowerCase() === tituloLimpio.toLowerCase() && h.html.trim() !== htmlLimpio.trim()
-        )
-      ) {
+          (h) =>
+            h.id !== porId?.id &&
+            h.titulo.trim().toLowerCase() === tituloLimpio.toLowerCase()
+        );
+
+      if (conflictoOtroNombre) {
         return NextResponse.json(
           { error: 'Ya existe una campaña guardada con ese nombre. Usa un nombre distinto.' },
           { status: 400 }
         );
       }
-      const existe = historial.find((h) => h.html.trim() === htmlLimpio.trim());
-      if (existe) {
-        existe.titulo = tituloLimpio || existe.titulo;
-        existe.fecha = new Date().toISOString();
+
+      if (porId) {
+        // Actualizar la campaña existente en lugar de bloquearla como duplicada
+        porId.titulo = tituloLimpio || porId.titulo;
+        porId.html = htmlLimpio;
+        porId.fecha = new Date().toISOString();
+        historial = [porId, ...historial.filter((h) => h.id !== porId.id)];
       } else {
-        historial.unshift({
-          id: `camp_${Date.now()}`,
-          titulo: tituloLimpio || `Campaña ${new Date().toLocaleDateString('es-PE')}`,
-          html: htmlLimpio,
-          fecha: new Date().toISOString(),
-        });
+        const existeMismoHtml = historial.find((h) => h.html.trim() === htmlLimpio.trim());
+        if (existeMismoHtml) {
+          existeMismoHtml.titulo = tituloLimpio || existeMismoHtml.titulo;
+          existeMismoHtml.fecha = new Date().toISOString();
+          historial = [existeMismoHtml, ...historial.filter((h) => h.id !== existeMismoHtml.id)];
+        } else {
+          historial.unshift({
+            id: `camp_${Date.now()}`,
+            titulo: tituloLimpio || `Campaña ${new Date().toLocaleDateString('es-PE')}`,
+            html: htmlLimpio,
+            fecha: new Date().toISOString(),
+          });
+        }
       }
       historial = historial.slice(0, 20);
     }

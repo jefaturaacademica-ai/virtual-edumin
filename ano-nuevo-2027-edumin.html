@@ -15,10 +15,9 @@
       --gold-100: #fff6dc;
       --gold-200: #f6df9d;
       --gold-300: #e5c16a;
-      --gold-400: #c99d3b;
       --text-primary: #f8fafc;
-      --text-secondary: #d1d9e6;
-      --border-gold: rgba(229, 193, 106, 0.32);
+      --text-secondary: #cbd5e1;
+      --border-gold: rgba(229, 193, 106, 0.30);
       --font-display: "Playfair Display", Georgia, serif;
       --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
     }
@@ -39,35 +38,55 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .card-shell {
+    .card-frame {
       position: relative;
       width: 100%;
       max-width: 672px;
-      height: 440px;
+      height: 444px;
+      border-radius: 21.5px;
+      padding: 1.5px;
+      overflow: hidden;
+      background: rgba(229, 193, 106, 0.20);
+      box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.85);
+      opacity: 0;
+      transform: translateY(8px);
+      animation: cardEnter 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Borde luminoso en GPU (transform: rotate, 0% lag) */
+    .card-frame::before {
+      content: "";
+      position: absolute;
+      width: 160%;
+      height: 160%;
+      top: -30%;
+      left: -30%;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        transparent 290deg,
+        rgba(246, 223, 157, 0.75) 332deg,
+        rgba(255, 246, 220, 1) 352deg,
+        transparent 360deg
+      );
+      animation: spinBorder 7.5s linear infinite;
+      will-change: transform;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .card-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
       border-radius: 20px;
       overflow: hidden;
       background:
-        radial-gradient(circle at 50% 100%, rgba(229, 193, 106, 0.14) 0%, transparent 58%),
-        linear-gradient(180deg, #070d1c 0%, #091224 58%, #060b16 100%);
-      border: 1px solid var(--border-gold);
-      box-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.85);
+        radial-gradient(circle at 50% 100%, rgba(229, 193, 106, 0.12) 0%, transparent 58%),
+        linear-gradient(180deg, #081020 0%, #081020 55%, #060b16 100%);
       display: flex;
       flex-direction: column;
-      opacity: 0;
-      transform: translateY(10px);
-      animation: cardEnter 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .shine-border {
-      position: absolute;
-      top: 0;
-      left: -60%;
-      width: 55%;
-      height: 1.5px;
-      background: linear-gradient(90deg, transparent, rgba(255, 246, 220, 0.95), transparent);
-      animation: borderSweep 5.2s ease-in-out infinite;
-      pointer-events: none;
-      z-index: 6;
     }
 
     .fw-canvas {
@@ -80,138 +99,139 @@
       opacity: 0.9;
     }
 
-    /* ========== SECCIÓN 1: BIENVENID@ SOBRE EL LADO IZQUIERDO DE LA IMAGEN ========== */
-    .hero-welcome {
-      position: relative;
-      width: 100%;
-      height: 234px;
-      flex-shrink: 0;
+    /* ========== PORTADA HORIZONTAL QUE SE FUNDE SIN CORTE ========== */
+    .hero-bg-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 265px;
+      z-index: 0;
+      pointer-events: none;
       overflow: hidden;
-      display: flex;
-      align-items: center;
-      padding: 28px 34px;
+      -webkit-mask-image: linear-gradient(
+        180deg,
+        #000 0%,
+        #000 26%,
+        rgba(0, 0, 0, 0.58) 54%,
+        rgba(0, 0, 0, 0.18) 76%,
+        rgba(0, 0, 0, 0.04) 90%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        180deg,
+        #000 0%,
+        #000 26%,
+        rgba(0, 0, 0, 0.58) 54%,
+        rgba(0, 0, 0, 0.18) 76%,
+        rgba(0, 0, 0, 0.04) 90%,
+        transparent 100%
+      );
     }
 
-    .hero-welcome__img {
+    .hero-bg-layer img {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: right center;
+      object-position: right top;
       animation: slowKenBurns 18s ease-in-out infinite alternate;
-      z-index: 0;
+      will-change: transform;
     }
 
-    /* Degradado lateral para legibilidad a la izquierda y foto limpia a la derecha */
-    .hero-welcome__overlay {
+    .hero-bg-layer__side-fade {
       position: absolute;
       inset: 0;
-      z-index: 1;
-      background:
-        linear-gradient(
-          90deg,
-          rgba(7, 13, 28, 0.92) 0%,
-          rgba(7, 13, 28, 0.78) 42%,
-          rgba(7, 13, 28, 0.28) 68%,
-          rgba(7, 13, 28, 0.06) 100%
-        ),
-        linear-gradient(
-          180deg,
-          rgba(7, 13, 28, 0.14) 0%,
-          rgba(7, 13, 28, 0.08) 66%,
-          rgba(9, 18, 36, 0.96) 100%
-        );
-      pointer-events: none;
+      background: linear-gradient(
+        90deg,
+        rgba(8, 16, 32, 0.92) 0%,
+        rgba(8, 16, 32, 0.72) 40%,
+        rgba(8, 16, 32, 0.16) 66%,
+        rgba(8, 16, 32, 0.00) 100%
+      );
     }
 
-    .hero-welcome__content {
+    .hero-wrap {
+      position: relative;
+      width: 100%;
+      height: 186px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      padding: 22px 34px 28px;
+      z-index: 2;
+    }
+
+    .hero-title-box {
       position: relative;
       z-index: 2;
-      max-width: 340px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      max-width: 330px;
     }
 
-    .title-welcome {
+    .hero-title-box h1 {
       font-family: var(--font-display);
       font-size: 27px;
-      line-height: 1.18;
+      line-height: 1.2;
       font-weight: 700;
-      letter-spacing: -0.015em;
       color: #ffffff;
       text-wrap: balance;
-      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.48);
+      letter-spacing: -0.015em;
+      text-shadow: 0 3px 18px rgba(0, 0, 0, 0.68);
     }
 
-    .desc-welcome {
-      font-family: var(--font-sans);
-      font-size: 13px;
-      line-height: 1.56;
-      font-weight: 400;
-      color: var(--text-secondary);
-      text-wrap: balance;
-      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
-    }
-
-    /* ========== SEPARADOR DORADO SIN FONDO NEGRO ========== */
-    .divider-row {
-      position: relative;
-      z-index: 3;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin: 4px 34px 0;
-      height: 22px;
-      flex-shrink: 0;
-    }
-
-    .divider-line {
-      flex: 1;
-      height: 1px;
-      background: linear-gradient(
-        90deg,
-        transparent 0%,
-        rgba(229, 193, 106, 0.62) 100%
-      );
-    }
-
-    .divider-line--right {
-      background: linear-gradient(
-        90deg,
-        rgba(229, 193, 106, 0.62) 0%,
-        transparent 100%
-      );
-    }
-
-    .divider-star {
-      font-size: 11px;
-      line-height: 1;
+    .hero-title-box .accent-italic {
+      font-style: italic;
+      font-weight: 600;
       color: var(--gold-200);
-      background: transparent;
-      animation: pulseStar 2.6s ease-in-out infinite;
+      display: block;
+      font-size: 24px;
+      margin-bottom: 1px;
     }
 
-    /* ========== SECCIÓN 2: FELIZ AÑO NUEVO 2027 ========== */
-    .section-newyear {
+    .hero-title-box .brand-gold {
+      background: linear-gradient(110deg, #f6df9d 0%, #fff6dc 50%, #e5c16a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* ========== DOS SECCIONES SIMÉTRICAS ALINEADAS A LA IZQUIERDA ========== */
+    .sections-wrap {
       position: relative;
-      z-index: 3;
+      z-index: 2;
       flex: 1;
+      width: 66%;
+      max-width: 444px;
+      padding: 8px 16px 26px 34px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 14px 36px 26px;
-      gap: 8px;
+      justify-content: space-between;
+      text-align: left;
+    }
+
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+    }
+
+    .title-section {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 23px;
+      line-height: 1.18;
+      font-weight: 700;
+      color: #f8fafc;
+      text-wrap: balance;
     }
 
     .title-newyear {
       font-family: var(--font-display);
       font-style: italic;
-      font-size: 32px;
-      line-height: 1.15;
+      font-size: 28px;
+      line-height: 1.16;
       font-weight: 700;
       color: #ffffff;
       text-wrap: balance;
@@ -234,31 +254,59 @@
       animation: shimmerText 4.5s linear infinite;
     }
 
-    .desc-newyear {
+    .desc {
       font-family: var(--font-sans);
-      font-size: 13px;
-      line-height: 1.54;
+      font-size: 12.6px;
+      line-height: 1.5;
       font-weight: 400;
       color: var(--text-secondary);
-      max-width: 470px;
+      max-width: 520px;
       text-wrap: balance;
     }
 
     .signature {
-      margin-top: 4px;
+      margin-top: 10px;
       font-size: 10.5px;
       font-weight: 600;
-      letter-spacing: 0.16em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: rgba(246, 223, 157, 0.86);
       text-wrap: balance;
+    }
+
+    /* Separador limpio con destello centrado y estático (sin fondo negro) */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      height: 16px;
+      margin: 2px 0;
+      flex-shrink: 0;
+    }
+
+    .divider__line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(229, 193, 106, 0.62) 100%);
+    }
+
+    .divider__line--right {
+      background: linear-gradient(90deg, rgba(229, 193, 106, 0.62) 0%, transparent 100%);
+    }
+
+    .divider__star {
+      font-size: 11px;
+      line-height: 1;
+      color: var(--gold-200);
+      background: transparent;
     }
 
     /* ========== ANIMACIONES ========== */
     @keyframes cardEnter {
       from {
         opacity: 0;
-        transform: translateY(10px);
+        transform: translateY(8px);
       }
       to {
         opacity: 1;
@@ -276,90 +324,112 @@
       100% { background-position: 220% center; }
     }
 
-    @keyframes borderSweep {
-      0% { left: -60%; }
-      55%, 100% { left: 115%; }
-    }
-
-    @keyframes pulseStar {
-      0%, 100% { opacity: 0.45; transform: scale(0.88); }
-      50% { opacity: 1; transform: scale(1.22); }
+    @keyframes spinBorder {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
 
     @media (max-width: 520px) {
+      .card-frame {
+        height: auto;
+        min-height: 444px;
+      }
+
       .card-shell {
         height: auto;
-        min-height: 440px;
+        min-height: 441px;
       }
 
-      .hero-welcome {
-        height: 220px;
-        padding: 22px 20px;
+      .hero-wrap {
+        height: 175px;
+        padding: 20px 22px 24px;
       }
 
-      .title-welcome {
+      .hero-title-box h1 {
         font-size: 22px;
       }
 
+      .hero-title-box .accent-italic {
+        font-size: 20px;
+      }
+
+      .sections-wrap {
+        width: 100%;
+        max-width: none;
+        padding: 12px 20px 22px;
+      }
+
+      .title-section {
+        font-size: 20px;
+      }
+
       .title-newyear {
-        font-size: 26px;
-      }
-
-      .divider-row {
-        margin: 4px 20px 0;
-      }
-
-      .section-newyear {
-        padding: 16px 20px 24px;
+        font-size: 24px;
       }
     }
   </style>
 </head>
 <body>
+  <div class="card-frame">
   <main class="card-shell">
-    <div class="shine-border" aria-hidden="true"></div>
     <canvas class="fw-canvas" id="fireworks" aria-hidden="true"></canvas>
 
-    <!-- Sección 1: Bienvenid@ sobre el lado izquierdo de la imagen -->
-    <section class="hero-welcome" aria-label="Bienvenida al aula virtual de EDUMIN">
+    <!-- Capa de imagen extendida que se funde gradualmente sin ningún corte -->
+    <div class="hero-bg-layer" aria-hidden="true">
       <img
-        class="hero-welcome__img"
         src="https://wluuomwkxywpfotbngwf.supabase.co/storage/v1/object/public/portadas/hero/portada_1798559460367_1lyjcr.jpg"
-        alt="Bienvenid@ a EDUMIN"
+        alt=""
       />
-      <div class="hero-welcome__overlay" aria-hidden="true"></div>
-
-      <div class="hero-welcome__content">
-        <h1 class="title-welcome">Bienvenid@ a tu nueva aula virtual de EDUMIN</h1>
-        <p class="desc-welcome">
-          Ingresa con tus credenciales para continuar tu formación en un espacio renovado, claro y fácil de usar.
-        </p>
-      </div>
-    </section>
-
-    <!-- Separador dorado limpio (sin fondo negro detrás del destello) -->
-    <div class="divider-row" aria-hidden="true">
-      <span class="divider-line"></span>
-      <span class="divider-star">✦</span>
-      <span class="divider-line divider-line--right"></span>
+      <div class="hero-bg-layer__side-fade"></div>
     </div>
 
-    <!-- Sección 2: Feliz Año Nuevo 2027 -->
-    <section class="section-newyear" aria-label="Saludo de Feliz Año Nuevo 2027">
-      <h2 class="title-newyear">
-        ¡Feliz Año Nuevo <span class="gold-shimmer">2027</span>!
-      </h2>
-      <p class="desc-newyear">
-        Que este nuevo año te traiga salud, nuevos retos y grandes logros profesionales junto a toda nuestra comunidad.
-      </p>
-      <div class="signature">Con aprecio, equipo EDUMIN</div>
-    </section>
+    <!-- Portada horizontal con título estilizado a la izquierda -->
+    <header class="hero-wrap" aria-label="Bienvenid@ a tu nueva aula virtual de EDUMIN">
+      <div class="hero-title-box">
+        <h1>
+          <span class="accent-italic">Bienvenid@</span>
+          a tu nueva aula virtual de <span class="brand-gold">EDUMIN</span>
+        </h1>
+      </div>
+    </header>
+
+    <!-- Dos secciones simétricas -->
+    <div class="sections-wrap">
+      <section class="section-block" aria-label="Acceso al aula virtual">
+        <h2 class="title-section">Tu espacio de aprendizaje renovado</h2>
+        <p class="desc">
+          Ingresa con tus credenciales para continuar tu formación en un espacio renovado, claro y fácil de usar.
+        </p>
+      </section>
+
+      <div class="divider" aria-hidden="true">
+        <span class="divider__line"></span>
+        <span class="divider__star">✦</span>
+        <span class="divider__line divider__line--right"></span>
+      </div>
+
+      <section class="section-block" aria-label="Saludo de Feliz Año Nuevo 2027">
+        <h2 class="title-newyear">¡Feliz Año Nuevo <span class="gold-shimmer">2027</span>!</h2>
+        <p class="desc">
+          Te deseamos un año lleno de bienestar, nuevos aprendizajes y grandes logros en tu carrera profesional.
+        </p>
+        <div class="signature">Con aprecio, equipo EDUMIN</div>
+      </section>
+    </div>
   </main>
+  </div>
 
   <script>
     const canvas = document.getElementById('fireworks');
     const ctx = canvas.getContext('2d');
-    const colors = ['#fff6dc', '#f6df9d', '#e5c16a', '#ffd27d', '#ffffff'];
+    const palettes = [
+      ['#fff6dc', '#f6df9d', '#e5c16a'], // Dorado champagne
+      ['#ffffff', '#818cf8', '#a5b4fc'], // Índigo EDUMIN luminoso
+      ['#fff1f2', '#fda4af', '#fbbf24'], // Rosa dorado y ámbar
+      ['#ecfeff', '#67e8f9', '#fbbf24'], // Cian brillante y oro
+      ['#fef08a', '#fb923c', '#f8fafc'], // Ámbar festivo
+    ];
+    const rockets = [];
     const particles = [];
     const embers = [];
 
@@ -371,41 +441,61 @@
 
     function initEmbers() {
       embers.length = 0;
-      for (let i = 0; i < 22; i++) {
+      for (let i = 0; i < 18; i++) {
         embers.push({
           x: Math.random() * canvas.width,
           y: Math.random() * canvas.height,
-          r: 0.8 + Math.random() * 1.7,
-          vy: -0.15 - Math.random() * 0.32,
-          vx: (Math.random() - 0.5) * 0.22,
-          alpha: 0.22 + Math.random() * 0.5,
+          r: 0.8 + Math.random() * 1.5,
+          vy: -0.16 - Math.random() * 0.28,
+          vx: (Math.random() - 0.5) * 0.18,
+          alpha: 0.2 + Math.random() * 0.45,
           phase: Math.random() * Math.PI * 2,
         });
       }
     }
 
-    function spawnBurst(x, y) {
-      const count = 30;
-      const color = colors[Math.floor(Math.random() * colors.length)];
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.16;
-        const speed = 0.65 + Math.random() * 2.05;
-        particles.push({
-          x,
-          y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          life: 1,
-          decay: 0.012 + Math.random() * 0.012,
-          r: 1 + Math.random() * 1.5,
-          color: i % 3 === 0 ? '#fff9e6' : color,
-        });
+    function spawnRocket(targetX, targetY) {
+      rockets.push({
+        x: targetX + (Math.random() - 0.5) * 18,
+        y: canvas.height + 6,
+        tx: targetX,
+        ty: targetY,
+        vy: -3.8 - Math.random() * 1.2,
+        trail: [],
+        palette: palettes[Math.floor(Math.random() * palettes.length)],
+      });
+    }
+
+    function spawnBurst(x, y, palette) {
+      const pSet = palette || palettes[Math.floor(Math.random() * palettes.length)];
+      const rings = [
+        { count: 24, speedMin: 2.3, speedMax: 3.9, r: 2.1 },
+        { count: 14, speedMin: 1.0, speedMax: 1.9, r: 1.5 },
+      ];
+      for (const ring of rings) {
+        for (let i = 0; i < ring.count; i++) {
+          const angle = (Math.PI * 2 * i) / ring.count + (Math.random() - 0.5) * 0.14;
+          const speed = ring.speedMin + Math.random() * (ring.speedMax - ring.speedMin);
+          particles.push({
+            x,
+            y,
+            px: x,
+            py: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: 0.011 + Math.random() * 0.009,
+            r: ring.r,
+            color: pSet[i % pSet.length],
+          });
+        }
       }
     }
 
     function tick(t) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+      // Partículas champagne flotantes (sin shadowBlur para 60fps)
       for (const e of embers) {
         e.y += e.vy;
         e.x += e.vx + Math.sin(t * 0.001 + e.phase) * 0.12;
@@ -413,20 +503,53 @@
           e.y = canvas.height + 10;
           e.x = Math.random() * canvas.width;
         }
-        const twinkle = 0.55 + 0.45 * Math.sin(t * 0.0025 + e.phase);
+        const twinkle = 0.5 + 0.5 * Math.sin(t * 0.0025 + e.phase);
         ctx.beginPath();
         ctx.fillStyle = `rgba(246, 223, 157, ${(e.alpha * twinkle).toFixed(3)})`;
         ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
         ctx.fill();
       }
 
+      // Cohetes subiendo por el lado derecho
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const rk = rockets[i];
+        rk.trail.push({ x: rk.x, y: rk.y });
+        if (rk.trail.length > 8) rk.trail.shift();
+
+        rk.x += (rk.tx - rk.x) * 0.04;
+        rk.y += rk.vy;
+
+        for (let j = 0; j < rk.trail.length; j++) {
+          const pt = rk.trail[j];
+          const a = (j / rk.trail.length) * 0.5;
+          ctx.beginPath();
+          ctx.fillStyle = `rgba(246, 223, 157, ${a.toFixed(3)})`;
+          ctx.arc(pt.x, pt.y, 1.0 + (j / rk.trail.length) * 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.fillStyle = '#fff9e6';
+        ctx.arc(rk.x, rk.y, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (rk.y <= rk.ty) {
+          spawnBurst(rk.x, rk.y, rk.palette);
+          rockets.splice(i, 1);
+        }
+      }
+
+      // Estallidos brillantes sin shadowBlur (doble trazo ligero GPU-friendly)
+      ctx.lineCap = 'round';
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
+        p.px = p.x;
+        p.py = p.y;
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.022;
-        p.vx *= 0.985;
-        p.vy *= 0.985;
+        p.vy += 0.026;
+        p.vx *= 0.982;
+        p.vy *= 0.982;
         p.life -= p.decay;
 
         if (p.life <= 0) {
@@ -434,16 +557,26 @@
           continue;
         }
 
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.fillStyle = p.color;
-        ctx.shadowColor = '#e5c16a';
-        ctx.shadowBlur = 8;
+        const alpha = Math.max(0, p.life);
+        ctx.strokeStyle = p.color;
+
+        // Halo suave ligero (reemplaza shadowBlur)
+        ctx.globalAlpha = alpha * 0.24;
+        ctx.lineWidth = p.r * 2.6;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        ctx.moveTo(p.px, p.py);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+
+        // Núcleo nítido
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = p.r;
+        ctx.beginPath();
+        ctx.moveTo(p.px, p.py);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
       }
+      ctx.globalAlpha = 1;
 
       requestAnimationFrame(tick);
     }
@@ -455,13 +588,15 @@
       initEmbers();
     });
 
-    setTimeout(() => spawnBurst(canvas.width * 0.80, canvas.height * 0.72), 400);
-    setTimeout(() => spawnBurst(canvas.width * 0.20, canvas.height * 0.76), 1150);
+    // Fuegos artificiales grandes y coloridos en la zona media-baja derecha
+    spawnBurst(canvas.width * 0.81, canvas.height * 0.72, palettes[0]);
+    setTimeout(() => spawnRocket(canvas.width * 0.75, canvas.height * 0.64), 300);
+    setTimeout(() => spawnRocket(canvas.width * 0.87, canvas.height * 0.79), 850);
     setInterval(() => {
-      const x = canvas.width * (0.14 + Math.random() * 0.72);
-      const y = canvas.height * (0.58 + Math.random() * 0.32);
-      spawnBurst(x, y);
-    }, 2400);
+      const tx = canvas.width * (0.71 + Math.random() * 0.21);
+      const ty = canvas.height * (0.60 + Math.random() * 0.24);
+      spawnRocket(tx, ty);
+    }, 1450);
 
     requestAnimationFrame(tick);
   </script>
