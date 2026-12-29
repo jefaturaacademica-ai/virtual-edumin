@@ -233,6 +233,7 @@ function CertificadoMiniatura({
   overlayVisible = false,
   overlayMensaje,
   onOverlayAutoHide,
+  onOverlayToggle,
   onPreview,
   esOscuro = true,
 }: {
@@ -256,6 +257,7 @@ function CertificadoMiniatura({
   overlayVisible?: boolean;
   overlayMensaje?: string;
   onOverlayAutoHide?: () => void;
+  onOverlayToggle?: () => void;
   onPreview?: () => void;
   esOscuro?: boolean;
 }) {
@@ -316,6 +318,19 @@ function CertificadoMiniatura({
         onClick={onPreview}
         className="w-full text-left cursor-pointer focus:outline-none block"
         title={`Vista previa de ${tituloAccesible}`}
+      >
+        {contenido}
+      </button>
+    );
+  }
+
+  if (onOverlayToggle && overlayMensaje) {
+    return (
+      <button
+        type="button"
+        onClick={onOverlayToggle}
+        className="w-full text-left cursor-pointer focus:outline-none block"
+        aria-label={overlayMensaje}
       >
         {contenido}
       </button>
@@ -1756,8 +1771,7 @@ function CertificadosContent() {
                   return (
                     <div
                       key={dip.id}
-                      onClick={() => setTarjetaOverlayId(prev => prev === overlayKeyDipBloq ? null : overlayKeyDipBloq)}
-                      className={`rounded-2xl overflow-hidden relative flex flex-col justify-between transition-all border cursor-pointer ${esOscuro ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}
+                      className={`rounded-2xl overflow-hidden relative flex flex-col justify-between transition-all border ${esOscuro ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}
                     >
                       <CertificadoMiniatura
                         tipo="DIPLOMA"
@@ -1776,6 +1790,7 @@ function CertificadosContent() {
                         overlayVisible={tarjetaOverlayId === overlayKeyDipBloq}
                         overlayMensaje="Este certificado se habilitará automáticamente al completar el pago de tus cuotas."
                         onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyDipBloq ? null : prev)}
+                        onOverlayToggle={() => setTarjetaOverlayId(prev => prev === overlayKeyDipBloq ? null : overlayKeyDipBloq)}
                         esOscuro={esOscuro}
                       />
 
@@ -1808,7 +1823,6 @@ function CertificadosContent() {
                           href={whatsappCuotaDipUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
                           className="w-full text-xs font-bold px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white shadow-sm shadow-purple-600/20 transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <span>Pagar cuota</span>
@@ -1824,8 +1838,7 @@ function CertificadosContent() {
                 return (
                   <div
                     key={dip.id}
-                    onClick={() => setTarjetaOverlayId(prev => prev === overlayKeyDipProg ? null : overlayKeyDipProg)}
-                    className={`border rounded-2xl overflow-hidden relative flex flex-col justify-between transition-all cursor-pointer ${esOscuro ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}
+                    className={`border rounded-2xl overflow-hidden relative flex flex-col justify-between transition-all ${esOscuro ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'}`}
                   >
                     <CertificadoMiniatura
                       tipo="DIPLOMA"
@@ -1842,6 +1855,7 @@ function CertificadosContent() {
                       overlayVisible={tarjetaOverlayId === overlayKeyDipProg}
                       overlayMensaje="Aprueba todos los módulos del diplomado para habilitar tu diploma."
                       onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyDipProg ? null : prev)}
+                      onOverlayToggle={() => setTarjetaOverlayId(prev => prev === overlayKeyDipProg ? null : overlayKeyDipProg)}
                       esOscuro={esOscuro}
                     />
 
@@ -1862,7 +1876,6 @@ function CertificadosContent() {
 
                       <Link
                         href="/dashboard/diplomados"
-                        onClick={(e) => e.stopPropagation()}
                         className="w-full font-bold py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-1.5 text-xs bg-amber-600 hover:bg-amber-700 text-white shadow-sm cursor-pointer"
                       >
                         <span>Ir a mis diplomados</span>
@@ -1962,12 +1975,11 @@ function CertificadosContent() {
                           return (
                             <div
                               key={cert.id}
-                              onClick={cert.bloqueadoPorCuota ? () => setTarjetaOverlayId(prev => prev === overlayKeyMod ? null : overlayKeyMod) : undefined}
                               className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition-all ${
                                 cert.bloqueadoPorCuota
                                   ? esOscuro
-                                    ? 'bg-slate-900/80 border-slate-800 cursor-pointer'
-                                    : 'bg-white border-slate-200 shadow-sm cursor-pointer'
+                                    ? 'bg-slate-900/80 border-slate-800'
+                                    : 'bg-white border-slate-200 shadow-sm'
                                   : esOscuro
                                     ? 'bg-slate-900/80 border-slate-800 hover:border-indigo-500/40'
                                     : 'bg-white border-slate-200 hover:border-indigo-300 shadow-sm'
@@ -1991,6 +2003,7 @@ function CertificadosContent() {
                                 overlayVisible={Boolean(cert.bloqueadoPorCuota) && tarjetaOverlayId === overlayKeyMod}
                                 overlayMensaje={cert.bloqueadoPorCuota ? 'Este certificado se habilitará automáticamente al completar el pago de tus cuotas.' : undefined}
                                 onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyMod ? null : prev)}
+                                onOverlayToggle={cert.bloqueadoPorCuota ? () => setTarjetaOverlayId(prev => prev === overlayKeyMod ? null : overlayKeyMod) : undefined}
                                 onPreview={cert.bloqueadoPorCuota ? undefined : abrirPreviewMod}
                                 esOscuro={esOscuro}
                               />
@@ -2034,7 +2047,6 @@ function CertificadosContent() {
                                     href={whatsappCuotaModUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    onClick={(e) => e.stopPropagation()}
                                     className="w-full inline-flex items-center justify-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
                                   >
                                     <span>Pagar cuota</span>
@@ -2350,10 +2362,7 @@ function CertificadosContent() {
                 <Fragment key={`slot-${dipSlot?.id || slotIdx}`}>
                 {/* Tarjeta CIP */}
                 <div
-                  onClick={!cipEmitido ? () => setTarjetaOverlayId(prev => prev === overlayKeyCip ? null : overlayKeyCip) : undefined}
                   className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition-all ${
-                    !cipEmitido ? 'cursor-pointer ' : ''
-                  }${
                     esOscuro
                       ? 'bg-slate-900/80 border-slate-800 hover:border-indigo-500/40'
                       : 'bg-white border-slate-200 hover:border-indigo-300 shadow-sm'
@@ -2376,6 +2385,7 @@ function CertificadosContent() {
                     overlayVisible={!cipEmitido && tarjetaOverlayId === overlayKeyCip}
                     overlayMensaje={!cipEmitido ? overlayMsgCip : undefined}
                     onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyCip ? null : prev)}
+                    onOverlayToggle={!cipEmitido ? () => setTarjetaOverlayId(prev => prev === overlayKeyCip ? null : overlayKeyCip) : undefined}
                     onPreview={cipEmitido && !cipPdfUrl ? () => abrirVistaPrevia({
                       titulo: certCipDb.programa_titulo || 'Certificación CIP',
                       subtitulo: 'Colegio de Ingenieros del Perú (CIP)',
@@ -2533,7 +2543,6 @@ function CertificadosContent() {
                           href={waCipUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
                           className="w-full bg-slate-600 hover:bg-slate-700 text-white font-bold py-2.5 px-3.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs cursor-pointer"
                         >
                           <span>Adquirir certificación</span>
@@ -2542,7 +2551,6 @@ function CertificadosContent() {
                       ) : dipEnProgresoSlot ? (
                         <Link
                           href="/dashboard/diplomados"
-                          onClick={(e) => e.stopPropagation()}
                           className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs cursor-pointer"
                         >
                           <span>Ir a mis diplomados</span>
@@ -2553,7 +2561,6 @@ function CertificadosContent() {
                           href={waCuotaSlotUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
                           className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs cursor-pointer"
                         >
                           <span>Pagar cuota</span>
@@ -2561,10 +2568,7 @@ function CertificadosContent() {
                         </a>
                       ) : (
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            abrirModal('CIP', tituloDipSlot, diplomadosElegiblesSlot, Boolean(slot.esRenovable));
-                          }}
+                          onClick={() => abrirModal('CIP', tituloDipSlot, diplomadosElegiblesSlot, Boolean(slot.esRenovable))}
                           className="w-full font-bold py-2.5 rounded-xl transition-all flex items-center justify-center gap-1.5 text-xs bg-sky-600 hover:bg-sky-700 text-white shadow-sm cursor-pointer"
                         >
                           <Send className="w-3.5 h-3.5" />
@@ -2577,10 +2581,7 @@ function CertificadosContent() {
 
                 {/* Tarjeta MIAMI */}
                 <div
-                  onClick={!miamiEmitido ? () => setTarjetaOverlayId(prev => prev === overlayKeyMiami ? null : overlayKeyMiami) : undefined}
                   className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition-all ${
-                    !miamiEmitido ? 'cursor-pointer ' : ''
-                  }${
                     esOscuro
                       ? 'bg-slate-900/80 border-slate-800 hover:border-indigo-500/40'
                       : 'bg-white border-slate-200 hover:border-indigo-300 shadow-sm'
@@ -2602,6 +2603,7 @@ function CertificadosContent() {
                     overlayVisible={!miamiEmitido && tarjetaOverlayId === overlayKeyMiami}
                     overlayMensaje={!miamiEmitido ? overlayMsgMiami : undefined}
                     onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyMiami ? null : prev)}
+                    onOverlayToggle={!miamiEmitido ? () => setTarjetaOverlayId(prev => prev === overlayKeyMiami ? null : overlayKeyMiami) : undefined}
                     onPreview={miamiEmitido && !miamiPdfUrl ? () => abrirVistaPrevia({
                       titulo: certMiamiDb.programa_titulo || 'Certificación MIAMI',
                       subtitulo: miamiModulosEn[0] || 'San Ignacio University (Miami, Florida)',
@@ -2761,7 +2763,6 @@ function CertificadosContent() {
                           href={waMiamiUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
                           className="w-full bg-slate-600 hover:bg-slate-700 text-white font-bold py-2.5 px-3.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs cursor-pointer"
                         >
                           <span>Adquirir certificación</span>
@@ -2770,7 +2771,6 @@ function CertificadosContent() {
                       ) : dipEnProgresoSlot ? (
                         <Link
                           href="/dashboard/diplomados"
-                          onClick={(e) => e.stopPropagation()}
                           className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs cursor-pointer"
                         >
                           <span>Ir a mis diplomados</span>
@@ -2781,7 +2781,6 @@ function CertificadosContent() {
                           href={waCuotaSlotUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
                           className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 px-4 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs cursor-pointer"
                         >
                           <span>Pagar cuota</span>
@@ -2789,10 +2788,7 @@ function CertificadosContent() {
                         </a>
                       ) : (
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            abrirModal('MIAMI', tituloDipSlot, diplomadosElegiblesSlot, Boolean(slot.esRenovable));
-                          }}
+                          onClick={() => abrirModal('MIAMI', tituloDipSlot, diplomadosElegiblesSlot, Boolean(slot.esRenovable))}
                           className="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs cursor-pointer"
                         >
                           <Send className="w-3.5 h-3.5" />
@@ -2808,8 +2804,7 @@ function CertificadosContent() {
                   const overlayKeyCipExtra = `cip-extra-${dipSlot?.id || slotIdx}`;
                   return (
                     <div
-                      onClick={() => setTarjetaOverlayId(prev => prev === overlayKeyCipExtra ? null : overlayKeyCipExtra)}
-                      className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition-all cursor-pointer ${
+                      className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition-all ${
                         esOscuro
                           ? 'bg-slate-900/80 border-slate-800 hover:border-indigo-500/40'
                           : 'bg-white border-slate-200 hover:border-indigo-300 shadow-sm'
@@ -2830,6 +2825,7 @@ function CertificadosContent() {
                         overlayVisible={tarjetaOverlayId === overlayKeyCipExtra}
                         overlayMensaje="Ya usaste el beneficio CIP incluido en tu paquete. Puedes adquirir una certificación adicional para otro diplomado."
                         onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyCipExtra ? null : prev)}
+                        onOverlayToggle={() => setTarjetaOverlayId(prev => prev === overlayKeyCipExtra ? null : overlayKeyCipExtra)}
                         esOscuro={esOscuro}
                       />
                       <div className="p-5 flex-1 flex flex-col justify-between gap-4">
@@ -2850,7 +2846,6 @@ function CertificadosContent() {
                           href={waCipUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
                           className="w-full bg-slate-600 hover:bg-slate-700 text-white font-bold py-2.5 px-3.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs cursor-pointer"
                         >
                           <span>Adquirir certificación</span>
@@ -2866,8 +2861,7 @@ function CertificadosContent() {
                   const overlayKeyMiamiExtra = `miami-extra-${dipSlot?.id || slotIdx}`;
                   return (
                     <div
-                      onClick={() => setTarjetaOverlayId(prev => prev === overlayKeyMiamiExtra ? null : overlayKeyMiamiExtra)}
-                      className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition-all cursor-pointer ${
+                      className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition-all ${
                         esOscuro
                           ? 'bg-slate-900/80 border-slate-800 hover:border-indigo-500/40'
                           : 'bg-white border-slate-200 hover:border-indigo-300 shadow-sm'
@@ -2888,6 +2882,7 @@ function CertificadosContent() {
                         overlayVisible={tarjetaOverlayId === overlayKeyMiamiExtra}
                         overlayMensaje="Ya usaste el beneficio internacional incluido en tu paquete. Puedes adquirir una certificación adicional para otro diplomado."
                         onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyMiamiExtra ? null : prev)}
+                        onOverlayToggle={() => setTarjetaOverlayId(prev => prev === overlayKeyMiamiExtra ? null : overlayKeyMiamiExtra)}
                         esOscuro={esOscuro}
                       />
                       <div className="p-5 flex-1 flex flex-col justify-between gap-4">
@@ -2908,7 +2903,6 @@ function CertificadosContent() {
                           href={waMiamiUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
                           className="w-full bg-slate-600 hover:bg-slate-700 text-white font-bold py-2.5 px-3.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs cursor-pointer"
                         >
                           <span>Adquirir certificación</span>
@@ -2925,17 +2919,22 @@ function CertificadosContent() {
               {/* Tarjeta DreamBuilder (solo visible si el paquete del estudiante la incluye) */}
               {incluyeDreambuilderEstudiante && (
                 <div
-                  onClick={() => window.open(dreambuilderUrl, '_blank', 'noopener,noreferrer')}
-                  className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition-all cursor-pointer ${
+                  className={`rounded-2xl overflow-hidden border flex flex-col justify-between transition-all ${
                     esOscuro
                       ? 'bg-slate-900/80 border-slate-800 hover:border-indigo-500/40'
                       : 'bg-white border-slate-200 hover:border-indigo-300 shadow-sm'
                   }`}
                 >
                   {/* Miniatura A4 horizontal del portal DreamBuilder sobre fondo neutro uniforme */}
-                  <div className={`relative w-full h-48 sm:h-52 border-b flex items-center justify-center p-3 overflow-hidden transition-colors ${
-                    esOscuro ? 'bg-slate-950/75 border-slate-800/90' : 'bg-slate-100/85 border-slate-200/80'
-                  }`}>
+                  <a
+                    href={dreambuilderUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`relative w-full h-48 sm:h-52 border-b flex items-center justify-center p-3 overflow-hidden transition-colors cursor-pointer ${
+                      esOscuro ? 'bg-slate-950/75 border-slate-800/90' : 'bg-slate-100/85 border-slate-200/80'
+                    }`}
+                    title="Ingresar al portal DreamBuilder"
+                  >
                     <div className="relative h-full aspect-[297/210] max-w-full bg-white rounded-md shadow-md border border-slate-200/70 overflow-hidden">
                       {!dreambuilderCargada && (
                         <div className="absolute inset-0 z-20 bg-slate-100 dark:bg-slate-900 flex items-center justify-center pointer-events-none">
@@ -2951,7 +2950,7 @@ function CertificadosContent() {
                         className="h-full w-full object-cover object-top"
                       />
                     </div>
-                  </div>
+                  </a>
 
                   <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                     <div className="space-y-2.5">
@@ -2972,7 +2971,6 @@ function CertificadosContent() {
                       href={dreambuilderUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
                       className="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 text-xs cursor-pointer"
                     >
                       <Rocket className="w-4 h-4" /> Ingresar al portal
