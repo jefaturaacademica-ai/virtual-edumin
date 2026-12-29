@@ -87,7 +87,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
         const nom = profile.nombres || '';
         const ape = profile.apellidos || '';
         const userDni = profile.dni_ce || profile.dni || '';
-        const paq = profile.paquete_adquirido || 'PROGRAMA FULL';
+        const paq = profile.paquete_nombre || profile.paquete_adquirido || '';
         const rolesObj = profile.roles && typeof profile.roles === 'object' ? profile.roles : null;
         const rol = rolesObj?.administrativo || rolesObj?.academico || profile.role || 'ESTUDIANTE';
         const foto = profile.foto_perfil || null;

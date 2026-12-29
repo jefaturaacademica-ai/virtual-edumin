@@ -917,10 +917,16 @@ export default function PerfilEstudiante() {
                         <label className={`block text-sm font-semibold mb-1.5 ${esOscuro ? 'text-slate-300' : 'text-slate-700'}`}>
                           Número de celular
                         </label>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap sm:flex-nowrap gap-2">
                           <select
-                            value={codigoPaisCelular}
-                            onChange={(e) => setCodigoPaisCelular(e.target.value)}
+                            value={codigoPaisCelular && !LISTA_PAISES.some((p) => p.dialCode === codigoPaisCelular) ? 'OTRO' : codigoPaisCelular}
+                            onChange={(e) => {
+                              if (e.target.value === 'OTRO') {
+                                setCodigoPaisCelular('+');
+                              } else {
+                                setCodigoPaisCelular(e.target.value);
+                              }
+                            }}
                             className={`w-36 border rounded-xl px-2.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer shrink-0 ${esOscuro ? 'bg-slate-950 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-800'}`}
                           >
                             <option value="">Sin código</option>
@@ -929,7 +935,20 @@ export default function PerfilEstudiante() {
                                 {p.nombre} ({p.dialCode})
                               </option>
                             ))}
+                            <option value="OTRO">Otro</option>
                           </select>
+                          {codigoPaisCelular && !LISTA_PAISES.some((p) => p.dialCode === codigoPaisCelular) && (
+                            <input
+                              type="text"
+                              placeholder="+44"
+                              value={codigoPaisCelular}
+                              onChange={(e) => {
+                                const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                                setCodigoPaisCelular(`+${digits}`);
+                              }}
+                              className={`w-20 shrink-0 border rounded-xl px-2.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600 tabular-nums ${esOscuro ? 'bg-slate-950 border-slate-800 text-slate-100' : 'bg-slate-50 border-slate-200 text-slate-800'}`}
+                            />
+                          )}
                           <input 
                             type="tel" 
                             placeholder="Ej. 912345678"

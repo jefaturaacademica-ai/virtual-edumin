@@ -576,8 +576,8 @@ export default function PagosEstudiantePage() {
               ) : (
                 <>
                   {creditoActivo && (
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 text-xs">
-                      <div className="flex-1 min-w-0 space-y-1.5">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-center bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 text-xs">
+                      <div className="lg:col-span-6 min-w-0 space-y-1.5">
                         <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">
                           Programa
                         </span>
@@ -585,9 +585,9 @@ export default function PagosEstudiantePage() {
                           {creditoActivo.programa || 'Programa asignado'}
                         </strong>
                         <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                          {(creditoActivo.paquete_snapshot?.nombre || creditoActivo.paquete_nombre || creditoActivo.paquete_id || creditoActivo.paquete) && (
+                          {(creditoActivo.paquete_snapshot?.nombre || creditoActivo.paquete_nombre) && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70">
-                              {creditoActivo.paquete_snapshot?.nombre || creditoActivo.paquete_nombre || creditoActivo.paquete_id || creditoActivo.paquete}
+                              {creditoActivo.paquete_snapshot?.nombre || creditoActivo.paquete_nombre}
                             </span>
                           )}
                           {creditoActivo.nro_pagare && (
@@ -597,7 +597,7 @@ export default function PagosEstudiantePage() {
                           )}
                         </div>
                       </div>
-                      <div className="grid grid-cols-3 gap-4 sm:gap-7 lg:shrink-0 lg:text-right border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-slate-800 pt-3 lg:pt-0 lg:pl-6">
+                      <div className="lg:col-span-6 grid grid-cols-3 gap-4 sm:gap-6">
                         <div>
                           <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">Monto total</span>
                           <strong className="text-sm font-bold tabular-nums text-slate-900 dark:text-white whitespace-nowrap">
