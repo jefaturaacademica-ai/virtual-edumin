@@ -301,6 +301,9 @@ function calcularTiempoEmpleadoExamen(inicioIso?: string | null, finIso?: string
   const finMs = new Date(finIso).getTime();
   if (Number.isNaN(inicioMs) || Number.isNaN(finMs)) return 'No registrado';
   const totalSeg = Math.max(0, Math.round((finMs - inicioMs) / 1000));
+  if (totalSeg === 0) {
+    return '—';
+  }
   const horas = Math.floor(totalSeg / 3600);
   const minutos = Math.floor((totalSeg % 3600) / 60);
   const segundos = totalSeg % 60;
