@@ -234,6 +234,8 @@ function CertificadoMiniatura({
   overlayMensaje,
   onOverlayAutoHide,
   onOverlayToggle,
+  onAction,
+  actionTitle,
   onPreview,
   esOscuro = true,
 }: {
@@ -258,6 +260,8 @@ function CertificadoMiniatura({
   overlayMensaje?: string;
   onOverlayAutoHide?: () => void;
   onOverlayToggle?: () => void;
+  onAction?: () => void;
+  actionTitle?: string;
   onPreview?: () => void;
   esOscuro?: boolean;
 }) {
@@ -318,6 +322,20 @@ function CertificadoMiniatura({
         onClick={onPreview}
         className="w-full text-left cursor-pointer focus:outline-none block"
         title={`Vista previa de ${tituloAccesible}`}
+      >
+        {contenido}
+      </button>
+    );
+  }
+
+  if (onAction) {
+    return (
+      <button
+        type="button"
+        onClick={onAction}
+        className="w-full text-left cursor-pointer focus:outline-none block"
+        title={actionTitle}
+        aria-label={actionTitle}
       >
         {contenido}
       </button>
@@ -2336,6 +2354,7 @@ function CertificadosContent() {
                 const waMiamiUrl = `https://wa.me/51980694497?text=${encodeURIComponent(`Hola, deseo información de costos para adquirir la Certificación Internacional (Miami) del diplomado: ${limpiarTituloDiplomado(tituloDipSlot)}.`)}`;
                 const waCuotaSlotUrl = `https://wa.me/51980694497?text=${encodeURIComponent(`Hola EDUMIN, deseo orientación para regularizar mis cuotas de ${limpiarTituloDiplomado(tituloDipSlot)} y habilitar mi certificación.`)}`;
 
+                const cipPorSolicitar = !cipEmitido && !cipPendiente && Boolean(slot.incluidoCip) && !dipEnProgresoSlot && !dipBloqueadoPorCuotaSlot;
                 const overlayKeyCip = `cip-${dipSlot?.id || slotIdx}`;
                 const overlayMsgCip = cipPendiente
                   ? 'Tu solicitud fue recibida y está en proceso de validación y emisión.'
@@ -2345,8 +2364,9 @@ function CertificadosContent() {
                       ? 'Aprueba todos los módulos del diplomado para poder solicitar esta certificación.'
                       : dipBloqueadoPorCuotaSlot
                         ? 'Este certificado se habilitará automáticamente al completar el pago de tus cuotas.'
-                        : 'Tu diplomado está completo. Haz clic en el botón inferior para solicitar tu certificado.';
+                        : undefined;
 
+                const miamiPorSolicitar = !miamiEmitido && !miamiPendiente && Boolean(slot.incluidoMiami) && !dipEnProgresoSlot && !dipBloqueadoPorCuotaSlot;
                 const overlayKeyMiami = `miami-${dipSlot?.id || slotIdx}`;
                 const overlayMsgMiami = miamiPendiente
                   ? 'Tu solicitud fue recibida y está en proceso de validación y emisión.'
@@ -2356,7 +2376,7 @@ function CertificadosContent() {
                       ? 'Aprueba todos los módulos del diplomado para poder solicitar esta certificación.'
                       : dipBloqueadoPorCuotaSlot
                         ? 'Este certificado se habilitará automáticamente al completar el pago de tus cuotas.'
-                        : 'Tu diplomado está completo. Haz clic en el botón inferior para solicitar tu certificado.';
+                        : undefined;
 
                 return (
                 <Fragment key={`slot-${dipSlot?.id || slotIdx}`}>
@@ -2382,10 +2402,12 @@ function CertificadosContent() {
                     diseno={modeloCip.disenoCoordenadas}
                     incluyeQr={cipEmitido && !cipPdfUrl ? modeloCip.incluyeQr !== false : false}
                     difuminado={!cipEmitido}
-                    overlayVisible={!cipEmitido && tarjetaOverlayId === overlayKeyCip}
-                    overlayMensaje={!cipEmitido ? overlayMsgCip : undefined}
+                    overlayVisible={!cipEmitido && !cipPorSolicitar && tarjetaOverlayId === overlayKeyCip}
+                    overlayMensaje={!cipEmitido && !cipPorSolicitar ? overlayMsgCip : undefined}
                     onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyCip ? null : prev)}
-                    onOverlayToggle={!cipEmitido ? () => setTarjetaOverlayId(prev => prev === overlayKeyCip ? null : overlayKeyCip) : undefined}
+                    onOverlayToggle={!cipEmitido && !cipPorSolicitar ? () => setTarjetaOverlayId(prev => prev === overlayKeyCip ? null : overlayKeyCip) : undefined}
+                    onAction={cipPorSolicitar ? () => abrirModal('CIP', tituloDipSlot, diplomadosElegiblesSlot, Boolean(slot.esRenovable)) : undefined}
+                    actionTitle={cipPorSolicitar ? 'Solicitar certificación CIP' : undefined}
                     onPreview={cipEmitido && !cipPdfUrl ? () => abrirVistaPrevia({
                       titulo: certCipDb.programa_titulo || 'Certificación CIP',
                       subtitulo: 'Colegio de Ingenieros del Perú (CIP)',
@@ -2600,10 +2622,12 @@ function CertificadosContent() {
                     diseno={modeloMiami.disenoCoordenadas}
                     incluyeQr={miamiEmitido && !miamiPdfUrl ? modeloMiami.incluyeQr !== false : false}
                     difuminado={!miamiEmitido}
-                    overlayVisible={!miamiEmitido && tarjetaOverlayId === overlayKeyMiami}
-                    overlayMensaje={!miamiEmitido ? overlayMsgMiami : undefined}
+                    overlayVisible={!miamiEmitido && !miamiPorSolicitar && tarjetaOverlayId === overlayKeyMiami}
+                    overlayMensaje={!miamiEmitido && !miamiPorSolicitar ? overlayMsgMiami : undefined}
                     onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyMiami ? null : prev)}
-                    onOverlayToggle={!miamiEmitido ? () => setTarjetaOverlayId(prev => prev === overlayKeyMiami ? null : overlayKeyMiami) : undefined}
+                    onOverlayToggle={!miamiEmitido && !miamiPorSolicitar ? () => setTarjetaOverlayId(prev => prev === overlayKeyMiami ? null : overlayKeyMiami) : undefined}
+                    onAction={miamiPorSolicitar ? () => abrirModal('MIAMI', tituloDipSlot, diplomadosElegiblesSlot, Boolean(slot.esRenovable)) : undefined}
+                    actionTitle={miamiPorSolicitar ? 'Solicitar certificación internacional' : undefined}
                     onPreview={miamiEmitido && !miamiPdfUrl ? () => abrirVistaPrevia({
                       titulo: certMiamiDb.programa_titulo || 'Certificación MIAMI',
                       subtitulo: miamiModulosEn[0] || 'San Ignacio University (Miami, Florida)',
