@@ -35,7 +35,7 @@ export default async function LoginPage() {
       {/* Botones de Cabecera: Iniciar sesión como invitado y Validar certificado */}
       <LoginHeaderActions invitadoActivo={invitadoConfig.activo} />
 
-      <div className="flex w-full min-h-screen animate-fadeInPage opacity-0 [animation-fill-mode:forwards]">
+      <div className="flex w-full min-h-screen">
         
         {/* Lado Izquierdo: Video Institucional con Tarjetas Dinámicas o Campaña HTML */}
         <section className="relative hidden lg:flex flex-1 overflow-hidden bg-slate-950 flex-col justify-between p-8 xl:p-12 z-[1]">
@@ -46,7 +46,7 @@ export default async function LoginPage() {
             muted
             loop
             playsInline
-            preload="auto"
+            preload="metadata"
           >
             <source
               src="https://res.cloudinary.com/pywzdfbb/video/upload/v1792166275/video1_final.mp4"
@@ -76,12 +76,13 @@ export default async function LoginPage() {
           {/* Centro: Contenido Dinámico Administrable */}
           {esModoHtml ? (
             /* Modo Campaña / HTML Personalizado (ej. Navidad, avisos, promociones) */
-            <div className="relative z-10 max-w-2xl my-auto py-4 w-full animate-fadeInPage">
+            <div className="relative z-10 max-w-2xl my-auto py-4 w-full animate-fadeInPage opacity-0 [animation-fill-mode:forwards]">
               <iframe
                 title={bannerConfig.tituloCampana || 'Campaña EDUMIN'}
-                srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent;overflow-x:hidden;}</style></head><body>${bannerConfig.htmlPersonalizado}</body></html>`}
+                srcDoc={`<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:transparent;overflow:hidden;height:100%;}</style></head><body>${bannerConfig.htmlPersonalizado}</body></html>`}
                 sandbox="allow-scripts allow-popups"
-                className="w-full h-[460px] border-0 bg-transparent"
+                scrolling="no"
+                className="w-full h-[460px] border-0 bg-transparent overflow-hidden block"
               />
             </div>
           ) : esModoVacio ? (
@@ -211,8 +212,8 @@ export default async function LoginPage() {
           <div className="relative z-10" />
         </section>
 
-        {/* Lado Derecho: Formulario de Inicio de Sesión */}
-        <section className="w-full lg:w-[500px] xl:w-[520px] min-h-screen bg-slate-950 flex flex-col justify-center items-center px-6 sm:px-12 py-10 relative text-white shadow-[-15px_0_40px_rgba(0,0,0,0.5)] z-10 border-l border-slate-800 animate-slideInRight opacity-0 [animation-fill-mode:forwards]">
+        {/* Lado Derecho: Formulario de Inicio de Sesión (fijo e inmediato) */}
+        <section className="w-full lg:w-[500px] xl:w-[520px] min-h-screen bg-slate-950 flex flex-col justify-center items-center px-6 sm:px-12 py-10 relative text-white shadow-[-15px_0_40px_rgba(0,0,0,0.5)] z-10 border-l border-slate-800">
           <Suspense fallback={<div className="w-full flex justify-center items-center min-h-[400px]"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500" /></div>}>
             <AnimatedLoginForm invitadoActivo={invitadoConfig.activo} />
           </Suspense>
