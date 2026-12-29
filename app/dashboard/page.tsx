@@ -792,7 +792,7 @@ export default async function DashboardPage() {
       <section className="mx-auto max-w-6xl px-6 sm:px-10 lg:px-16 pt-10">
         <div className="mb-6">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Continuar donde te quedaste
+            Continúa donde te quedaste
           </h2>
         </div>
 

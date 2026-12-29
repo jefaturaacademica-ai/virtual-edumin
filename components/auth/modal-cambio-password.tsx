@@ -402,7 +402,7 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                   />
                 </div>
-                <label className="flex items-center gap-2.5 sm:h-[38px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 cursor-pointer select-none">
+                <label className="flex items-center gap-2.5 sm:h-[38px] cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={datosConfirmadosCheck}
