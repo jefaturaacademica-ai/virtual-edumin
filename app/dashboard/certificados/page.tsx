@@ -415,6 +415,9 @@ function CertificadosContent() {
     // 2. Revalidación en segundo plano (stale-while-revalidate)
     const fetchMe = async () => {
       try {
+        // Sincronizar automáticamente certificados faltantes (el servidor bloquea llamadas simultáneas con syncEnCurso)
+        await fetch('/api/dashboard/certificaciones/sincronizar', { method: 'POST' }).catch(() => null);
+
         const [meData, modData, paqData] = await Promise.all([
           fetchWithClientCache('/api/dashboard/me', { forceRefresh: true }),
           fetchWithClientCache('/api/admin/certificaciones/modelos', { forceRefresh: true }).catch(() => null),

@@ -470,13 +470,21 @@ export async function POST(request: Request) {
           }
 
           if (puedeEmitirDiplomaPorPago && modeloDip?.imagenFondoUrl && modeloDip?.disenoCoordenadas) {
+            const fechasModulos = modulosValidos
+              .map((m: any) => (m?.fecha && /^\d{4}-\d{2}-\d{2}/.test(String(m.fecha)) ? String(m.fecha).slice(0, 10) : null))
+              .filter((f): f is string => Boolean(f))
+              .sort();
+            const fechaUltimoModulo = fechasModulos.length > 0
+              ? fechasModulos[fechasModulos.length - 1]
+              : fechaEmisionHoy;
+
             const codVerifDip = normalizarCodigoCertificado(targetDip.codigo || generarCodigoUnicoCertificado());
             targetDip.codigo = codVerifDip;
-            targetDip.fecha = targetDip.fecha || fechaEmisionHoy;
+            targetDip.fecha = targetDip.fecha || fechaUltimoModulo;
 
             const notasConExamen = modulosValidos.filter((m: any) => typeof m.nota === 'number' && m.nota > 0);
             const promedio = notasConExamen.length > 0 
-              ? Math.round(notasConExamen.reduce((sum: number, m: any) => sum + m.nota, 0) / notasConExamen.length) 
+              ? Number((notasConExamen.reduce((sum: number, m: any) => sum + m.nota, 0) / notasConExamen.length).toFixed(1))
               : null;
 
             const { data: certDipExistente } = await admin
@@ -502,7 +510,7 @@ export async function POST(request: Request) {
               imagenFondoUrl: modeloDip.imagenFondoUrl,
               disenoCoordenadas: modeloDip.disenoCoordenadas,
               incluyeQr: modeloDip.incluyeQr !== false,
-              fechaEmision: fechaEmisionHoy
+              fechaEmision: fechaUltimoModulo
             };
 
             if (certDipExistente) {
@@ -511,7 +519,6 @@ export async function POST(request: Request) {
                 .from('certificaciones')
                 .update({
                   nota_final: promedio,
-                  fecha_emision: fechaEmisionHoy,
                   estado_financiero_al_dia: !profile.bloqueado,
                   ...(!tieneSnapshotCompleto ? { plantilla_snapshot: snapshotDiploma } : {})
                 })
@@ -531,7 +538,7 @@ export async function POST(request: Request) {
                   .trim(),
                 creditos: creditosDip,
                 nota_final: promedio,
-                fecha_emision: fechaEmisionHoy,
+                fecha_emision: fechaUltimoModulo,
                 estado_financiero_al_dia: !profile.bloqueado,
                 plantilla_snapshot: snapshotDiploma
               };
