@@ -16,7 +16,7 @@ export async function GET() {
     const admin = createAdminClient();
     const { data: profile, error: profErr } = await admin
       .from('profiles')
-      .select('id, nombres, apellidos, tipo_documento, numero_documento, email, fecha_nacimiento, celular')
+      .select('id, nombres, apellidos, tipo_documento, numero_documento, email, fecha_nacimiento, telefono')
       .eq('id', user.id)
       .single();
 
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
 
       const { data: actual, error: getErr } = await admin
         .from('profiles')
-        .select('id, nombres, apellidos, tipo_documento, numero_documento, email, fecha_nacimiento, celular')
+        .select('id, nombres, apellidos, tipo_documento, numero_documento, email, fecha_nacimiento, telefono')
         .eq('id', user.id)
         .single();
 
@@ -85,14 +85,14 @@ export async function POST(req: Request) {
         apellidos: actual.apellidos ?? '',
         tipo_documento: actual.tipo_documento ?? 'DNI',
         fecha_nacimiento: actual.fecha_nacimiento ?? '',
-        celular: actual.celular ?? ''
+        telefono: actual.telefono ?? ''
       };
       const despues = {
         nombres: nombresNuevo,
         apellidos: apellidosNuevo,
         tipo_documento: tipoDocNuevo,
         fecha_nacimiento: fechaNacNueva,
-        celular: celularNuevo
+        telefono: celularNuevo
       };
 
       // Detectar cambios exactos (incluye diferencias de mayúsculas/minúsculas)
@@ -113,7 +113,7 @@ export async function POST(req: Request) {
           apellidos: apellidosNuevo,
           tipo_documento: tipoDocNuevo,
           fecha_nacimiento: fechaNacNueva,
-          celular: celularNuevo
+          telefono: celularNuevo
         })
         .eq('id', user.id);
 

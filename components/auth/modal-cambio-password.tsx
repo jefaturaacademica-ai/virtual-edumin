@@ -61,11 +61,13 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
         setCorreoSoloLectura(p.email || '');
         const fn = String(p.fecha_nacimiento || '').trim();
         setEditFechaNac(/^\d{4}-\d{2}-\d{2}$/.test(fn) ? fn : '');
-        const celParsed = parsearCelular(p.celular);
+        const celParsed = parsearCelular(p.telefono || p.celular);
         setEditDialCode(celParsed.dialCode || '+51');
         setEditCelularNumero(celParsed.numero || '');
       })
-      .catch(() => {})
+      .catch(() => {
+        if (activo) setErrorMsg('No se pudieron cargar tus datos actuales. Recarga la página.');
+      })
       .finally(() => {
         if (activo) setCargandoDatos(false);
       });
@@ -193,9 +195,11 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/75 backdrop-blur-md animate-in fade-in duration-300">
-      <div className="relative w-full max-w-xl max-h-[92vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-900 dark:text-slate-100">
-        {/* Glow decorativo de fondo */}
-        <div className="absolute -top-12 -right-12 w-48 h-48 bg-indigo-500/10 dark:bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="relative w-full max-w-xl max-h-[92vh] overflow-y-auto overflow-x-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 text-slate-900 dark:text-slate-100">
+        {/* Glow decorativo de fondo recortado dentro del borde redondeado */}
+        <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none">
+          <div className="absolute -top-12 -right-12 w-48 h-48 bg-indigo-500/10 dark:bg-indigo-500/20 rounded-full blur-3xl" />
+        </div>
 
         {/* Indicador de pasos */}
         <div className="flex items-center justify-between gap-3 mb-5">
