@@ -279,7 +279,7 @@ function CertificadoMiniatura({
     >
       {/* Hoja A4 completa centrada sobre el fondo superior neutro de la tarjeta */}
       <div
-        className={`pointer-events-none select-none h-full flex items-center justify-center ${
+        className={`relative z-0 isolate pointer-events-none select-none h-full flex items-center justify-center ${
           esVertical ? 'aspect-[210/297]' : 'aspect-[297/210] max-w-full'
         }`}
       >
@@ -1363,7 +1363,7 @@ function CertificadosContent() {
     setSolicitudEnviada(true);
 
     try {
-      await fetch('/api/admin/certificaciones', {
+      const resPost = await fetch('/api/admin/certificaciones', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1372,13 +1372,41 @@ function CertificadosContent() {
           dni: perfilEstudiante?.numero_documento
         })
       });
-      if (perfilEstudiante?.numero_documento) {
-        const resCerts = await fetchWithClientCache(
-          `/api/admin/certificaciones?dni=${encodeURIComponent(perfilEstudiante.numero_documento)}`,
-          { forceRefresh: true }
-        ).catch(() => null);
-        if (resCerts && Array.isArray(resCerts.certificaciones)) {
-          setCertificadosEmitidosDb(resCerts.certificaciones);
+      const dataPost = await resPost.json().catch(() => null);
+
+      if (resPost.ok) {
+        // Actualización inmediata (optimista) para que la tarjeta cambie de estado al instante
+        const certNuevo = dataPost?.certificacion || {
+          id: `temp-${tipoCertificacion}-${Date.now()}`,
+          tipo: tipoCertificacion,
+          programa_titulo: diplomadoSeleccionado,
+          numero_documento: perfilEstudiante?.numero_documento,
+          estado: 'PENDIENTE',
+          plantilla_snapshot: { estado_tramite: 'PENDIENTE' },
+          created_at: new Date().toISOString()
+        };
+        setCertificadosEmitidosDb((prev: any[]) => [
+          certNuevo,
+          ...prev.filter((c: any) =>
+            !(
+              String(c.tipo || '').toUpperCase() === tipoCertificacion &&
+              sonProgramasEquivalentes(c.programa_titulo || '', diplomadoSeleccionado || '')
+            )
+          )
+        ]);
+
+        // Sincronizar en segundo plano con el servidor sin bloquear el cambio visual
+        if (perfilEstudiante?.numero_documento) {
+          fetchWithClientCache(
+            `/api/admin/certificaciones?dni=${encodeURIComponent(perfilEstudiante.numero_documento)}`,
+            { forceRefresh: true }
+          )
+            .then((resCerts: any) => {
+              if (resCerts && Array.isArray(resCerts.certificaciones)) {
+                setCertificadosEmitidosDb(resCerts.certificaciones);
+              }
+            })
+            .catch(() => null);
         }
       }
     } catch (err) {
@@ -1806,7 +1834,7 @@ function CertificadosContent() {
                         incluyeQr={modeloDip.incluyeQr !== false}
                         bloqueadoPorCuota={true}
                         overlayVisible={tarjetaOverlayId === overlayKeyDipBloq}
-                        overlayMensaje="Este certificado se habilitará automáticamente al completar el pago de tus cuotas."
+                        overlayMensaje="Se habilitará automáticamente al completar el pago de tus cuotas."
                         onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyDipBloq ? null : prev)}
                         onOverlayToggle={() => setTarjetaOverlayId(prev => prev === overlayKeyDipBloq ? null : overlayKeyDipBloq)}
                         esOscuro={esOscuro}
@@ -2019,7 +2047,7 @@ function CertificadosContent() {
                                 incluyeQr={modeloMod.incluyeQr !== false}
                                 bloqueadoPorCuota={cert.bloqueadoPorCuota}
                                 overlayVisible={Boolean(cert.bloqueadoPorCuota) && tarjetaOverlayId === overlayKeyMod}
-                                overlayMensaje={cert.bloqueadoPorCuota ? 'Este certificado se habilitará automáticamente al completar el pago de tus cuotas.' : undefined}
+                                overlayMensaje={cert.bloqueadoPorCuota ? 'Se habilitará automáticamente al completar el pago de tus cuotas.' : undefined}
                                 onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyMod ? null : prev)}
                                 onOverlayToggle={cert.bloqueadoPorCuota ? () => setTarjetaOverlayId(prev => prev === overlayKeyMod ? null : overlayKeyMod) : undefined}
                                 onPreview={cert.bloqueadoPorCuota ? undefined : abrirPreviewMod}
@@ -2357,25 +2385,25 @@ function CertificadosContent() {
                 const cipPorSolicitar = !cipEmitido && !cipPendiente && Boolean(slot.incluidoCip) && !dipEnProgresoSlot && !dipBloqueadoPorCuotaSlot;
                 const overlayKeyCip = `cip-${dipSlot?.id || slotIdx}`;
                 const overlayMsgCip = cipPendiente
-                  ? 'Tu solicitud fue recibida y está en proceso de validación y emisión.'
+                  ? 'Tu solicitud fue recibida y está en validación para su emisión.'
                   : !slot.incluidoCip
-                    ? 'Esta certificación no está incluida en tu paquete actual. Puedes adquirirla de forma adicional.'
+                    ? 'No está incluida en tu paquete, pero puedes adquirirla aparte.'
                     : dipEnProgresoSlot
-                      ? 'Aprueba todos los módulos del diplomado para poder solicitar esta certificación.'
+                      ? 'Aprueba todos los módulos del diplomado para poder solicitarla.'
                       : dipBloqueadoPorCuotaSlot
-                        ? 'Este certificado se habilitará automáticamente al completar el pago de tus cuotas.'
+                        ? 'Se habilitará automáticamente al completar el pago de tus cuotas.'
                         : undefined;
 
                 const miamiPorSolicitar = !miamiEmitido && !miamiPendiente && Boolean(slot.incluidoMiami) && !dipEnProgresoSlot && !dipBloqueadoPorCuotaSlot;
                 const overlayKeyMiami = `miami-${dipSlot?.id || slotIdx}`;
                 const overlayMsgMiami = miamiPendiente
-                  ? 'Tu solicitud fue recibida y está en proceso de validación y emisión.'
+                  ? 'Tu solicitud fue recibida y está en validación para su emisión.'
                   : !slot.incluidoMiami
-                    ? 'Esta certificación no está incluida en tu paquete actual. Puedes adquirirla de forma adicional.'
+                    ? 'No está incluida en tu paquete, pero puedes adquirirla aparte.'
                     : dipEnProgresoSlot
-                      ? 'Aprueba todos los módulos del diplomado para poder solicitar esta certificación.'
+                      ? 'Aprueba todos los módulos del diplomado para poder solicitarla.'
                       : dipBloqueadoPorCuotaSlot
-                        ? 'Este certificado se habilitará automáticamente al completar el pago de tus cuotas.'
+                        ? 'Se habilitará automáticamente al completar el pago de tus cuotas.'
                         : undefined;
 
                 return (
@@ -2847,7 +2875,7 @@ function CertificadosContent() {
                         incluyeQr={false}
                         difuminado={true}
                         overlayVisible={tarjetaOverlayId === overlayKeyCipExtra}
-                        overlayMensaje="Ya usaste el beneficio CIP incluido en tu paquete. Puedes adquirir una certificación adicional para otro diplomado."
+                        overlayMensaje="Ya usaste el beneficio CIP incluido, pero puedes adquirir otro."
                         onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyCipExtra ? null : prev)}
                         onOverlayToggle={() => setTarjetaOverlayId(prev => prev === overlayKeyCipExtra ? null : overlayKeyCipExtra)}
                         esOscuro={esOscuro}
@@ -2904,7 +2932,7 @@ function CertificadosContent() {
                         incluyeQr={false}
                         difuminado={true}
                         overlayVisible={tarjetaOverlayId === overlayKeyMiamiExtra}
-                        overlayMensaje="Ya usaste el beneficio internacional incluido en tu paquete. Puedes adquirir una certificación adicional para otro diplomado."
+                        overlayMensaje="Ya usaste tu beneficio internacional, pero puedes adquirir otro."
                         onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyMiamiExtra ? null : prev)}
                         onOverlayToggle={() => setTarjetaOverlayId(prev => prev === overlayKeyMiamiExtra ? null : overlayKeyMiamiExtra)}
                         esOscuro={esOscuro}

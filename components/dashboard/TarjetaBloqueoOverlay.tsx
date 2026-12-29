@@ -41,7 +41,7 @@ export function TarjetaBloqueoOverlay({
   return (
     <div
       aria-hidden={!visible}
-      className={`absolute inset-0 z-[5] flex items-center justify-center p-4 ${
+      className={`absolute inset-0 z-40 flex items-center justify-center p-4 ${
         centradoExacto ? '' : 'pt-12 '
       }bg-slate-950/65 backdrop-blur-[2px] transition-opacity duration-300 ease-out pointer-events-none ${
         visible ? 'opacity-100' : 'opacity-0'
