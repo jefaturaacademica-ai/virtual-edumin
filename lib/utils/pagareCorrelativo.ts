@@ -31,12 +31,12 @@ export function obtenerSiguientePagare(
   auditLogs: any[] = [],
   anio: number = new Date().getFullYear()
 ): string {
-  let maxCorrelativo = 0;
+  const numeros = new Set<number>();
 
   const evaluar = (valor: any) => {
     const num = parsearCorrelativoPagare(valor, anio);
-    if (num && num > maxCorrelativo) {
-      maxCorrelativo = num;
+    if (num && num > 0) {
+      numeros.add(num);
     }
   };
 
@@ -53,6 +53,18 @@ export function obtenerSiguientePagare(
   auditLogs.forEach((log) => {
     evaluar(log?.detalles?.nro_pagare);
   });
+
+  // Ignorar saltos anómalos (ej. códigos aleatorios como 5400607 u 8309843)
+  // avanzando sobre la secuencia real (tolerancia máxima de 1000 respecto al último número válido).
+  const ordenados = Array.from(numeros).sort((a, b) => a - b);
+  let maxCorrelativo = 0;
+  for (const num of ordenados) {
+    if (maxCorrelativo === 0 || num - maxCorrelativo <= 1000) {
+      maxCorrelativo = num;
+    } else {
+      break;
+    }
+  }
 
   return formatearNroPagare(maxCorrelativo + 1, anio);
 }

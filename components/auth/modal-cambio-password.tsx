@@ -61,7 +61,7 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
         setCorreoSoloLectura(p.email || '');
         const fn = String(p.fecha_nacimiento || '').trim();
         setEditFechaNac(/^\d{4}-\d{2}-\d{2}$/.test(fn) ? fn : '');
-        const celParsed = parsearCelular(p.telefono || p.celular);
+        const celParsed = parsearCelular(p.telefono);
         setEditDialCode(celParsed.dialCode || '+51');
         setEditCelularNumero(celParsed.numero || '');
       })
@@ -297,6 +297,7 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                     <option value="DNI">DNI</option>
                     <option value="CE">CE</option>
                     <option value="PASAPORTE">Pasaporte</option>
+                    <option value="OTRO">Otro</option>
                   </select>
                 </div>
                 <div>
@@ -322,6 +323,9 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                   value={correoSoloLectura}
                   className="w-full px-3.5 py-2.5 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-500 dark:text-slate-400 cursor-not-allowed"
                 />
+                <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  Si necesitas corregir tu número de documento o correo electrónico, contacta al área académica.
+                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -345,11 +349,11 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                     <select
                       value={editDialCode}
                       onChange={(e) => setEditDialCode(e.target.value)}
-                      className="w-24 shrink-0 px-2 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                      className="w-32 sm:w-36 shrink-0 px-2 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                     >
                       {LISTA_PAISES.map((p) => (
                         <option key={`${p.codigo}-${p.dialCode}`} value={p.dialCode}>
-                          {p.dialCode}
+                          {p.nombre} ({p.dialCode})
                         </option>
                       ))}
                     </select>
