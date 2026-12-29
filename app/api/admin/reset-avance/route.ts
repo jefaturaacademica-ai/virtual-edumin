@@ -48,8 +48,9 @@ export async function POST() {
         if (Array.isArray(d.modulos)) {
           d.modulos.forEach((m: any) => {
             m.completado = false;
-            m.nota = 0;
+            delete m.nota;
             delete m.rendido;
+            delete m.fecha_examen;
             delete m.codigo_cert;
             delete m.fecha;
             delete (m as any).modelo_id;
@@ -61,7 +62,9 @@ export async function POST() {
       const cursosList = parseCursosFromProfile(prof);
       cursosList.forEach((c: any) => {
         c.avance = 0;
-        c.nota = 0;
+        delete c.nota;
+        delete c.rendido;
+        delete c.fecha_examen;
         c.completado = false;
         c.completadosMap = {};
         delete c.codigo;

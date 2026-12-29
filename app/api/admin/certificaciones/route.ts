@@ -511,7 +511,6 @@ export async function POST(request: Request) {
                 );
                 if (targetMod) {
                   targetMod.completado = true;
-                  if (notaFinal !== null) targetMod.nota = notaFinal;
                   targetMod.codigo_cert = codigoGenerado;
                   (targetMod as any).fecha_emision = fechaEmision;
                   (targetMod as any).modelo_id = modelo_id;
@@ -528,7 +527,6 @@ export async function POST(request: Request) {
               curTarget.completado = true;
               curTarget.codigo = codigoGenerado;
               curTarget.fecha = fechaEmision;
-              if (notaFinal !== null) curTarget.nota = notaFinal;
               curTarget.horas = horasLectivas;
               (curTarget as any).modelo_id = modelo_id;
               await admin.from('profiles').update({
@@ -723,14 +721,20 @@ export async function POST(request: Request) {
         const dips = parseDiplomadosFromProfile(profAlumno);
         const norm = (s: string) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
         const dipMatch = dips.find((d: any) => norm(d.titulo) === norm(programaTitulo)) || dips[0];
-        if (dipMatch) {
-          const notasMods = (dipMatch.modulos || [])
-            .map((m: any) => Number(m.nota || 0))
+        if (docAlumno) {
+          const { data: notasDip } = await admin
+            .from('notas_modulos')
+            .select('diplomado_numero, diplomado_nombre, nota')
+            .eq('numero_documento', docAlumno);
+          const notasMods = (notasDip || [])
+            .filter((n: any) =>
+              (dipMatch?.codigo && norm(n.diplomado_numero) === norm(dipMatch.codigo)) ||
+              norm(n.diplomado_nombre) === norm(programaTitulo)
+            )
+            .map((n: any) => Number(n.nota || 0))
             .filter((n: number) => n > 0);
           if (notasMods.length > 0) {
             notaFinalDip = Number((notasMods.reduce((a: number, b: number) => a + b, 0) / notasMods.length).toFixed(1));
-          } else if (Number((dipMatch as any).promedio || (dipMatch as any).nota || 0) > 0) {
-            notaFinalDip = Number((dipMatch as any).promedio || (dipMatch as any).nota);
           }
         }
       }

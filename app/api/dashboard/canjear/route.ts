@@ -257,7 +257,6 @@ export async function POST(request: Request) {
             codigo: (typeof item === 'object' && item.codigo) ? item.codigo : `CUR-${itemId}`,
             titulo: itemTitulo,
             tipo: 'CURSO',
-            nota: 0,
             completado: false,
             avance: 0,
             categoria,
@@ -347,14 +346,13 @@ export async function POST(request: Request) {
                 id: modCod,
                 codigo: modCod,
                 nombre: m.nombre || modCod,
-                nota: 0,
                 completado: false
               };
             })
           : [
-              { id: 'MÓDULO 01', codigo: 'MÓDULO 01', nombre: 'MÓDULO 01', nota: 0, completado: false },
-              { id: 'MÓDULO 02', codigo: 'MÓDULO 02', nombre: 'MÓDULO 02', nota: 0, completado: false },
-              { id: 'MÓDULO 03', codigo: 'MÓDULO 03', nombre: 'MÓDULO 03', nota: 0, completado: false }
+              { id: 'MÓDULO 01', codigo: 'MÓDULO 01', nombre: 'MÓDULO 01', completado: false },
+              { id: 'MÓDULO 02', codigo: 'MÓDULO 02', nombre: 'MÓDULO 02', completado: false },
+              { id: 'MÓDULO 03', codigo: 'MÓDULO 03', nombre: 'MÓDULO 03', completado: false }
             ];
 
         const fechaHoyCanje = new Date().toISOString().split('T')[0];
@@ -387,7 +385,6 @@ export async function POST(request: Request) {
           id: taller.id,
           codigo: taller.codigo,
           titulo: taller.titulo,
-          nota: 0,
           completado: false,
           avance: 0,
           fecha_inscripcion: fechaHoyTaller,

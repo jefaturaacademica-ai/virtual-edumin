@@ -113,6 +113,54 @@ export async function POST(request: Request) {
 
     const esDiplomado = Boolean(targetDip);
 
+    // Cargar notas reales únicamente desde public.notas_modulos (fuente única de verdad)
+    let notasAlumnoDb: any[] = [];
+    if (profile.numero_documento) {
+      const { data: nRows } = await admin
+        .from('notas_modulos')
+        .select('diplomado_numero, diplomado_nombre, modulo_numero, modulo_nombre, tipo_programa, nota, estado')
+        .eq('numero_documento', String(profile.numero_documento).trim());
+      if (Array.isArray(nRows)) notasAlumnoDb = nRows;
+    }
+
+    const obtenerNotaModuloDb = (dip: DiplomadoJSON, mIdx: number): number | null => {
+      const dipCodNorm = normKey(dip.codigo);
+      const dipTitNorm = normKey(dip.titulo);
+      const modItem = dip.modulos?.[mIdx];
+      const modCodNorm = normKey(modItem?.codigo || modItem?.id);
+      const hit = notasAlumnoDb.find((n: any) => {
+        const tipo = String(n.tipo_programa || '').toLowerCase();
+        const numUp = String(n.diplomado_numero || '').toUpperCase();
+        if (tipo && tipo !== 'diplomado' && !numUp.startsWith('DIP')) return false;
+        const matchDip =
+          (dipCodNorm && normKey(n.diplomado_numero) === dipCodNorm) ||
+          (dipTitNorm && normKey(n.diplomado_nombre) === dipTitNorm);
+        if (!matchDip) return false;
+        return Number(n.modulo_numero) === mIdx + 1 || (modCodNorm && normKey(n.modulo_nombre) === modCodNorm);
+      });
+      if (hit && hit.nota !== null && hit.nota !== undefined) return Number(hit.nota);
+      if (mIdx === idxToUpdate && typeof body.nota === 'number') return body.nota;
+      return null;
+    };
+
+    const obtenerNotaCursoDb = (curso: CursoJSON): number | null => {
+      const cCodNorm = normKey(curso.codigo);
+      const cIdNorm = normKey(curso.id);
+      const cTitNorm = normKey(curso.titulo);
+      const hit = notasAlumnoDb.find((n: any) => {
+        const nNumNorm = normKey(n.diplomado_numero);
+        const nTitNorm = normKey(n.diplomado_nombre);
+        return (
+          (cCodNorm && nNumNorm === cCodNorm) ||
+          (cIdNorm && nNumNorm === cIdNorm) ||
+          (cTitNorm && nTitNorm === cTitNorm)
+        );
+      });
+      if (hit && hit.nota !== null && hit.nota !== undefined) return Number(hit.nota);
+      if (typeof body.nota === 'number') return body.nota;
+      return null;
+    };
+
     // 3. Actualización Granular por Clase / Módulo para Diplomado
     let idxToUpdate = -1;
     if (esDiplomado && targetDip) {
@@ -139,8 +187,6 @@ export async function POST(request: Request) {
 
         if (idxToUpdate !== -1) {
           if (typeof body.nota === 'number') {
-            targetDip.modulos[idxToUpdate].nota = body.nota;
-            (targetDip.modulos[idxToUpdate] as any).rendido = true;
             if (body.nota >= 12) {
               targetDip.modulos[idxToUpdate].completado = true;
               const fechaHoy = new Date().toISOString().split('T')[0];
@@ -198,12 +244,6 @@ export async function POST(request: Request) {
         targetCurso.avance = isCompleted ? 100 : 0;
       }
 
-      if (typeof body.nota === 'number') {
-        targetCurso.nota = body.nota;
-        (targetCurso as any).rendido = true;
-      } else if (body.rendido !== undefined) {
-        (targetCurso as any).rendido = Boolean(body.rendido);
-      }
       const codProg = targetCurso.codigo || targetCurso.id || targetSlug;
       const esTaller =
         codProg.toUpperCase().startsWith('TAL-') ||
@@ -216,7 +256,8 @@ export async function POST(request: Request) {
         ? (confEx?.aplica_examen !== true || !String(confEx?.codigo_programa || '').toUpperCase().startsWith('TAL-'))
         : confEx?.aplica_examen === false;
 
-      const notaNum = typeof targetCurso.nota === 'number' ? targetCurso.nota : Number(targetCurso.nota || 0);
+      const notaCursoDb = obtenerNotaCursoDb(targetCurso);
+      const notaNum = notaCursoDb ?? 0;
       const tieneNotaAprobada = !Number.isNaN(notaNum) && notaNum >= 12;
       targetCurso.completado = ((targetCurso.avance || 0) === 100) && (noAplicaExamen || tieneNotaAprobada);
 
@@ -319,7 +360,8 @@ export async function POST(request: Request) {
           const moduloNombreFinal = modItem.nombre || modCodCfg;
           const confMod = obtenerConfiguracionExamen(codDip, modCodCfg);
           const noAplicaExamen = confMod?.aplica_examen === false;
-          const tieneNotaAprobada = typeof modItem.nota === 'number' && modItem.nota >= 12;
+          const notaModDb = obtenerNotaModuloDb(targetDip, mIdx);
+          const tieneNotaAprobada = notaModDb !== null && notaModDb >= 12;
           const esModuloAprobado = tieneNotaAprobada || (noAplicaExamen && modItem.completado);
 
           if (esModuloAprobado && incluyeModularesPaquete) {
@@ -365,7 +407,7 @@ export async function POST(request: Request) {
               await admin
                 .from('certificaciones')
                 .update({
-                  nota_final: typeof modItem.nota === 'number' && modItem.nota > 0 ? Number(modItem.nota) : null,
+                  nota_final: notaModDb !== null && notaModDb > 0 ? Number(notaModDb) : null,
                   estado_financiero_al_dia: !profile.bloqueado,
                   ...(!tieneSnapshotCompleto ? { plantilla_snapshot: snapshotModular } : {})
                 })
@@ -385,7 +427,7 @@ export async function POST(request: Request) {
                 modulo_titulo: moduloNombreFinal,
                 horas_lectivas: horasModCalc,
                 creditos: creditosMod,
-                nota_final: typeof modItem.nota === 'number' && modItem.nota > 0 ? Number(modItem.nota) : null,
+                nota_final: notaModDb !== null && notaModDb > 0 ? Number(notaModDb) : null,
                 fecha_emision: fechaModReal,
                 estado_financiero_al_dia: !profile.bloqueado,
                 plantilla_snapshot: snapshotModular
@@ -404,7 +446,8 @@ export async function POST(request: Request) {
           if (!m.completado) return false;
           const cMod = obtenerConfiguracionExamen(codDip, m.codigo || m.id || `MÓDULO ${(mIdx + 1).toString().padStart(2, '0')}`);
           if (cMod?.aplica_examen === false) return true;
-          return typeof m.nota === 'number' && m.nota >= 12;
+          const nMod = obtenerNotaModuloDb(targetDip!, mIdx);
+          return nMod !== null && nMod >= 12;
         });
 
         if (modulosValidos.length >= targetDip.modulos.length && targetDip.modulos.length > 0) {
@@ -470,9 +513,11 @@ export async function POST(request: Request) {
             targetDip.codigo = codVerifDip;
             targetDip.fecha = targetDip.fecha || fechaUltimoModulo;
 
-            const notasConExamen = modulosValidos.filter((m: any) => typeof m.nota === 'number' && m.nota > 0);
+            const notasConExamen = targetDip.modulos
+              .map((_m: any, mIdx: number) => obtenerNotaModuloDb(targetDip!, mIdx))
+              .filter((n): n is number => n !== null && n > 0);
             const promedio = notasConExamen.length > 0 
-              ? Number((notasConExamen.reduce((sum: number, m: any) => sum + m.nota, 0) / notasConExamen.length).toFixed(1))
+              ? Number((notasConExamen.reduce((sum: number, n: number) => sum + n, 0) / notasConExamen.length).toFixed(1))
               : null;
 
             const { data: certDipExistente } = await admin
@@ -615,16 +660,18 @@ export async function POST(request: Request) {
           if (certCursoExistente) {
             const tieneSnapshotCompleto = certCursoExistente.plantilla_snapshot?.imagenFondoUrl && certCursoExistente.plantilla_snapshot?.disenoCoordenadas;
             const esModeloEspecificoNuevo = modeloCurso.asignacionAlcance === 'PRODUCTO_ESPECIFICO' && certCursoExistente.plantilla_snapshot?.modelo_id !== modeloCurso.id;
+            const notaCursoParaCert = obtenerNotaCursoDb(targetCurso);
             await admin
               .from('certificaciones')
               .update({
                 horas_lectivas: horasCur,
-                nota_final: typeof targetCurso.nota === 'number' && targetCurso.nota > 0 ? Number(targetCurso.nota) : null,
+                nota_final: notaCursoParaCert !== null && notaCursoParaCert > 0 ? Number(notaCursoParaCert) : null,
                 estado_financiero_al_dia: !profile.bloqueado,
                 ...(esModeloEspecificoNuevo || !tieneSnapshotCompleto ? { plantilla_snapshot: snapshotCurso } : {})
               })
               .eq('id', certCursoExistente.id);
           } else {
+            const notaCursoParaCert = obtenerNotaCursoDb(targetCurso);
             const payloadCur = {
               codigo_verificacion: codVerifCurso,
               profile_id: profile.id,
@@ -636,7 +683,7 @@ export async function POST(request: Request) {
               modulo_titulo: null,
               horas_lectivas: horasCur,
               creditos: creditosCur,
-              nota_final: typeof targetCurso.nota === 'number' && targetCurso.nota > 0 ? Number(targetCurso.nota) : null,
+              nota_final: notaCursoParaCert !== null && notaCursoParaCert > 0 ? Number(notaCursoParaCert) : null,
               fecha_emision: fechaEmisionHoy,
               estado_financiero_al_dia: !profile.bloqueado,
               plantilla_snapshot: snapshotCurso

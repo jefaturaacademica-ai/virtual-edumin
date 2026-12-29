@@ -348,7 +348,7 @@ async function enriquecerConNotasModulos(
             );
           });
           if (match) {
-            m.nota = Number(match.nota ?? m.nota ?? 0);
+            m.nota = Number(match.nota ?? 0);
             m.rendido = true;
             m.completado = Boolean(m.completado || match.estado === 'APROBADO');
             if (match.updated_at) {
@@ -403,7 +403,7 @@ async function enriquecerConNotasModulos(
       });
 
       if (match) {
-        c.nota = Number(match.nota ?? c.nota ?? 0);
+        c.nota = Number(match.nota ?? 0);
         c.rendido = true;
         c.completado = Boolean(c.completado || match.estado === 'APROBADO');
         if (match.updated_at) {
@@ -640,7 +640,6 @@ export async function GET(req: Request) {
           id: m.codigo || `MÓDULO ${(mIdx + 1).toString().padStart(2, '0')}`,
           codigo: m.codigo || `MÓDULO ${(mIdx + 1).toString().padStart(2, '0')}`,
           nombre: m.nombre || `MÓDULO ${(mIdx + 1).toString().padStart(2, '0')}`,
-          nota: 0,
           completado: false
         }))
       }];
@@ -681,7 +680,6 @@ export async function GET(req: Request) {
           duracion: taller.duracion,
           imagen: taller.imagen,
           color: 'slate',
-          nota: 0,
           completado: false,
           avance: 0,
           leccionesTotal: 1,

@@ -476,7 +476,7 @@ export async function GET(request?: Request) {
             });
 
             if (notaMatch) {
-              m.nota = Number(notaMatch.nota ?? m.nota ?? 0);
+              m.nota = Number(notaMatch.nota ?? 0);
               (m as any).rendido = true;
               m.completado = Boolean(m.completado || notaMatch.estado === 'APROBADO' || Number(notaMatch.nota) >= 12);
               (m as any).fecha_examen = notaMatch.updated_at;
@@ -510,7 +510,7 @@ export async function GET(request?: Request) {
         });
 
         if (notaMatch) {
-          c.nota = Number(notaMatch.nota ?? c.nota ?? 0);
+          c.nota = Number(notaMatch.nota ?? 0);
           (c as any).rendido = true;
           c.completado = Boolean(c.completado || notaMatch.estado === 'APROBADO' || Number(notaMatch.nota) >= 12);
           (c as any).fecha_examen = notaMatch.updated_at;
@@ -988,14 +988,13 @@ export async function PATCH(request: Request) {
                   id: modCod,
                   codigo: modCod,
                   nombre: m.nombre || modCod,
-                  nota: 0,
                   completado: false
                 };
               })
             : [
-                { id: 'MÓDULO 01', codigo: 'MÓDULO 01', nombre: `MÓDULO 01 DE ${matchedTitle}`, nota: 0, completado: false },
-                { id: 'MÓDULO 02', codigo: 'MÓDULO 02', nombre: `MÓDULO 02 DE ${matchedTitle}`, nota: 0, completado: false },
-                { id: 'MÓDULO 03', codigo: 'MÓDULO 03', nombre: `MÓDULO 03 DE ${matchedTitle}`, nota: 0, completado: false }
+                { id: 'MÓDULO 01', codigo: 'MÓDULO 01', nombre: `MÓDULO 01 DE ${matchedTitle}`, completado: false },
+                { id: 'MÓDULO 02', codigo: 'MÓDULO 02', nombre: `MÓDULO 02 DE ${matchedTitle}`, completado: false },
+                { id: 'MÓDULO 03', codigo: 'MÓDULO 03', nombre: `MÓDULO 03 DE ${matchedTitle}`, completado: false }
               ];
 
           return {
@@ -1041,7 +1040,6 @@ export async function PATCH(request: Request) {
               horas: tRegalo.horas,
               tipo: 'TALLER',
               esRegalo: true,
-              nota: 0,
               completado: false,
               avance: 0
             });
@@ -1170,7 +1168,6 @@ export async function PATCH(request: Request) {
             categoria: catMatch?.categoria !== undefined ? catMatch.categoria : (esTallerItem ? 'Taller' : ''),
             duracion: catMatch?.duracion || (esTallerItem ? '20 horas' : '40 horas'),
             tipo: esTallerItem ? 'TALLER' : 'CURSO',
-            nota: 0,
             completado: false,
             avance: 0,
             fecha_inscripcion: new Date().toISOString().split('T')[0]
@@ -1263,7 +1260,7 @@ export async function PATCH(request: Request) {
 
         if (targetCurso) {
           delete (targetCurso as any).nota;
-          (targetCurso as any).rendido = false;
+          delete (targetCurso as any).rendido;
           targetCurso.completado = false;
           delete (targetCurso as any).fecha_examen;
         }
@@ -1365,7 +1362,7 @@ export async function PATCH(request: Request) {
 
         if (mod) {
           delete (mod as any).nota;
-          (mod as any).rendido = false;
+          delete (mod as any).rendido;
           mod.completado = false;
           delete (mod as any).fecha_examen;
         }
@@ -1595,8 +1592,6 @@ export async function PATCH(request: Request) {
             ? moduloIndex
             : target.modulos.findIndex((m: any, i: number) => i + 1 === modNum || m.codigo === moduloCodigo || m.id === moduloCodigo);
           if (idx >= 0) {
-            target.modulos[idx].nota = notaNum;
-            (target.modulos[idx] as any).rendido = true;
             if (aprobado) {
               target.modulos[idx].completado = true;
               target.modulos[idx].fecha = fechaSolo;
@@ -1633,8 +1628,6 @@ export async function PATCH(request: Request) {
           (progTituloFinal && normKey(c.titulo) === normKey(progTituloFinal))
         );
         if (target) {
-          target.nota = notaNum;
-          (target as any).rendido = true;
           if (aprobado) {
             target.completado = true;
             target.avance = 100;
@@ -1867,7 +1860,6 @@ export async function PATCH(request: Request) {
             id: codPad,
             codigo: codPad,
             nombre: idxNum === moduloIndex + 1 && moduloNombre ? moduloNombre : codPad,
-            nota: 0,
             completado: false
           });
         }
@@ -2123,7 +2115,6 @@ export async function POST(request: Request) {
           codigo: String(c.codigo || c.id),
           titulo: String(c.titulo).trim(),
           avance: 0,
-          nota: 0,
           completado: false,
           tipo: 'CURSO',
         }));
@@ -2154,14 +2145,13 @@ export async function POST(request: Request) {
                 id: modCod,
                 codigo: modCod,
                 nombre: m.nombre || modCod,
-                nota: 0,
                 completado: false
               };
             })
           : [
-              { id: 'MÓDULO 01', codigo: 'MÓDULO 01', nombre: `MÓDULO 01 DE ${dipTitulo}`, nota: 0, completado: false },
-              { id: 'MÓDULO 02', codigo: 'MÓDULO 02', nombre: `MÓDULO 02 DE ${dipTitulo}`, nota: 0, completado: false },
-              { id: 'MÓDULO 03', codigo: 'MÓDULO 03', nombre: `MÓDULO 03 DE ${dipTitulo}`, nota: 0, completado: false }
+              { id: 'MÓDULO 01', codigo: 'MÓDULO 01', nombre: `MÓDULO 01 DE ${dipTitulo}`, completado: false },
+              { id: 'MÓDULO 02', codigo: 'MÓDULO 02', nombre: `MÓDULO 02 DE ${dipTitulo}`, completado: false },
+              { id: 'MÓDULO 03', codigo: 'MÓDULO 03', nombre: `MÓDULO 03 DE ${dipTitulo}`, completado: false }
             ];
 
         return {
@@ -2183,7 +2173,6 @@ export async function POST(request: Request) {
           codigo: tallerRegalo.codigo,
           titulo: tallerRegalo.titulo,
           avance: 0,
-          nota: 0,
           completado: false,
           categoria: tallerRegalo.categoria,
           duracion: tallerRegalo.duracion,

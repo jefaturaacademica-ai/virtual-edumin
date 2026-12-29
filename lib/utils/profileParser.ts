@@ -79,7 +79,7 @@ export interface CursoJSON {
   id: string;
   codigo: string;
   titulo: string;
-  nota: number;
+  nota?: number;
   completado: boolean;
   avance?: number;
   completadosMap?: Record<string, boolean>;

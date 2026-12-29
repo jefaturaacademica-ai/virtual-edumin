@@ -174,14 +174,13 @@ export async function POST(request: Request) {
                 id: modCod,
                 codigo: modCod,
                 nombre: m.nombre || modCod,
-                nota: 0,
                 completado: false
               };
             })
           : [
-              { id: 'MÓDULO 01', codigo: 'MÓDULO 01', nombre: `MÓDULO 01 DE ${dipTitulo}`, nota: 0, completado: false },
-              { id: 'MÓDULO 02', codigo: 'MÓDULO 02', nombre: `MÓDULO 02 DE ${dipTitulo}`, nota: 0, completado: false },
-              { id: 'MÓDULO 03', codigo: 'MÓDULO 03', nombre: `MÓDULO 03 DE ${dipTitulo}`, nota: 0, completado: false }
+              { id: 'MÓDULO 01', codigo: 'MÓDULO 01', nombre: `MÓDULO 01 DE ${dipTitulo}`, completado: false },
+              { id: 'MÓDULO 02', codigo: 'MÓDULO 02', nombre: `MÓDULO 02 DE ${dipTitulo}`, completado: false },
+              { id: 'MÓDULO 03', codigo: 'MÓDULO 03', nombre: `MÓDULO 03 DE ${dipTitulo}`, completado: false }
             ];
 
         const diplomadosJson = [
@@ -200,7 +199,6 @@ export async function POST(request: Request) {
             codigo: tallerRegalo.codigo,
             titulo: tallerRegalo.titulo,
             avance: 0,
-            nota: 0,
             completado: false,
             categoria: tallerRegalo.categoria,
             duracion: tallerRegalo.duracion,

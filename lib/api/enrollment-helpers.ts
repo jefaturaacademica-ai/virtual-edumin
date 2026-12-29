@@ -131,7 +131,6 @@ export async function buildDiplomadoEntry(
   const modulos = rawModulos.map((m: any, idx: number) => ({
     codigo: m?.codigo || m?.id || `MÓDULO ${String(idx + 1).padStart(2, '0')}`,
     nombre: m?.nombre || m?.titulo || `Módulo ${idx + 1}`,
-    nota: 0,
     completado: false,
   }));
 
@@ -173,7 +172,6 @@ export async function buildCursoEntry(
     horas: catalogItem.horas || '',
     duracion: catalogItem.horas || '',
     avance: 0,
-    nota: 0,
     completado: false,
     esRegalo,
     fecha_inscripcion: fechaInscripcion,
