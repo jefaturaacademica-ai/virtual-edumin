@@ -1600,6 +1600,25 @@ export async function PATCH(request: Request) {
             if (aprobado) {
               target.modulos[idx].completado = true;
               target.modulos[idx].fecha = fechaSolo;
+
+              // Marcar también las clases del módulo en completadosMap para que el temario coincida con el 100%
+              (target as any).completadosMap = (target as any).completadosMap || {};
+              const modKeyStd = String(target.modulos[idx].codigo || target.modulos[idx].id || `MÓDULO ${String(idx + 1).padStart(2, '0')}`);
+              (target as any).completadosMap[modKeyStd] = true;
+              if (progCodigoFinal) {
+                const { data: lecsMod } = await admin
+                  .from('lecciones')
+                  .select('id, Modulo')
+                  .ilike('CodigoDiplomado', progCodigoFinal);
+                if (Array.isArray(lecsMod)) {
+                  for (const lec of lecsMod) {
+                    const lecModNum = String(lec.Modulo || '').match(/\d+/)?.[0];
+                    if (lec.id && lecModNum && parseInt(lecModNum, 10) === modNum) {
+                      (target as any).completadosMap[lec.id] = true;
+                    }
+                  }
+                }
+              }
             }
             const compCount = target.modulos.filter((m: any) => m.completado).length;
             target.avance = Math.round((compCount / Math.max(1, target.modulos.length)) * 100);
@@ -1619,6 +1638,18 @@ export async function PATCH(request: Request) {
           if (aprobado) {
             target.completado = true;
             target.avance = 100;
+            (target as any).completadosMap = (target as any).completadosMap || {};
+            if (progCodigoFinal) {
+              const { data: lecsCur } = await admin
+                .from('lecciones')
+                .select('id')
+                .ilike('CodigoDiplomado', progCodigoFinal);
+              if (Array.isArray(lecsCur)) {
+                for (const lec of lecsCur) {
+                  if (lec.id) (target as any).completadosMap[lec.id] = true;
+                }
+              }
+            }
           }
           await admin.from('profiles').update({ cursos }).eq('id', profile.id);
         }

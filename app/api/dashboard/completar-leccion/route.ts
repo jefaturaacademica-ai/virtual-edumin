@@ -339,6 +339,10 @@ export async function POST(request: Request) {
           const esModuloAprobado = tieneNotaAprobada || (noAplicaExamen && modItem.completado);
 
           if (esModuloAprobado && incluyeModularesPaquete) {
+            // Nunca emitir un certificado modular con nombre genérico ("MÓDULO 01/02/03")
+            if (/^M[ÓO]DULO\s*\d+\s*$/i.test(String(moduloNombreFinal || '').trim())) {
+              continue;
+            }
             const codVerifModular = normalizarCodigoCertificado(modItem.codigo_cert || generarCodigoUnicoCertificado());
             modItem.codigo_cert = codVerifModular;
             modItem.fecha = modItem.fecha || fechaEmisionHoy;
