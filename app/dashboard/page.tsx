@@ -1153,6 +1153,13 @@ export default async function DashboardPage() {
                 <InvitadoLockedButton className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-purple-600/20">
                   Bolsa de trabajo regular <ArrowUpRight className="size-4" />
                 </InvitadoLockedButton>
+              ) : tieneDeudaVencida && bolsaTrabajoRegularHabilitada ? (
+                <Link
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-purple-600/20"
+                  href="/dashboard/pagos?bloqueado=deuda"
+                >
+                  Bolsa de trabajo regular <ArrowUpRight className="size-4" />
+                </Link>
               ) : bolsaTrabajoRegularHabilitada ? (
                 <a
                   className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-purple-600/20"
@@ -1176,6 +1183,13 @@ export default async function DashboardPage() {
                 <InvitadoLockedButton className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-purple-600/20">
                   Bolsa de trabajo exclusiva <ArrowUpRight className="size-4" />
                 </InvitadoLockedButton>
+              ) : tieneDeudaVencida && bolsaTrabajoExclusivaHabilitada ? (
+                <Link
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-purple-600/20"
+                  href="/dashboard/pagos?bloqueado=deuda"
+                >
+                  Bolsa de trabajo exclusiva <ArrowUpRight className="size-4" />
+                </Link>
               ) : bolsaTrabajoExclusivaHabilitada ? (
                 <a
                   className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white px-4 text-xs font-bold transition shadow-sm shadow-purple-600/20"
