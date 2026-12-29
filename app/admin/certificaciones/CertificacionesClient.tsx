@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import AdminSidebar from '@/components/admin/admin-sidebar';
 import { useTabSlug } from '@/lib/hooks/useTabSlug';
-import { invalidateClientCache } from '@/lib/utils/clientCache';
+import { getClientCachedData, fetchWithClientCache, invalidateClientCache } from '@/lib/utils/clientCache';
 import AvanzaCertificateRenderer, { 
   DisenoCoordenadas, 
   PosicionElemento, 
@@ -637,51 +637,69 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
     setMostrarModalHabilitarManual(true);
   }, [listaEstudiantesPlataforma, catalogoDiplomados, modelosCertificados]);
 
-  const cargarDatosIniciales = async () => {
-    setCargando(true);
+  const cargarDatosIniciales = async (forceRefresh = false) => {
+    const cachedCert = !forceRefresh ? getClientCachedData('/api/admin/certificaciones') : null;
+    const cachedCat = !forceRefresh ? getClientCachedData('/api/admin/catalogo') : null;
+    const cachedEst = !forceRefresh ? getClientCachedData('/api/admin/estudiantes') : null;
+    const cachedMod = !forceRefresh ? getClientCachedData('/api/admin/certificaciones/modelos') : null;
+
+    const aplicarCert = (data: any) => {
+      if (!data) return;
+      if (data.solicitudes) setSolicitudesCip(data.solicitudes);
+      if (data.emitidos) setCertificadosEmitidos(data.emitidos);
+    };
+    const aplicarCat = (dataCat: any) => {
+      if (!dataCat) return;
+      const dips = dataCat.diplomados || [];
+      setCatalogoDiplomados(dips);
+      setCatalogoCursos(dataCat.cursosEspecializacion || []);
+      setCatalogoTalleres(dataCat.talleres || []);
+      if (dips.length > 0) {
+        setDiplomadoEmisionMasiva(dips[0].titulo || dips[0].nombre);
+      }
+    };
+    const aplicarEst = (dataEst: any) => {
+      if (dataEst && Array.isArray(dataEst.estudiantes)) {
+        setListaEstudiantesPlataforma(dataEst.estudiantes);
+      }
+    };
+
+    if (cachedCert || cachedCat || cachedEst || cachedMod) {
+      aplicarCert(cachedCert);
+      aplicarCat(cachedCat);
+      aplicarEst(cachedEst);
+      setCargando(false);
+    } else {
+      setCargando(true);
+    }
+
     try {
       const [certRes, catRes, estRes, modRes] = await Promise.allSettled([
-        fetch('/api/admin/certificaciones'),
-        fetch('/api/admin/catalogo'),
-        fetch('/api/admin/estudiantes'),
-        fetch('/api/admin/certificaciones/modelos')
+        fetchWithClientCache('/api/admin/certificaciones', { forceRefresh }),
+        fetchWithClientCache('/api/admin/catalogo', { forceRefresh }),
+        fetchWithClientCache('/api/admin/estudiantes', { forceRefresh }),
+        fetchWithClientCache('/api/admin/certificaciones/modelos', { forceRefresh })
       ]);
 
       // 1. Cargar certificaciones y emitidos
-      if (certRes.status === 'fulfilled' && certRes.value.ok) {
-        const data = await certRes.value.json();
-        if (data.solicitudes) setSolicitudesCip(data.solicitudes);
-        if (data.emitidos) setCertificadosEmitidos(data.emitidos);
+      if (certRes.status === 'fulfilled') {
+        aplicarCert(certRes.value);
       }
 
       // 2. Cargar catálogo de productos
-      if (catRes.status === 'fulfilled' && catRes.value.ok) {
-        const dataCat = await catRes.value.json();
-        const dips = dataCat.diplomados || [];
-        setCatalogoDiplomados(dips);
-        setCatalogoCursos(dataCat.cursosEspecializacion || []);
-        setCatalogoTalleres(dataCat.talleres || []);
-        if (dips.length > 0) {
-          setDiplomadoEmisionMasiva(dips[0].titulo || dips[0].nombre);
-        }
+      if (catRes.status === 'fulfilled') {
+        aplicarCat(catRes.value);
       }
 
       // 3. Cargar estudiantes registrados para selector de emisión manual
-      if (estRes.status === 'fulfilled' && estRes.value.ok) {
-        try {
-          const dataEst = await estRes.value.json();
-          if (Array.isArray(dataEst.estudiantes)) {
-            setListaEstudiantesPlataforma(dataEst.estudiantes);
-          }
-        } catch (errEst) {
-          console.warn('Error cargando estudiantes para emision manual:', errEst);
-        }
+      if (estRes.status === 'fulfilled') {
+        aplicarEst(estRes.value);
       }
 
       // 4. Cargar modelos de certificados reales desde Supabase
-      if (modRes.status === 'fulfilled' && modRes.value.ok) {
+      if (modRes.status === 'fulfilled' && modRes.value) {
         try {
-          const dataModelos = await modRes.value.json();
+          const dataModelos = modRes.value;
           if (Array.isArray(dataModelos.modelos)) {
             setModelosCertificados(dataModelos.modelos);
           }
@@ -3947,7 +3965,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
                   </button>
 
                   <button 
-                    onClick={cargarDatosIniciales}
+                    onClick={() => cargarDatosIniciales(true)}
                     className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 rounded-xl text-xs font-bold transition cursor-pointer"
                     title="Actualizar bandeja"
                   >

@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import AdminSidebar from '@/components/admin/admin-sidebar';
 import EncuestaModal from '@/components/dashboard/EncuestaModal';
+import { getClientCachedData, fetchWithClientCache } from '@/lib/utils/clientCache';
 import {
   ClipboardList,
   Plus,
@@ -74,16 +75,9 @@ export default function AdminEncuestasPage() {
   const [filtroTipoRespuesta, setFiltroTipoRespuesta] = useState<string>('TODOS');
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  const cargarDatos = useCallback(async () => {
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch('/api/admin/encuestas');
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'No se pudieron cargar las encuestas.');
-        return;
-      }
+  const cargarDatos = useCallback(async (forceRefresh = false) => {
+    const aplicarEncuestas = (data: any) => {
+      if (!data) return;
       setTablaCreada(data.tablaCreada !== false);
       setModelos(Array.isArray(data.modelos) ? data.modelos : []);
       setRespuestas(Array.isArray(data.respuestas) ? data.respuestas : []);
@@ -91,6 +85,19 @@ export default function AdminEncuestasPage() {
       if (data.tablaCreada === false && data.error) {
         setErrorMsg(data.error);
       }
+    };
+
+    const cached = !forceRefresh ? getClientCachedData('/api/admin/encuestas') : null;
+    if (cached) {
+      aplicarEncuestas(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+    setErrorMsg(null);
+    try {
+      const data = await fetchWithClientCache('/api/admin/encuestas', { forceRefresh });
+      aplicarEncuestas(data);
     } catch (err: any) {
       setErrorMsg(err.message || 'Error de conexión al cargar encuestas.');
     } finally {
@@ -103,8 +110,7 @@ export default function AdminEncuestasPage() {
   }, [cargarDatos]);
 
   useEffect(() => {
-    fetch('/api/admin/catalogo')
-      .then((r) => (r.ok ? r.json() : null))
+    fetchWithClientCache('/api/admin/catalogo')
       .then((data) => {
         if (!data) return;
         const todos = Array.isArray(data.todos)
@@ -359,7 +365,7 @@ export default function AdminEncuestasPage() {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={cargarDatos}
+            onClick={() => cargarDatos(true)}
             disabled={loading}
             className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >

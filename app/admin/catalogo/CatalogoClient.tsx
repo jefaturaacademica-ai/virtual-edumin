@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import AdminSidebar from '@/components/admin/admin-sidebar';
 import { useTabSlug } from '@/lib/hooks/useTabSlug';
+import { getClientCachedData, fetchWithClientCache, invalidateClientCache } from '@/lib/utils/clientCache';
 import * as XLSX from 'xlsx';
 import { convertirModulosALeccionRows } from '@/lib/data/diplomadosLeccionesService';
 import { formatearCodigoModulo } from '@/lib/utils/profileParser';
@@ -68,31 +69,40 @@ export default function CatalogoAdminPage({ initialTab }: { initialTab?: 'diplom
     cargarCatalogoSupabase();
   }, []);
 
-  const cargarCatalogoSupabase = async () => {
-    setCargandoSupabase(true);
+  const cargarCatalogoSupabase = async (forceRefresh = false) => {
+    const aplicarCatalogo = (data: any) => {
+      if (!data) return;
+      const dips = (data.diplomados || []).filter((d: any) => 
+        (d.tipo === 'diplomado' || d.codigo?.toUpperCase().startsWith('DIP-')) &&
+        !d.codigo?.toUpperCase().startsWith('CUR-') &&
+        !d.codigo?.toUpperCase().startsWith('TAL-')
+      );
+      const curs = (data.cursosEspecializacion || []).filter((c: any) => 
+        (c.tipo === 'curso' || c.codigo?.toUpperCase().startsWith('CUR-')) &&
+        !c.codigo?.toUpperCase().startsWith('DIP-') &&
+        !c.codigo?.toUpperCase().startsWith('TAL-')
+      );
+      const tals = (data.talleres || []).filter((t: any) => 
+        (t.tipo === 'taller' || t.codigo?.toUpperCase().startsWith('TAL-')) &&
+        !t.codigo?.toUpperCase().startsWith('DIP-') &&
+        !t.codigo?.toUpperCase().startsWith('CUR-')
+      );
+      setCatalogoDiplomados(dips);
+      setCatalogoCursos(curs);
+      setCatalogoTalleres(tals);
+    };
+
+    const cachedCat = !forceRefresh ? getClientCachedData('/api/admin/catalogo') : null;
+    if (cachedCat) {
+      aplicarCatalogo(cachedCat);
+      setCargandoSupabase(false);
+    } else {
+      setCargandoSupabase(true);
+    }
+
     try {
-      const res = await fetch('/api/admin/catalogo?fresh=true', { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        const dips = (data.diplomados || []).filter((d: any) => 
-          (d.tipo === 'diplomado' || d.codigo?.toUpperCase().startsWith('DIP-')) &&
-          !d.codigo?.toUpperCase().startsWith('CUR-') &&
-          !d.codigo?.toUpperCase().startsWith('TAL-')
-        );
-        const curs = (data.cursosEspecializacion || []).filter((c: any) => 
-          (c.tipo === 'curso' || c.codigo?.toUpperCase().startsWith('CUR-')) &&
-          !c.codigo?.toUpperCase().startsWith('DIP-') &&
-          !c.codigo?.toUpperCase().startsWith('TAL-')
-        );
-        const tals = (data.talleres || []).filter((t: any) => 
-          (t.tipo === 'taller' || t.codigo?.toUpperCase().startsWith('TAL-')) &&
-          !t.codigo?.toUpperCase().startsWith('DIP-') &&
-          !t.codigo?.toUpperCase().startsWith('CUR-')
-        );
-        setCatalogoDiplomados(dips);
-        setCatalogoCursos(curs);
-        setCatalogoTalleres(tals);
-      }
+      const data = await fetchWithClientCache('/api/admin/catalogo', { forceRefresh });
+      aplicarCatalogo(data);
     } catch (err) {
       console.error('Error al cargar catálogo de Supabase:', err);
     } finally {

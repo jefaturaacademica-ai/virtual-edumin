@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import AdminSidebar from '@/components/admin/admin-sidebar';
 import { useTabSlug } from '@/lib/hooks/useTabSlug';
+import { fetchWithClientCache } from '@/lib/utils/clientCache';
 import { LoginPersonalizacionTab } from '@/components/admin/configuracion/LoginPersonalizacionTab';
 import { PaqueteDefinicion, PaqueteItemDefecto } from '@/lib/types/paquetes';
 import { PermisosRolesTab } from '@/components/admin/configuracion/PermisosRolesTab';
@@ -89,9 +90,8 @@ export default function ConfiguracionRolesPage({ initialTab }: { initialTab?: 'r
 
   const cargarCursosCatalogo = async () => {
     try {
-      const res = await fetch('/api/admin/catalogo');
-      if (res.ok) {
-        const data = await res.json();
+      const data = await fetchWithClientCache('/api/admin/catalogo');
+      if (data) {
         const listaCursos = Array.isArray(data.cursosEspecializacion)
           ? data.cursosEspecializacion
           : (Array.isArray(data.cursos) ? data.cursos : []);
@@ -122,15 +122,12 @@ export default function ConfiguracionRolesPage({ initialTab }: { initialTab?: 'r
 
   const cargarConfigBienvenida = async () => {
     try {
-      const res = await fetch('/api/admin/configuracion-bienvenida');
-      if (res.ok) {
-        const data = await res.json();
-        if (data.config) {
-          if (data.config.mensajePlantilla) setBienvenidaPlantilla(data.config.mensajePlantilla);
-          if (data.config.imagenFondo) setBienvenidaFondo(data.config.imagenFondo);
-          if (Array.isArray(data.config.historialSaludos)) setHistorialSaludos(data.config.historialSaludos);
-          if (Array.isArray(data.config.historialImagenes)) setHistorialImagenes(data.config.historialImagenes);
-        }
+      const data = await fetchWithClientCache('/api/admin/configuracion-bienvenida');
+      if (data?.config) {
+        if (data.config.mensajePlantilla) setBienvenidaPlantilla(data.config.mensajePlantilla);
+        if (data.config.imagenFondo) setBienvenidaFondo(data.config.imagenFondo);
+        if (Array.isArray(data.config.historialSaludos)) setHistorialSaludos(data.config.historialSaludos);
+        if (Array.isArray(data.config.historialImagenes)) setHistorialImagenes(data.config.historialImagenes);
       }
     } catch (e) {
       console.error('Error cargando bienvenida:', e);

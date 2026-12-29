@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import AdminSidebar from '@/components/admin/admin-sidebar';
 import { useTabSlug } from '@/lib/hooks/useTabSlug';
+import { getClientCachedData, fetchWithClientCache } from '@/lib/utils/clientCache';
 import { formatearFechaSlash } from '@/lib/utils/paisesYRegiones';
 
 export default function AlumnosRiesgoPage({ initialTab }: { initialTab?: 'todos' | 'deuda' | 'bloqueado' }) {
@@ -49,32 +50,40 @@ export default function AlumnosRiesgoPage({ initialTab }: { initialTab?: 'todos'
     cargarEstudiantes();
   }, []);
 
-  const cargarEstudiantes = async () => {
-    setCargando(true);
-    try {
-      const res = await fetch('/api/admin/alumnos-riesgo');
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data.estudiantes)) {
-          const formateados = data.estudiantes.map((e: any) => {
-            const cuotasPend = Math.max(0, 3 - (e.cuotas_pagadas || 1));
-            return {
-              id: e.id,
-              dni: e.numero_documento || e.numero_documento || '',
-              nombre: `${e.nombres} ${e.apellidos}`,
-              email: e.email,
-              programa: e.paquete_adquirido ? `PAQUETE ${e.paquete_adquirido}` : 'DIPLOMADO OFICIAL',
-              cuotasPendientes: cuotasPend,
-              deudaMonto: cuotasPend * 150.00,
-              mesDeuda: 'septiembre',
-              prorrogaHasta: e.prorroga_hasta || null,
-              estado: e.bloqueado ? 'Bloqueado por Sistema' : (e.prorroga_hasta ? 'Prórroga Activa' : (cuotasPend > 0 ? 'Deuda Activa' : 'Al Día')),
-              bloqueado: Boolean(e.bloqueado)
-            };
-          });
-          setEstudiantes(formateados);
-        }
+  const cargarEstudiantes = async (forceRefresh = false) => {
+    const aplicarRiesgo = (data: any) => {
+      if (data && Array.isArray(data.estudiantes)) {
+        const formateados = data.estudiantes.map((e: any) => {
+          const cuotasPend = Math.max(0, 3 - (e.cuotas_pagadas || 1));
+          return {
+            id: e.id,
+            dni: e.numero_documento || e.numero_documento || '',
+            nombre: `${e.nombres} ${e.apellidos}`,
+            email: e.email,
+            programa: e.paquete_adquirido ? `PAQUETE ${e.paquete_adquirido}` : 'DIPLOMADO OFICIAL',
+            cuotasPendientes: cuotasPend,
+            deudaMonto: cuotasPend * 150.00,
+            mesDeuda: 'septiembre',
+            prorrogaHasta: e.prorroga_hasta || null,
+            estado: e.bloqueado ? 'Bloqueado por Sistema' : (e.prorroga_hasta ? 'Prórroga Activa' : (cuotasPend > 0 ? 'Deuda Activa' : 'Al Día')),
+            bloqueado: Boolean(e.bloqueado)
+          };
+        });
+        setEstudiantes(formateados);
       }
+    };
+
+    const cached = !forceRefresh ? getClientCachedData('/api/admin/alumnos-riesgo') : null;
+    if (cached) {
+      aplicarRiesgo(cached);
+      setCargando(false);
+    } else {
+      setCargando(true);
+    }
+
+    try {
+      const data = await fetchWithClientCache('/api/admin/alumnos-riesgo', { forceRefresh });
+      aplicarRiesgo(data);
     } catch (err) {
       console.error('Error cargando estudiantes:', err);
     } finally {
