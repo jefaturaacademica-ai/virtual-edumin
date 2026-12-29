@@ -175,7 +175,15 @@ function parseCreditoRow(pag: any, auditLogs: any[]) {
     fechas_vencimiento = calcularFechasVencimientoPorDefecto(pag.created_at, Math.max(1, cuotasActivasTotal));
   }
 
-  if (Array.isArray(cuotas)) {
+  const montoBase = Number(pag.monto || 0);
+  const detalleCuadraConMonto =
+    explicitDeuda !== undefined &&
+    total_pagado >= 0 &&
+    explicitDeuda >= 0 &&
+    montoBase > 0 &&
+    Math.abs((total_pagado + explicitDeuda) - montoBase) < 0.01;
+
+  if (Array.isArray(cuotas) && !detalleCuadraConMonto) {
     const sumCuotasPagadas = cuotas.reduce((sum: number, val: string) => {
       return val !== 'no corresponde' ? sum + (Number(val) || 0) : sum;
     }, 0);
@@ -186,9 +194,11 @@ function parseCreditoRow(pag: any, auditLogs: any[]) {
 
   let total_deuda = explicitDeuda !== undefined
     ? explicitDeuda
-    : Math.max(0, Number(pag.monto || 0) - total_pagado);
+    : Math.max(0, montoBase - total_pagado);
 
-  const montoTotal = Math.max(Number(pag.monto || 0), total_pagado + total_deuda);
+  const montoTotal = detalleCuadraConMonto
+    ? montoBase
+    : Math.max(montoBase, total_pagado + total_deuda);
 
   return {
     id: pag.id,
