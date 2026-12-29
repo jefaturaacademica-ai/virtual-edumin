@@ -227,7 +227,11 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
 
         <p className="relative text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
           {paso === 1
-            ? 'Verifica tus datos por única vez. Así aparecerán en tus certificados oficiales; después podrás solicitar cambios desde Mi perfil.'
+            ? (
+                <>
+                  Verifica tus datos por única vez. Así aparecerán en tus certificados oficiales; después podrás solicitar cambios desde <strong className="font-bold text-slate-800 dark:text-slate-200">Mi perfil</strong>.
+                </>
+              )
             : 'Tu cuenta fue configurada con tu número de documento como contraseña inicial. Si lo deseas, puedes establecer una nueva contraseña o mantener la actual.'}
         </p>
 
@@ -385,7 +389,7 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:items-end">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Fecha de nacimiento
@@ -398,19 +402,18 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                     className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                   />
                 </div>
+                <label className="flex items-center gap-2.5 sm:h-[38px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={datosConfirmadosCheck}
+                    onChange={(e) => setDatosConfirmadosCheck(e.target.checked)}
+                    className="size-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span className="text-xs text-slate-700 dark:text-slate-300 leading-tight font-medium">
+                    Confirmo que mis datos son correctos.
+                  </span>
+                </label>
               </div>
-
-              <label className="flex items-center gap-2.5 pt-0.5 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={datosConfirmadosCheck}
-                  onChange={(e) => setDatosConfirmadosCheck(e.target.checked)}
-                  className="size-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                />
-                <span className="text-xs text-slate-600 dark:text-slate-400 leading-tight">
-                  Confirmo que mis datos son correctos.
-                </span>
-              </label>
 
               <button
                 type="submit"
