@@ -619,8 +619,8 @@ export async function PATCH(request: Request) {
     if (action === 'set_password') {
       const { new_password, exigir_cambio } = body;
       const passwordClean = String(new_password || '').trim();
-      if (passwordClean.length < 6) {
-        return NextResponse.json({ error: 'La contraseña debe tener al menos 6 caracteres.' }, { status: 400 });
+      if (passwordClean.length < 8) {
+        return NextResponse.json({ error: 'La contraseña debe tener al menos 8 caracteres.' }, { status: 400 });
       }
 
       let profileQuery = admin.from('profiles').select('*');

@@ -171,8 +171,8 @@ export async function POST(req: Request) {
 
     // Opción 2: El estudiante establece una nueva contraseña
     if (accion === 'cambiar_password') {
-      if (!password || password.length < 6) {
-        return NextResponse.json({ success: false, error: 'La nueva contraseña debe tener al menos 6 caracteres.' }, { status: 400 });
+      if (!password || password.length < 8) {
+        return NextResponse.json({ success: false, error: 'La nueva contraseña debe tener al menos 8 caracteres.' }, { status: 400 });
       }
 
       // Actualizar en auth de Supabase

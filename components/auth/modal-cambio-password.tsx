@@ -138,8 +138,8 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
     e.preventDefault();
     setErrorMsg(null);
 
-    if (nuevaPassword.length < 6) {
-      setErrorMsg('La contraseña debe tener al menos 6 caracteres.');
+    if (nuevaPassword.length < 8) {
+      setErrorMsg('La contraseña debe tener al menos 8 caracteres.');
       return;
     }
 
@@ -208,25 +208,21 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
           <div className="absolute -top-12 -right-12 w-48 h-48 bg-indigo-500/10 dark:bg-indigo-500/20 rounded-full blur-3xl" />
         </div>
 
-        {/* Indicador de pasos */}
-        <div className="relative flex items-center gap-2 mb-3.5">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800">
-            Paso {paso} de 2
-          </span>
-        </div>
-
-        {/* Encabezado */}
-        <div className="relative flex items-center gap-3 mb-2">
-          <div className="size-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-            {paso === 1 ? <UserCheck className="size-5" /> : <KeyRound className="size-5" />}
-          </div>
-          <div>
-            <h2 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
+        {/* Encabezado con título a la izquierda y Paso X de 2 a la derecha */}
+        <div className="relative flex items-center justify-between gap-3 mb-2">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="size-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+              {paso === 1 ? <UserCheck className="size-5" /> : <KeyRound className="size-5" />}
+            </div>
+            <h2 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white leading-tight truncate">
               {paso === 1
-                ? (editNombres ? `¡Hola, ${editNombres.trim().split(' ')[0]}!` : 'Confirma tus datos personales')
+                ? (editNombres ? `¡Hola, ${editNombres.trim().split(' ')[0]}!` : 'Confirma tus datos')
                 : 'Configura tu contraseña'}
             </h2>
           </div>
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800 shrink-0">
+            Paso {paso} de 2
+          </span>
         </div>
 
         <p className="relative text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
@@ -316,35 +312,20 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Correo electrónico
-                  </label>
-                  <input
-                    type="email"
-                    disabled
-                    value={correoSoloLectura}
-                    className="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-500 dark:text-slate-400 cursor-not-allowed truncate"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                    Fecha de nacimiento
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={editFechaNac}
-                    onChange={(e) => setEditFechaNac(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Correo electrónico
+                </label>
+                <input
+                  type="email"
+                  disabled
+                  value={correoSoloLectura}
+                  className="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-500 dark:text-slate-400 cursor-not-allowed truncate"
+                />
+                <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  Si necesitas corregir tu número de documento o correo electrónico, contacta al área académica.
+                </p>
               </div>
-
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 -mt-1">
-                Si necesitas corregir tu número de documento o correo electrónico, contacta al área académica.
-              </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -365,7 +346,7 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                           setEditDialCode(e.target.value);
                         }
                       }}
-                      className={`${editDialOtro ? 'flex-1 min-w-0' : 'w-full'} px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40`}
+                      className={`${editDialOtro ? 'flex-1 min-w-0' : 'w-full'} px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40`}
                     >
                       {LISTA_PAISES.map((p) => (
                         <option key={`${p.codigo}-${p.dialCode}`} value={p.dialCode}>
@@ -384,7 +365,7 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                           setEditDialCode(`+${digits}`);
                         }}
                         placeholder="+44"
-                        className="w-20 shrink-0 px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 tabular-nums"
+                        className="w-20 shrink-0 px-2.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 tabular-nums"
                       />
                     )}
                   </div>
@@ -399,7 +380,22 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                     value={editCelularNumero}
                     onChange={(e) => setEditCelularNumero(e.target.value.replace(/[^\d\s]/g, ''))}
                     placeholder="987 654 321"
-                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 tabular-nums"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40 tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Fecha de nacimiento
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={editFechaNac}
+                    onChange={(e) => setEditFechaNac(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                   />
                 </div>
               </div>
@@ -437,10 +433,10 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                 <input
                   type={mostrarPassword ? 'text' : 'password'}
                   required
-                  minLength={6}
+                  minLength={8}
                   value={nuevaPassword}
                   onChange={(e) => setNuevaPassword(e.target.value)}
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="Mínimo 8 caracteres"
                   className="w-full pl-10 pr-10 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                 />
                 <button
@@ -462,7 +458,7 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
                 <input
                   type={mostrarPassword ? 'text' : 'password'}
                   required
-                  minLength={6}
+                  minLength={8}
                   value={confirmarPassword}
                   onChange={(e) => setConfirmarPassword(e.target.value)}
                   placeholder="Repite tu nueva contraseña"

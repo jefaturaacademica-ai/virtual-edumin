@@ -3545,8 +3545,8 @@ export default function Ficha360Modal({
 
             const handleGuardarPasswordAdmin = async (e: React.FormEvent) => {
               e.preventDefault();
-              if (nuevaPassword.trim().length < 6) {
-                setMensajeCuenta({ tipo: 'error', texto: 'La contraseña debe tener al menos 6 caracteres.' });
+              if (nuevaPassword.trim().length < 8) {
+                setMensajeCuenta({ tipo: 'error', texto: 'La contraseña debe tener al menos 8 caracteres.' });
                 return;
               }
               setGuardandoPassword(true);
@@ -3701,7 +3701,7 @@ export default function Ficha360Modal({
 
                     <div className="space-y-1.5">
                       <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
-                        Nueva contraseña (mínimo 6 caracteres)
+                        Nueva contraseña (mínimo 8 caracteres)
                       </label>
                       <div className="relative">
                         <input
@@ -3709,7 +3709,7 @@ export default function Ficha360Modal({
                           value={nuevaPassword}
                           onChange={(e) => setNuevaPassword(e.target.value)}
                           placeholder="Ingresa la nueva contraseña"
-                          minLength={6}
+                          minLength={8}
                           required
                           className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 pr-10 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         />
@@ -3736,7 +3736,7 @@ export default function Ficha360Modal({
 
                     <button
                       type="submit"
-                      disabled={guardandoPassword || nuevaPassword.trim().length < 6}
+                      disabled={guardandoPassword || nuevaPassword.trim().length < 8}
                       className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 px-4 rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       {guardandoPassword ? <RefreshCw className="size-4 animate-spin" /> : <Check className="size-4" />}
