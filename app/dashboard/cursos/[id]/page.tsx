@@ -226,20 +226,43 @@ export default function ReproductorCursoPage() {
 
         const cursos = profile?.cursos_json || (Array.isArray(profile?.cursos) ? profile.cursos : parseCursosFromProfile(profile));
         const normSlug = (s?: string) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const targetLowerCur = cursoId.toLowerCase();
+        const catListCur = [
+          ...(Array.isArray(catData?.cursos) ? catData.cursos : []),
+          ...(Array.isArray(catData?.talleres) ? catData.talleres : []),
+        ];
+        const catCurResuelto = catListCur.find((c: any) =>
+          (c.id && String(c.id).toLowerCase() === targetLowerCur) ||
+          (c.codigo && String(c.codigo).toLowerCase() === targetLowerCur) ||
+          (c.slug && String(c.slug).toLowerCase() === targetLowerCur) ||
+          (c.slug_codigo && targetLowerCur.endsWith(`-${String(c.slug_codigo).toLowerCase()}`))
+        ) || null;
+        const codOficialCur = normSlug(String(catCurResuelto?.codigo || ''));
+        const idOficialCur = normSlug(String(catCurResuelto?.id || ''));
+        const titOficialCur = normSlug(String(catCurResuelto?.titulo || ''));
         const targetNorm = normSlug(limpiarSufijoSlug(cursoId));
         const targetNumeric = /^\d+$/.test(cursoId.trim()) ? cursoId.trim() : (cursoId.match(/^(?:cur|tal)-?(\d+)$/i)?.[1] || '');
         const curEnPerfil = Array.isArray(cursos)
-          ? cursos.find((c: any) => {
+          ? (cursos.find((c: any) => {
+              const cId = normSlug(String(c.id || ''));
+              const cCod = normSlug(String(c.codigo || ''));
+              return (
+                (codOficialCur && cCod === codOficialCur) ||
+                (idOficialCur && cId === idOficialCur)
+              );
+            }) ||
+            cursos.find((c: any) => {
               const cId = normSlug(String(c.id || ''));
               const cCod = normSlug(String(c.codigo || ''));
               const cTit = normSlug(String(c.titulo || ''));
               return (
+                (titOficialCur && cTit === titOficialCur) ||
                 (cId && cId === targetNorm) ||
                 (cCod && cCod === targetNorm) ||
                 (targetNumeric && cId === targetNumeric) ||
                 (cTit && (cTit === targetNorm || (targetNorm.length > 3 && cTit.includes(targetNorm))))
               );
-            })
+            }))
           : null;
 
         if (curEnPerfil) {

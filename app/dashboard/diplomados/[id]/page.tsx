@@ -872,6 +872,29 @@ export default function ReproductorClasesPage() {
         fetchWithClientCache(`/api/admin/diplomados-lecciones?slug=${encodeURIComponent(dipIdBase)}`).catch(() => null)
       ]);
 
+      // 1. Resolver primero el programa oficial en el catálogo (para obtener su código/ID único)
+      let catItemResuelto: any = null;
+      if (catData) {
+        const todos = catData.diplomados || catData.cursos || catData.todos || [];
+        const targetLower = diplomadoId.toLowerCase();
+        catItemResuelto = todos.find((c: any) =>
+          (c.id && String(c.id).toLowerCase() === targetLower) ||
+          (c.codigo && String(c.codigo).toLowerCase() === targetLower) ||
+          (c.slug && String(c.slug).toLowerCase() === targetLower) ||
+          (c.slug_codigo && targetLower.endsWith(`-${String(c.slug_codigo).toLowerCase()}`))
+        ) || null;
+        if (catItemResuelto) {
+          setCatalogoMateriales(catItemResuelto);
+        } else {
+          if (typeof window !== 'undefined') {
+            window.location.replace('/dashboard/diplomados');
+          } else {
+            router.replace('/dashboard/diplomados');
+          }
+          return;
+        }
+      }
+
       if (meData) {
         const profile = meData.profile || meData;
         if (profile?.numero_documento || profile?.dni) setDniAlumno(profile.numero_documento || profile.dni);
@@ -879,22 +902,29 @@ export default function ReproductorClasesPage() {
           ? profile.diplomados_json
           : parseDiplomadosFromProfile(profile);
         
-        // Buscar el diplomado actual en el perfil del alumno (normalizando tildes)
-        const normSlugDip = (s?: string | null) =>
+        // 2. Buscar en el perfil priorizando código único (DIP-XX) e ID/UUID del catálogo; título/slug solo como respaldo legado
+        const normKeyDip = (s?: string | null) =>
           String(s || '')
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '');
-        const targetSlugNorm = normSlugDip(limpiarSufijoSlug(diplomadoId));
+        const codOficialNorm = normKeyDip(catItemResuelto?.codigo);
+        const idOficialNorm = normKeyDip(catItemResuelto?.id);
+        const titOficialNorm = normKeyDip(catItemResuelto?.titulo);
+        const targetSlugNorm = normKeyDip(limpiarSufijoSlug(diplomadoId));
         const dipEnPerfil = Array.isArray(diplomados)
-          ? diplomados.find((d: any) =>
-              normSlugDip(d.slug) === targetSlugNorm ||
-              normSlugDip(d.id) === targetSlugNorm ||
-              normSlugDip(d.codigo) === targetSlugNorm ||
-              normSlugDip(d.titulo) === targetSlugNorm
-            )
+          ? (diplomados.find((d: any) =>
+              (codOficialNorm && normKeyDip(d.codigo) === codOficialNorm) ||
+              (idOficialNorm && normKeyDip(d.id) === idOficialNorm)
+            ) ||
+            diplomados.find((d: any) =>
+              (titOficialNorm && normKeyDip(d.titulo) === titOficialNorm) ||
+              normKeyDip(d.id) === targetSlugNorm ||
+              normKeyDip(d.codigo) === targetSlugNorm ||
+              normKeyDip(d.titulo) === targetSlugNorm
+            ))
           : null;
 
         if (dipEnPerfil) {
@@ -930,26 +960,6 @@ export default function ReproductorClasesPage() {
 
       if (leccData && Array.isArray(leccData.filas) && leccData.filas.length > 0) {
         setLeccionesTabla(leccData.filas);
-      }
-
-      if (catData) {
-        const todos = catData.diplomados || catData.cursos || catData.todos || [];
-        const targetLower = diplomadoId.toLowerCase();
-        const targetSlugNorm = limpiarSufijoSlug(diplomadoId).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-        const catItem = todos.find((c: any) =>
-          (c.slug && String(c.slug).toLowerCase() === targetLower) ||
-          (c.slug_codigo && targetLower.endsWith(`-${String(c.slug_codigo).toLowerCase()}`))
-        );
-        if (catItem) {
-          setCatalogoMateriales(catItem);
-        } else {
-          if (typeof window !== 'undefined') {
-            window.location.replace('/dashboard/diplomados');
-          } else {
-            router.replace('/dashboard/diplomados');
-          }
-          return;
-        }
       }
     } catch (e) {
       console.error('Error al cargar datos de Supabase:', e);
