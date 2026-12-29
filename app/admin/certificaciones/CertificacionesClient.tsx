@@ -243,7 +243,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
 
   // Modal para cambiar modelo y editar horas a un certificado ya emitido
   const [certificadoParaCambiarModelo, setCertificadoParaCambiarModelo] = useState<any | null>(null);
-  const [modeloSeleccionadoParaCert, setModeloSeleccionadoParaCert] = useState<string>('mod-avanza-mod');
+  const [modeloSeleccionadoParaCert, setModeloSeleccionadoParaCert] = useState<string>('certificado-modular');
   const [horasParaEditarCert, setHorasParaEditarCert] = useState<string>('');
   const [fechaParaEditarCert, setFechaParaEditarCert] = useState<string>('');
 
@@ -270,7 +270,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
   // Estados para Emisión Masiva
   const [diplomadoEmisionMasiva, setDiplomadoEmisionMasiva] = useState<string>('');
   const [moduloEmisionMasiva, setModuloEmisionMasiva] = useState<string>('all');
-  const [modeloEmisionMasiva, setModeloEmisionMasiva] = useState<string>('mod-avanza-dip');
+  const [modeloEmisionMasiva, setModeloEmisionMasiva] = useState<string>('certificado-diploma-general');
 
   // Modal de previsualización dinámica para modelos de certificados
   const [modeloParaPrevisualizar, setModeloParaPrevisualizar] = useState<ModeloCertificado | null>(null);
@@ -303,6 +303,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
 
   // Estado del editor de certificados (se inicia limpio o con la plantilla elegida)
   const [editorNombre, setEditorNombre] = useState('Nuevo modelo de certificado A4');
+  const [editorCodigoId, setEditorCodigoId] = useState('');
   const [editorTipo, setEditorTipo] = useState<'DIPLOMA' | 'MODULAR' | 'CURSO' | 'CIP' | 'MIAMI' | 'TALLER'>('DIPLOMA');
   const [editorOrientacion, setEditorOrientacion] = useState<'horizontal' | 'vertical'>('horizontal');
   const [editorFirmas, setEditorFirmas] = useState<string[]>(['Director Académico', 'Coordinador General']);
@@ -632,7 +633,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
     setModuloManual('');
     setHorasManual(formatearHorasDiploma(dip));
     const modelo = modelosCertificados.find((m) => m.tipo === 'DIPLOMA' && m.esPredeterminado) || modelosCertificados.find((m) => m.tipo === 'DIPLOMA');
-    setModeloManualId(modelo?.id || 'mod-avanza-dip');
+    setModeloManualId(modelo?.id || 'certificado-diploma-general');
     setMostrarModalHabilitarManual(true);
   }, [listaEstudiantesPlataforma, catalogoDiplomados, modelosCertificados]);
 
@@ -705,7 +706,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
     setProgramaManual(progInicial);
     setModuloManual('');
     const modeloDefault = modelosCertificados.find(m => m.tipo === 'DIPLOMA' && m.esPredeterminado) || modelosCertificados[0];
-    setModeloManualId(modeloDefault?.id || 'mod-avanza-dip');
+    setModeloManualId(modeloDefault?.id || 'certificado-diploma-general');
     setHorasManual('325 horas académicas y 13 créditos académicos');
     setNotaManual('18');
     setFechaManual(new Date().toISOString().split('T')[0]);
@@ -1253,6 +1254,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
     };
     setModeloSeleccionadoId(modelo.id);
     actualizarUrlModelo(modelo.id);
+    setEditorCodigoId(modelo.id);
     setEditorNombre(modelo.nombre);
     setEditorTipo(modelo.tipo);
     setEditorOrientacion(modelo.orientacion || 'horizontal');
@@ -1300,6 +1302,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
 
     setModeloSeleccionadoId(null);
     actualizarUrlModelo(null);
+    setEditorCodigoId('');
     setEditorNombre(nombreNuevo);
     setEditorTipo('DIPLOMA');
     setEditorOrientacion('horizontal');
@@ -1457,7 +1460,20 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
       } : m);
       setMensajeExito(`¡Modelo "${editorNombre}" actualizado con éxito!`);
     } else {
-      const nuevoId = `mod-${Date.now().toString().slice(-6)}`;
+      const slugCodigoId = editorCodigoId
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+
+      if (slugCodigoId && modelosCertificados.some(m => m.id === slugCodigoId)) {
+        alert(`El código / ID interno "${slugCodigoId}" ya está en uso por otra plantilla. Elige uno diferente.`);
+        return;
+      }
+
+      const nuevoId = slugCodigoId || `mod-${Date.now().toString().slice(-6)}`;
       const nuevoModelo: ModeloCertificado = {
         id: nuevoId,
         nombre: editorNombre,
@@ -1477,6 +1493,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
       };
       listaActualizada = [nuevoModelo, ...modelosCertificados];
       setModeloSeleccionadoId(nuevoId);
+      setEditorCodigoId(nuevoId);
       actualizarUrlModelo(nuevoId);
       setMensajeExito(`¡Nuevo modelo guardado y asignado a: ${nombreRecursoFinal}!`);
     }
@@ -2052,7 +2069,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
                                 <button
                                   onClick={() => {
                                     setCertificadoParaCambiarModelo(cert);
-                                    setModeloSeleccionadoParaCert(cert.modelo_id || (cert.tipo === 'MODULAR' ? 'mod-avanza-mod' : 'mod-avanza-dip'));
+                                    setModeloSeleccionadoParaCert(cert.modelo_id || (cert.tipo === 'MODULAR' ? 'certificado-modular' : 'certificado-diploma-general'));
                                     setHorasParaEditarCert(cert.horas || (cert.tipo === 'MODULAR' ? '108 horas académicas' : '325 horas académicas y 13 créditos académicos'));
                                     setFechaParaEditarCert(cert.fecha || '');
                                   }}
@@ -2380,6 +2397,38 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
                       placeholder="Ej. Superplantilla de cursos 2026"
                       className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600"
                     />
+                  </div>
+
+                  {/* Código / ID interno */}
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
+                      Código / ID interno
+                    </label>
+                    <input
+                      type="text"
+                      value={modeloSeleccionadoId ?? editorCodigoId}
+                      disabled={Boolean(modeloSeleccionadoId)}
+                      onChange={(e) => {
+                        const limpio = e.target.value
+                          .toLowerCase()
+                          .normalize('NFD')
+                          .replace(/[\u0300-\u036f]/g, '')
+                          .replace(/[^a-z0-9-]/g, '-')
+                          .replace(/-+/g, '-');
+                        setEditorCodigoId(limpio);
+                      }}
+                      placeholder="Ej. certificado-taller-2026"
+                      className={`w-full px-3.5 py-2 border rounded-xl text-xs font-mono ${
+                        modeloSeleccionadoId
+                          ? 'bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed'
+                          : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-600'
+                      }`}
+                    />
+                    <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                      {modeloSeleccionadoId
+                        ? 'Bloqueado para evitar errores en certificados emitidos.'
+                        : 'Solo minúsculas, números y guiones. Si lo dejas vacío, se genera automáticamente.'}
+                    </p>
                   </div>
 
                   {/* Orientación A4 Horizontal vs Vertical */}
@@ -4884,7 +4933,7 @@ export default function CertificacionesAdminPage({ initialTab }: { initialTab?: 
               {(() => {
                 const snapshot = certificadoParaVer.plantilla_snapshot || {};
                 const modeloActual = modelosCertificados.find(m => m.id === (snapshot.modelo_id || certificadoParaVer.modelo_id)) || 
-                  (certificadoParaVer.tipo === 'DIPLOMA' ? modelosCertificados.find(m => m.id === 'mod-avanza-dip') : modelosCertificados.find(m => m.id === 'mod-avanza-mod')) || 
+                  (certificadoParaVer.tipo === 'DIPLOMA' ? modelosCertificados.find(m => m.id === 'certificado-diploma-general') : modelosCertificados.find(m => m.id === 'certificado-modular')) || 
                   modelosCertificados[0];
 
                 const orientacionFinal = snapshot.orientacion || modeloActual?.orientacion || 'horizontal';

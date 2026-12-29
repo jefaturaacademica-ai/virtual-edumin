@@ -79,17 +79,12 @@ export async function POST(request: Request) {
         targetCurso = cursosList.find(c => c.titulo && normKey(c.titulo) === titKey);
       }
 
-      if (!targetCurso && targetSlug) {
-        targetCurso = {
-          id: cursoId || cursoSlug || targetSlug,
-          codigo: cursoId || cursoSlug || targetSlug,
-          titulo: body.cursoTitulo || (cursoId || cursoSlug || targetSlug).replace(/-/g, ' ').toUpperCase(),
-          nota: 0,
-          completado: avancePorcentaje === 100,
-          avance: avancePorcentaje ?? 0,
-          completadosMap: {}
-        };
-        cursosList.push(targetCurso);
+      if (!targetCurso) {
+        // Nunca crear cursos fantasma no matriculados en profiles.cursos
+        return NextResponse.json(
+          { error: 'El curso no está asignado a este estudiante.', skipped: true },
+          { status: 404 }
+        );
       }
     } else {
       targetDip = diplomadosList.find(d => 
@@ -107,23 +102,12 @@ export async function POST(request: Request) {
         );
       }
 
-      if (!targetDip && !targetCurso && targetSlug) {
-        const matchedData = getDiplomadoByTitleOrSlug(diplomadoSlug || targetSlug);
-        const newSlug = matchedData?.slug || targetSlug;
-        const newTitle = matchedData?.titulo || (diplomadoTitulo || targetSlug.replace(/-/g, ' ').toUpperCase());
-
-        targetDip = {
-          id: newSlug,
-          titulo: newTitle,
-          avance: 0,
-          completadosMap: {},
-          modulos: [
-            { id: 'MÓDULO 01', codigo: 'MÓDULO 01', nombre: 'MÓDULO 01', nota: 0, completado: false },
-            { id: 'MÓDULO 02', codigo: 'MÓDULO 02', nombre: 'MÓDULO 02', nota: 0, completado: false },
-            { id: 'MÓDULO 03', codigo: 'MÓDULO 03', nombre: 'MÓDULO 03', nota: 0, completado: false }
-          ]
-        };
-        diplomadosList.push(targetDip);
+      if (!targetDip && !targetCurso) {
+        // Nunca crear diplomados fantasma no matriculados en profiles.diplomados
+        return NextResponse.json(
+          { error: 'El programa no está asignado a este estudiante.', skipped: true },
+          { status: 404 }
+        );
       }
     }
 
@@ -364,7 +348,7 @@ export async function POST(request: Request) {
 
             const horasModCalc = modItem.horas || formatearHorasModulo(idxToUpdate >= 0 ? idxToUpdate : 0, targetDip.modulos.length, (targetDip as any).horas || 325);
             const snapshotModular = {
-              modelo_id: modeloMod?.id || 'mod-avanza-mod',
+              modelo_id: modeloMod?.id || 'certificado-modular',
               nombrePlantilla: modeloMod?.nombre || 'Superplantilla Oficial Avanza y EDUMIN - Certificado Modular',
               horas: horasModCalc,
               ...(creditosMod ? { creditos: creditosMod } : {}),

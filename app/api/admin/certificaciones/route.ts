@@ -311,7 +311,7 @@ export async function GET(request?: Request) {
           // Las solicitudes CIP/MIAMI/EXTERNA pendientes solo aparecen en Certificaciones Externas hasta ser asignadas
           if (esPendiente) return;
 
-          const defaultModeloId = c.tipo === 'MODULAR' ? 'mod-avanza-mod' : (c.tipo === 'DIPLOMA' ? 'mod-avanza-dip' : 'mod-03');
+          const defaultModeloId = c.tipo === 'MODULAR' ? 'certificado-modular' : (c.tipo === 'DIPLOMA' ? 'certificado-diploma-general' : 'mod-03');
 
           realEmitidos.push({
             id: c.id,
@@ -390,7 +390,7 @@ export async function POST(request: Request) {
       const cargaAcademica = separarHorasCreditos(horas || (tipo === 'MODULAR' ? '108 horas académicas' : (tipo === 'DIPLOMA' ? '325 horas académicas' : '24 horas cronológicas')), body.creditos);
       const horasLectivas = cargaAcademica.horas;
       const notaFinal = nota !== undefined && nota !== null && nota !== '' && Number(nota) > 0
-        ? Math.round(Number(nota))
+        ? Number(nota)
         : null;
       const estadoHabilitado = habilitado !== false;
       let tipoDocumentoEmitido = normalizarTipoDocumento(body.tipo_documento || (String(dni || '').length === 8 && /^\d+$/.test(String(dni)) ? 'DNI' : 'OTRO'));
@@ -465,7 +465,7 @@ export async function POST(request: Request) {
               ...snapshotFinal,
               ...(modulosEnFinal && modulosEnFinal.length > 0 ? { modulos_en: modulosEnFinal } : {}),
               ...(fechasCipManual ? fechasCipManual : {}),
-              modelo_id: modelo_id || snapshotFinal.modelo_id || 'mod-avanza-dip',
+              modelo_id: modelo_id || snapshotFinal.modelo_id || 'certificado-diploma-general',
               horas: [horasLectivas, cargaAcademica.creditos].filter(Boolean).join(' y '),
               estado_tramite: 'EMITIDO'
             }
@@ -615,7 +615,7 @@ export async function POST(request: Request) {
                   fecha_emision: fechaEmision,
                   estado_financiero_al_dia: estadoHabilitado,
                   plantilla_snapshot: {
-                    modelo_id: modeloDip?.id || 'mod-avanza-dip',
+                    modelo_id: modeloDip?.id || 'certificado-diploma-general',
                     nombrePlantilla: modeloDip?.nombre || 'Diploma Oficial',
                     orientacion: modeloDip?.orientacion || 'horizontal',
                     imagenFondoUrl: modeloDip?.imagenFondoUrl || null,
@@ -677,10 +677,10 @@ export async function POST(request: Request) {
           fecha: fechaEmision,
           estadoFinanciero: estadoHabilitado ? 'AL_DIA' : 'DEUDA_PENDIENTE',
           habilitado: estadoHabilitado,
-          modelo_id: modelo_id || 'mod-avanza-dip',
+          modelo_id: modelo_id || 'certificado-diploma-general',
           plantilla_snapshot: {
             ...(plantilla_snapshot || {}),
-            modelo_id: modelo_id || 'mod-avanza-dip',
+            modelo_id: modelo_id || 'certificado-diploma-general',
             horas: horasLectivas
           },
           categoria: tipo === 'DIPLOMA' || tipo === 'MODULAR' ? 'Diplomados Oficiales' : (tipo === 'TALLER' ? 'Talleres' : 'Cursos de Alta Especialización')
@@ -728,9 +728,9 @@ export async function POST(request: Request) {
             .map((m: any) => Number(m.nota || 0))
             .filter((n: number) => n > 0);
           if (notasMods.length > 0) {
-            notaFinalDip = Math.round(notasMods.reduce((a: number, b: number) => a + b, 0) / notasMods.length);
+            notaFinalDip = Number((notasMods.reduce((a: number, b: number) => a + b, 0) / notasMods.length).toFixed(1));
           } else if (Number((dipMatch as any).promedio || (dipMatch as any).nota || 0) > 0) {
-            notaFinalDip = Math.round(Number((dipMatch as any).promedio || (dipMatch as any).nota));
+            notaFinalDip = Number((dipMatch as any).promedio || (dipMatch as any).nota);
           }
         }
       }
@@ -950,7 +950,7 @@ export async function PATCH(request: Request) {
             nota_final: body.nota || 18,
             fecha_emision: fecha || new Date().toISOString().split('T')[0],
             estado_financiero_al_dia: true,
-            plantilla_snapshot: updateFields.plantilla_snapshot || { modelo_id: modelo_id || 'mod-avanza-mod' }
+            plantilla_snapshot: updateFields.plantilla_snapshot || { modelo_id: modelo_id || 'certificado-modular' }
           });
         } catch (e) {
           console.error('Error insertando certificación en PATCH:', e);

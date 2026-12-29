@@ -2128,13 +2128,23 @@ export async function POST(request: Request) {
           tipo: 'CURSO',
         }));
     } else {
-      // 3. Preparar diplomados iniciales (si es paquete solo diplomados con itemsPorDefecto, asigna los configurados; sino diplomado_1)
+      // 3. Preparar diplomados iniciales (sin fallback silencioso a un diplomado fijo)
       const dipsDefList: any[] = (cuposCursosFinal === 0 && Array.isArray(pkgConfig?.itemsPorDefecto?.diplomados) && pkgConfig.itemsPorDefecto.diplomados.length > 0 && !diplomado_1)
         ? pkgConfig.itemsPorDefecto.diplomados.slice(0, Math.max(1, cuposDiplomadosFinal))
-        : [{ titulo: String(diplomado_1 || pkgConfig?.itemsPorDefecto?.diplomados?.[0]?.titulo || 'DERECHO MINERO').trim() }];
+        : (() => {
+            const titInicial = String(diplomado_1 || pkgConfig?.itemsPorDefecto?.diplomados?.[0]?.titulo || '').trim();
+            return titInicial ? [{ titulo: titInicial }] : [];
+          })();
+
+      if (dipsDefList.length === 0) {
+        return NextResponse.json(
+          { error: 'Debe seleccionar el diplomado inicial del estudiante.' },
+          { status: 400 }
+        );
+      }
 
       diplomadosJson = dipsDefList.map((dItem) => {
-        const rawDipTitulo = String(dItem.titulo || 'DERECHO MINERO').trim();
+        const rawDipTitulo = String(dItem.titulo || '').trim();
         const dipData = getDiplomadoByTitleOrSlug(rawDipTitulo);
         const dipTitulo = dipData?.titulo || rawDipTitulo.replace(/^DIPLOMADO EN\s+/i, '').trim().toUpperCase();
         const modulosList = dipData?.modulos && dipData.modulos.length > 0
@@ -2155,7 +2165,8 @@ export async function POST(request: Request) {
             ];
 
         return {
-          id: dipData?.slug || dipTitulo.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          id: dipData?.slug || normKey(dipTitulo),
+          codigo: (dipData as any)?.codigo || undefined,
           titulo: dipTitulo,
           avance: 0,
           fecha_inscripcion: new Date().toISOString().split('T')[0],
@@ -2164,7 +2175,7 @@ export async function POST(request: Request) {
       });
 
       // Taller de regalo asignado según el primer diplomado matriculado
-      const primerDipTitulo = diplomadosJson[0]?.titulo || 'DERECHO MINERO';
+      const primerDipTitulo = diplomadosJson[0]?.titulo || '';
       const tallerRegalo = obtenerTallerParaDiplomado(primerDipTitulo);
       cursosJson = [
         {

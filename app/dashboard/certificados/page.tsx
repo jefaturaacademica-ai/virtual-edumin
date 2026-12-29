@@ -712,7 +712,7 @@ function CertificadosContent() {
         bloqueadoPorCuota,
         completado,
         horas: combinarHorasCreditos(certDbDip?.horas_lectivas || d.horas || '325 horas académicas', certDbDip?.creditos) || '325 horas académicas y 13 créditos académicos',
-        modelo_id: certDbDip?.plantilla_snapshot?.modelo_id || (d as any).modelo_id || 'mod-avanza-dip',
+        modelo_id: certDbDip?.plantilla_snapshot?.modelo_id || (d as any).modelo_id || 'certificado-diploma-general',
         fecha: certDbDip?.fecha_emision ? String(certDbDip.fecha_emision) : (d.fecha || ''),
         codigo: certDbDip?.codigo_verificacion || '',
         plantilla_snapshot: certDbDip?.plantilla_snapshot || null
@@ -733,7 +733,7 @@ function CertificadosContent() {
           bloqueadoPorCuota: !programaSinRestriccion,
           completado: programaSinRestriccion,
           horas: combinarHorasCreditos(cd.horas_lectivas || '325 horas académicas', cd.creditos) || '325 horas académicas y 13 créditos académicos',
-          modelo_id: cd.plantilla_snapshot?.modelo_id || 'mod-avanza-dip',
+          modelo_id: cd.plantilla_snapshot?.modelo_id || 'certificado-diploma-general',
           fecha: cd.fecha_emision ? String(cd.fecha_emision) : '15/03/2026',
           codigo: cd.codigo_verificacion,
           plantilla_snapshot: cd.plantilla_snapshot || null
@@ -801,7 +801,7 @@ function CertificadosContent() {
             diplomado: limpiarTituloDiplomado(d.titulo),
             nota: certDb?.nota_final !== undefined && certDb.nota_final !== null ? Number(certDb.nota_final) : evalMod.nota,
             horas: certDb?.horas_lectivas || m.horas || formatearHorasModulo(mIdx, d.modulos.length, (d as any).horas || 325),
-            modelo_id: certDb?.plantilla_snapshot?.modelo_id || (m as any).modelo_id || 'mod-avanza-mod',
+            modelo_id: certDb?.plantilla_snapshot?.modelo_id || (m as any).modelo_id || 'certificado-modular',
             fecha: certDb?.fecha_emision ? String(certDb.fecha_emision) : (m.fecha || '15/01/2026'),
             fechaOrdenMs: parseFechaCertificadoMs(fechaOrdenRaw),
             codigo: codFinal
@@ -826,7 +826,7 @@ function CertificadosContent() {
           diplomado: limpiarTituloDiplomado(c.programa_titulo),
           nota: Number(c.nota_final) || 16,
           horas: c.horas_lectivas || '108 horas académicas',
-          modelo_id: c.plantilla_snapshot?.modelo_id || 'mod-avanza-mod',
+          modelo_id: c.plantilla_snapshot?.modelo_id || 'certificado-modular',
           fecha: c.fecha_emision ? String(c.fecha_emision) : '15/01/2026',
           fechaOrdenMs: parseFechaCertificadoMs(c.created_at || c.fecha_emision),
           codigo: c.codigo_verificacion
@@ -965,7 +965,7 @@ function CertificadosContent() {
 
         const rawHoras = certDb?.horas_lectivas || c.horas || c.duracion || modeloEspecifico?.horas;
         const horasFinal = normalizarHorasTexto(rawHoras, esTaller ? '20 horas académicas' : '40 horas académicas');
-        const modeloIdFinal = certDb?.plantilla_snapshot?.modelo_id || modeloEspecifico?.id || (c as any).modelo_id || 'mod-226455';
+        const modeloIdFinal = certDb?.plantilla_snapshot?.modelo_id || modeloEspecifico?.id || (c as any).modelo_id || 'certificado-cursos';
 
         result.push({
           id: c.id || `cur-${idx + 1}`,
@@ -1002,7 +1002,7 @@ function CertificadosContent() {
           tipo: (esTaller ? 'Taller' : 'Curso') as 'Curso' | 'Taller',
           esRegalo: esTaller,
           horas: normalizarHorasTexto(cd.horas_lectivas || modeloEspecifico?.horas, esTaller ? '20 horas académicas' : '40 horas académicas'),
-          modelo_id: cd.plantilla_snapshot?.modelo_id || modeloEspecifico?.id || 'mod-226455',
+          modelo_id: cd.plantilla_snapshot?.modelo_id || modeloEspecifico?.id || 'certificado-cursos',
           fecha: cd.fecha_emision ? String(cd.fecha_emision) : '18/02/2026',
           nota: typeof cd.nota_final === 'number' && cd.nota_final > 0 ? Number(cd.nota_final) : undefined,
           codigo: cd.codigo_verificacion,

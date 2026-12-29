@@ -68,8 +68,8 @@ export function UserProfileCard({
           <span className="leading-none text-center select-none">{inicialesInv}</span>
         </div>
         <div className="min-w-0 flex-1">
-          <h4 className="text-xs font-bold text-white truncate">{nombreInv}</h4>
-          <div className="flex items-center gap-1.5 mt-1.5">
+          <h4 className="text-xs leading-tight font-bold text-white truncate">{nombreInv}</h4>
+          <div className="flex items-center gap-1.5 mt-1">
             <span className="inline-flex items-center gap-1.5 px-2 py-1 text-[10px] leading-none font-semibold text-amber-300 bg-amber-500/15 rounded-md border border-amber-500/25 truncate">
               <span className="size-1.5 rounded-full bg-amber-400 animate-pulse shrink-0" />
               <span>Modo invitado</span>
@@ -106,14 +106,14 @@ export function UserProfileCard({
         <div className="min-w-0 flex-1">
           {/* Fila 1: Nombre */}
           {cargando && !nombreParaMostrar ? (
-            <div className="h-3.5 w-24 bg-white/20 rounded animate-pulse my-0.5" />
+            <div className="h-[15px] w-24 bg-white/20 rounded animate-pulse" />
           ) : (
-            <h4 className="text-xs font-bold text-white truncate group-hover:text-indigo-400 transition-colors">
+            <h4 className="text-xs leading-tight font-bold text-white truncate group-hover:text-indigo-400 transition-colors">
               {nombreParaMostrar || 'Mi perfil'}
             </h4>
           )}
           {/* Fila 2: Rol del usuario */}
-          <div className="flex items-center gap-1.5 mt-1.5">
+          <div className="flex items-center gap-1.5 mt-1 min-h-[20px]">
             <span className="inline-flex items-center gap-1.5 px-2 py-1 text-[10px] leading-none font-semibold text-emerald-300 bg-emerald-500/15 rounded-md border border-emerald-500/25 truncate">
               <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
               <span>Estudiante</span>
@@ -153,15 +153,15 @@ export function UserProfileCard({
         <div className="min-w-0 flex-1">
           {/* Fila 1: Nombre */}
           {cargando && !nombreParaMostrar ? (
-            <div className="h-3.5 w-24 bg-white/20 rounded animate-pulse my-0.5" />
+            <div className="h-[15px] w-24 bg-white/20 rounded animate-pulse" />
           ) : (
-            <h4 className="text-xs font-bold text-white truncate group-hover:text-indigo-400 transition-colors">
+            <h4 className="text-xs leading-tight font-bold text-white truncate group-hover:text-indigo-400 transition-colors">
               {nombreParaMostrar || 'Mi perfil'}
             </h4>
           )}
 
           {/* Fila 2: Badge del rol a la izquierda y Chevron a la derecha */}
-          <div className="flex items-center justify-between gap-1.5 mt-1.5">
+          <div className="flex items-center justify-between gap-1.5 mt-1 min-h-[20px]">
             {currentView === 'admin' && cargando && role === 'ESTUDIANTE' ? (
               <div className="h-5 w-28 bg-indigo-500/20 border border-indigo-500/20 rounded-md animate-pulse" />
             ) : (

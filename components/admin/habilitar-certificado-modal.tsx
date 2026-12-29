@@ -353,7 +353,7 @@ export function HabilitarCertificadoModal({
 
     setGuardando(true);
     setErrorMsg(null);
-    const modeloElegido = resolverModeloAutomatico(tipo, programa) || { id: 'mod-avanza-dip' };
+    const modeloElegido = resolverModeloAutomatico(tipo, programa) || { id: 'certificado-diploma-general' };
 
     try {
       const progObj = listaProgramasDisponibles.find((p: any) => (p.titulo || p.nombre) === programa);

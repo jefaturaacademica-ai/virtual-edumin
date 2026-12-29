@@ -831,14 +831,21 @@ export default function ReproductorClasesPage() {
           ? profile.diplomados_json
           : parseDiplomadosFromProfile(profile);
         
-        // Buscar el diplomado actual en el perfil del alumno
-        const targetSlugNorm = diplomadoId.replace(/-\d{6,10}$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-        const dipEnPerfil = Array.isArray(diplomados) 
+        // Buscar el diplomado actual en el perfil del alumno (normalizando tildes)
+        const normSlugDip = (s?: string | null) =>
+          String(s || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+        const targetSlugNorm = normSlugDip(diplomadoId.replace(/-\d{6,10}$/, ''));
+        const dipEnPerfil = Array.isArray(diplomados)
           ? diplomados.find((d: any) =>
-              (d.slug || '').toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlugNorm ||
-              (d.id || '').toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlugNorm ||
-              (d.codigo || '').toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlugNorm ||
-              (d.titulo || '').toLowerCase().replace(/[^a-z0-9]+/g, '-') === targetSlugNorm
+              normSlugDip(d.slug) === targetSlugNorm ||
+              normSlugDip(d.id) === targetSlugNorm ||
+              normSlugDip(d.codigo) === targetSlugNorm ||
+              normSlugDip(d.titulo) === targetSlugNorm
             )
           : null;
 
