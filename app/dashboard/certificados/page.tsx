@@ -445,29 +445,50 @@ function CertificadosContent() {
       setLoading(false);
     }
 
-    // 2. Revalidación en segundo plano (stale-while-revalidate)
+    // 2. Carga en paralelo (sin cascada) + sincronización de certificados en segundo plano
     const fetchMe = async () => {
       try {
-        // Sincronizar automáticamente certificados faltantes (el servidor bloquea llamadas simultáneas con syncEnCurso)
-        await fetch('/api/dashboard/certificaciones/sincronizar', { method: 'POST' }).catch(() => null);
+        const dniInicial = cachedDni || '';
+        const syncPromise = fetch('/api/dashboard/certificaciones/sincronizar', { method: 'POST' })
+          .then(r => (r.ok ? r.json() : null))
+          .catch(() => null);
 
-        const [meData, modData, paqData] = await Promise.all([
-          fetchWithClientCache('/api/dashboard/me', { forceRefresh: true }),
-          fetchWithClientCache('/api/admin/certificaciones/modelos', { forceRefresh: true }).catch(() => null),
-          fetchWithClientCache('/api/admin/configuracion-paquetes').catch(() => null)
+        const [meData, modData, paqData, certDataInicial] = await Promise.all([
+          fetchWithClientCache('/api/dashboard/me'),
+          fetchWithClientCache('/api/admin/certificaciones/modelos').catch(() => null),
+          fetchWithClientCache('/api/admin/configuracion-paquetes').catch(() => null),
+          dniInicial
+            ? fetchWithClientCache(`/api/admin/certificaciones?dni=${encodeURIComponent(dniInicial)}`).catch(() => null)
+            : Promise.resolve(null)
         ]);
 
-        let certData: any = null;
+        let certData: any = certDataInicial;
         const dni = meData?.profile?.numero_documento || meData?.profile?.dni;
-        if (dni) {
+        if (dni && (!certDataInicial || dni !== dniInicial)) {
           try {
-            certData = await fetchWithClientCache(`/api/admin/certificaciones?dni=${encodeURIComponent(dni)}`, { forceRefresh: true }).catch(() => null);
+            certData = await fetchWithClientCache(`/api/admin/certificaciones?dni=${encodeURIComponent(dni)}`).catch(() => null);
           } catch {
             // Continuar con datos del perfil
           }
         }
 
         procesarCertificadosPayload(meData, modData, paqData, certData);
+        setLoading(false);
+
+        // Si la sincronización emitió certificados nuevos, refrescar solo la lista de certificados sin bloquear la UI
+        const syncRes = await syncPromise;
+        const huboCambiosSync = Boolean(
+          (Array.isArray(syncRes?.emitidos) && syncRes.emitidos.length > 0) ||
+          (Array.isArray(syncRes?.actualizados) && syncRes.actualizados.length > 0) ||
+          (typeof syncRes?.totalEmitidos === 'number' && syncRes.totalEmitidos > 0)
+        );
+        if (huboCambiosSync && dni) {
+          const [meFresh, certFresh] = await Promise.all([
+            fetchWithClientCache('/api/dashboard/me', { forceRefresh: true }).catch(() => meData),
+            fetchWithClientCache(`/api/admin/certificaciones?dni=${encodeURIComponent(dni)}`, { forceRefresh: true }).catch(() => certData)
+          ]);
+          procesarCertificadosPayload(meFresh, modData, paqData, certFresh);
+        }
       } catch (e) {
         console.error('Error fetching student profile for certificates:', e);
       } finally {

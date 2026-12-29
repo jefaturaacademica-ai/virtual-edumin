@@ -41,7 +41,7 @@ import { esCookieInvitadoActiva } from '@/lib/invitado/sessionStore';
 import { useProfile } from '@/context/profile-context';
 import { DashboardLoader } from '@/components/dashboard/dashboard-loader';
 import { parseDiplomadosFromProfile, formatearCodigoModulo } from '@/lib/utils/profileParser';
-import { fetchWithClientCache, invalidateClientCache } from '@/lib/utils/clientCache';
+import { getClientCachedData, fetchWithClientCache, invalidateClientCache } from '@/lib/utils/clientCache';
 import { PreguntaExamenEstudiante, DetalleCalificacionPregunta } from '@/lib/types/examenes';
 import {
   guardarEstadoExamenActivo,
@@ -864,8 +864,13 @@ export default function ReproductorClasesPage() {
   // Cargar datos de Supabase (/api/dashboard/me, /api/admin/catalogo y /api/admin/diplomados-lecciones)
   const cargarDatosSupabase = useCallback(async () => {
     try {
-      setLoading(true);
       const dipIdBase = limpiarSufijoSlug(diplomadoId);
+      const tieneCacheBasica = Boolean(
+        getClientCachedData('/api/dashboard/me') &&
+        getClientCachedData('/api/admin/catalogo') &&
+        getClientCachedData(`/api/admin/diplomados-lecciones?slug=${encodeURIComponent(dipIdBase)}`)
+      );
+      if (!tieneCacheBasica) setLoading(true);
       const [meData, catData, leccData] = await Promise.all([
         fetchWithClientCache('/api/dashboard/me').catch(() => null),
         fetchWithClientCache('/api/admin/catalogo').catch(() => null),

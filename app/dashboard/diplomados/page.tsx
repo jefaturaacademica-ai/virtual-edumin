@@ -292,7 +292,7 @@ export default function DiplomadosPage() {
     async function cargarPerfilYSupabase() {
       try {
         const [meData, catData] = await Promise.all([
-          fetchWithClientCache('/api/dashboard/me', { forceRefresh: true }),
+          fetchWithClientCache('/api/dashboard/me'),
           fetchWithClientCache('/api/admin/catalogo').catch(() => null)
         ]);
 

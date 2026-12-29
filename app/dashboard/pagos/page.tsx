@@ -99,7 +99,7 @@ export default function PagosEstudiantePage() {
     // 2. Revalidación en segundo plano (stale-while-revalidate forzado)
     async function cargarDatosPagos() {
       try {
-        const data = await fetchWithClientCache('/api/dashboard/me', { forceRefresh: true });
+        const data = await fetchWithClientCache('/api/dashboard/me');
         if (data) {
           procesarPagosPayload(data);
         }
