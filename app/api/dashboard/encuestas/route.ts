@@ -147,18 +147,12 @@ export async function GET(request: NextRequest) {
 
     const codNorm = normalizarCodigo(programaCodigo);
     const titNorm = normalizarTexto(programaTitulo);
-    const modNorm = normalizarTexto(moduloTitulo);
 
+    // Para MODULO se solicita 1 sola vez por diplomado: si ya respondió en cualquier módulo, no se repite.
     const yaRespondida = (respuestasExistentes || []).some((r: any) => {
       const rCod = normalizarCodigo(r.programa_codigo);
       const rTit = normalizarTexto(r.programa_titulo);
-      const rMod = normalizarTexto(r.modulo_titulo);
-      const coincidePrograma = (codNorm && rCod === codNorm) || (titNorm && rTit === titNorm);
-      if (!coincidePrograma) return false;
-      if (tipoPrograma === 'MODULO') {
-        return !modNorm || rMod === modNorm;
-      }
-      return true;
+      return (codNorm && rCod === codNorm) || (titNorm && rTit === titNorm);
     });
 
     return NextResponse.json({

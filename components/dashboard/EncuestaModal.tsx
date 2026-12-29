@@ -316,9 +316,9 @@ export default function EncuestaModal({
                   </div>
                 )}
 
-                {/* Tipo: Opción múltiple (chips modernos sin checkbox nativo) */}
+                {/* Tipo: Opción múltiple (cada opción en su fila, alineada a la izquierda) */}
                 {p.tipo === 'opcion_multiple' && (
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-col gap-2">
                     {opciones.map((op, oi) => {
                       const checked =
                         Array.isArray(respuestas[p.id]) &&
@@ -328,14 +328,14 @@ export default function EncuestaModal({
                           key={oi}
                           type="button"
                           onClick={() => toggleRespuestaMultiple(p.id, op)}
-                          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-all ${
+                          className={`w-full flex items-start justify-start text-left gap-2.5 px-3.5 py-2.5 rounded-xl border text-xs font-semibold leading-snug cursor-pointer transition-all ${
                             checked
                               ? 'bg-slate-950 dark:bg-white border-slate-950 dark:border-white text-white dark:text-slate-950 shadow-xs'
                               : 'bg-slate-50/70 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-600 hover:bg-white dark:hover:bg-slate-800/80'
                           }`}
                         >
                           <span
-                            className={`size-4 rounded-md flex items-center justify-center border transition-colors shrink-0 ${
+                            className={`size-4 rounded-md flex items-center justify-center border transition-colors shrink-0 mt-0.5 ${
                               checked
                                 ? 'bg-emerald-500 border-emerald-500 text-white'
                                 : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900'
@@ -343,7 +343,7 @@ export default function EncuestaModal({
                           >
                             {checked && <Check className="size-3 stroke-[3]" />}
                           </span>
-                          <span>{op}</span>
+                          <span className="text-left">{op}</span>
                         </button>
                       );
                     })}

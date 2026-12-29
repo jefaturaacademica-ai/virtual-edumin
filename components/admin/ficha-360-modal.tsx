@@ -3745,21 +3745,25 @@ export default function Ficha360Modal({
                   </form>
                 </div>
 
-                {/* Bloque 3: Última conexión y seguimiento */}
+                {/* Bloque 3: Registro de cuenta y última conexión */}
                 <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
                   <div className="space-y-1">
                     <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                       <Activity className="size-4 text-indigo-600 dark:text-indigo-400" />
-                      <span>Última conexión</span>
+                      <span>Registro y última conexión</span>
                     </h4>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Se actualiza automáticamente cuando el estudiante inicia sesión o ingresa al aula virtual.
+                      Muestra la fecha de creación del perfil y se actualiza cuando el estudiante ingresa al aula virtual.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 font-semibold tabular-nums flex items-center gap-1.5">
+                      <Calendar className="size-3.5 text-indigo-500" />
+                      <span>Perfil creado: {formatearFechaHora(alumnoSeleccionado.created_at)}</span>
+                    </span>
+                    <span className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 font-semibold tabular-nums flex items-center gap-1.5">
                       <Clock className="size-3.5 text-indigo-500" />
-                      <span>{formatearFechaHora(alumnoSeleccionado.ultima_conexion)}</span>
+                      <span>Última conexión: {formatearFechaHora(alumnoSeleccionado.ultima_conexion)}</span>
                     </span>
                     {alumnoSeleccionado.dias_inactivo !== null && alumnoSeleccionado.dias_inactivo !== undefined && (
                       <span className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">

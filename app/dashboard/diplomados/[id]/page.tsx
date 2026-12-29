@@ -112,14 +112,21 @@ export default function ReproductorClasesPage() {
   // Estados de datos de Supabase
   const [loading, setLoading] = useState(true);
   const [completadosMap, setCompletadosMap] = useState<Record<string, boolean>>({});
-  const [encuestaModuloModal, setEncuestaModuloModal] = useState<{ modelo: EncuestaModelo; moduloTitulo: string } | null>(null);
+  const [encuestaModuloModal, setEncuestaModuloModal] = useState<{
+    modelo: EncuestaModelo;
+    tipoPrograma: 'MODULO' | 'DIPLOMADO';
+    moduloTitulo?: string;
+  } | null>(null);
   const encuestaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const programarEncuestaModulo = useCallback((modelo: EncuestaModelo, moduloTitulo: string) => {
-    if (encuestaTimerRef.current) clearTimeout(encuestaTimerRef.current);
-    encuestaTimerRef.current = setTimeout(() => {
-      setEncuestaModuloModal({ modelo, moduloTitulo });
-    }, 8000);
-  }, []);
+  const programarEncuestaModulo = useCallback(
+    (modelo: EncuestaModelo, moduloTitulo?: string, tipoPrograma: 'MODULO' | 'DIPLOMADO' = 'MODULO') => {
+      if (encuestaTimerRef.current) clearTimeout(encuestaTimerRef.current);
+      encuestaTimerRef.current = setTimeout(() => {
+        setEncuestaModuloModal({ modelo, tipoPrograma, moduloTitulo });
+      }, 8000);
+    },
+    []
+  );
   useEffect(() => {
     return () => {
       if (encuestaTimerRef.current) clearTimeout(encuestaTimerRef.current);
@@ -810,17 +817,38 @@ export default function ReproductorClasesPage() {
       });
       invalidateClientCache('/api/dashboard/me');
 
-      // Mostrar encuesta automática del módulo con delay óptimo después de terminar el examen (con "Responder después")
+      // Mostrar encuesta automática con delay óptimo después de terminar el examen (con "Responder después").
+      // Si es el último módulo (o el diplomado quedó al 100%), priorizar GLOBAL_DIPLOMADO.
       encuestaPendienteIngresoRef.current = true;
       try {
         const modTitEnc = modObjetivo.moduloNombre || modCodigo;
-        const encRes = await fetch(
-          `/api/dashboard/encuestas?tipo_programa=MODULO&programa_codigo=${encodeURIComponent(codigoDipActual || diplomadoId)}&programa_titulo=${encodeURIComponent(diplomadoActual?.titulo || '')}&modulo_titulo=${encodeURIComponent(modTitEnc)}`
-        );
-        if (encRes.ok) {
-          const encData = await encRes.json();
-          if (encData?.pendiente && encData?.modelo) {
-            programarEncuestaModulo(encData.modelo, modTitEnc);
+        const totalModsDip = diplomadoActual?.modulos?.length || 0;
+        const esUltimoModulo =
+          (totalModsDip > 0 && modObjetivo.moduloIdx === totalModsDip - 1) || nuevoAvance >= 100;
+        let encuestaDipProgramada = false;
+
+        if (esUltimoModulo) {
+          const encDipRes = await fetch(
+            `/api/dashboard/encuestas?tipo_programa=DIPLOMADO&programa_codigo=${encodeURIComponent(codigoDipActual || diplomadoId)}&programa_titulo=${encodeURIComponent(diplomadoActual?.titulo || '')}`
+          );
+          if (encDipRes.ok) {
+            const encDipData = await encDipRes.json();
+            if (encDipData?.pendiente && encDipData?.modelo) {
+              programarEncuestaModulo(encDipData.modelo, undefined, 'DIPLOMADO');
+              encuestaDipProgramada = true;
+            }
+          }
+        }
+
+        if (!encuestaDipProgramada) {
+          const encRes = await fetch(
+            `/api/dashboard/encuestas?tipo_programa=MODULO&programa_codigo=${encodeURIComponent(codigoDipActual || diplomadoId)}&programa_titulo=${encodeURIComponent(diplomadoActual?.titulo || '')}&modulo_titulo=${encodeURIComponent(modTitEnc)}`
+          );
+          if (encRes.ok) {
+            const encData = await encRes.json();
+            if (encData?.pendiente && encData?.modelo) {
+              programarEncuestaModulo(encData.modelo, modTitEnc, 'MODULO');
+            }
           }
         }
       } catch {
@@ -3252,10 +3280,10 @@ export default function ReproductorClasesPage() {
       <EncuestaModal
         abierto={Boolean(encuestaModuloModal)}
         modelo={encuestaModuloModal?.modelo || null}
-        tipoPrograma="MODULO"
+        tipoPrograma={encuestaModuloModal?.tipoPrograma || 'MODULO'}
         programaCodigo={codigoDipActual || diplomadoId}
         programaTitulo={diplomadoActual?.titulo || ''}
-        moduloTitulo={encuestaModuloModal?.moduloTitulo}
+        moduloTitulo={encuestaModuloModal?.tipoPrograma === 'DIPLOMADO' ? undefined : encuestaModuloModal?.moduloTitulo}
         obligatoria={false}
         onClose={() => setEncuestaModuloModal(null)}
         onEnviada={() => setEncuestaModuloModal(null)}
