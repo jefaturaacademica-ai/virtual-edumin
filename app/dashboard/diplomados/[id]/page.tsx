@@ -225,21 +225,41 @@ export default function ReproductorClasesPage() {
       .then(r => r.json())
       .then(d => {
         if (d.success && Array.isArray(d.intentos) && d.intentos.length > 0) {
+          const modulosManualesAprobados: string[] = [];
           setNotasModulosMap(prev => {
             const next = { ...prev };
             d.intentos.forEach((it: any) => {
               const notaNum = Number(it.nota ?? 0);
               const modNum = Number(it.modulo_numero || 0);
-              if (modNum > 0) {
-                const modKey = `MÓDULO ${modNum.toString().padStart(2, '0')}`;
-                if (next[modKey] === undefined) next[modKey] = notaNum;
+              const modKey = modNum > 0 ? `MÓDULO ${modNum.toString().padStart(2, '0')}` : '';
+              if (modKey && next[modKey] === undefined) {
+                next[modKey] = notaNum;
               }
               if (it.modulo_nombre && next[it.modulo_nombre] === undefined) {
                 next[it.modulo_nombre] = notaNum;
               }
+              const aprobado = notaNum >= 12 || String(it.estado || '').toUpperCase() === 'APROBADO';
+              const det = it.detalles_examen;
+              const esManual = !det || (Array.isArray(det) && det.length === 0) || (typeof det === 'object' && Object.keys(det).length === 0);
+              if (aprobado && esManual && modKey) {
+                modulosManualesAprobados.push(modKey);
+              }
             });
             return next;
           });
+          if (modulosManualesAprobados.length > 0) {
+            setCompletadosMap(prev => {
+              let changed = false;
+              const next = { ...prev };
+              modulosManualesAprobados.forEach((k) => {
+                if (!next[k]) {
+                  next[k] = true;
+                  changed = true;
+                }
+              });
+              return changed ? next : prev;
+            });
+          }
         }
       })
       .catch(err => console.warn('Error al cargar intentos previos del diplomado:', err))
@@ -935,7 +955,15 @@ export default function ReproductorClasesPage() {
 
       const modulosProcesados = modulosDeTabla.map((mod: any, modIdx: number) => {
         const modCodigoKey = formatearCodigoModulo(mod.codigo, modIdx);
-        const esModuloCompletadoEnBD = Boolean(completadosMap[modCodigoKey]);
+        const modNumNorm = String(modIdx + 1).padStart(2, '0');
+        const esModuloCompletadoEnBD = Boolean(
+          completadosMap[modCodigoKey] ||
+          completadosMap[modCodigoKey.replace('Ó', 'O')] ||
+          completadosMap[`M${modNumNorm}`] ||
+          completadosMap[`M${modIdx + 1}`] ||
+          completadosMap[`MÓDULO ${modNumNorm}`] ||
+          completadosMap[`MODULO ${modNumNorm}`]
+        );
 
         const temasProcesados = (mod.temas || []).map((tObj: any, tIdx: number) => {
           const numTema = contadorGlobalTemas++;

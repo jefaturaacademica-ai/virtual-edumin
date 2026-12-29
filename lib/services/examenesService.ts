@@ -838,7 +838,7 @@ export async function obtenerIntentosPorPrograma(params: {
     if (sb && params.codigoDiplomado && params.dni) {
       const { data } = await sb
         .from('notas_modulos')
-        .select('id, diplomado_numero, modulo_numero, modulo_nombre, nota, estado, updated_at')
+        .select('id, diplomado_numero, modulo_numero, modulo_nombre, nota, estado, detalles_examen, updated_at')
         .eq('numero_documento', params.dni)
         .eq('diplomado_numero', params.codigoDiplomado)
         .order('updated_at', { ascending: false });

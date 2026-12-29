@@ -162,9 +162,9 @@ export async function POST(request: Request) {
 
         authUsersByEmail.set(normalizedEmail, studentId);
 
-        // B. Preparar diplomado inicial y taller de regalo
-        const rawDipTitulo = String(item.diplomado_1 || 'DERECHO MINERO').trim();
-        const dipData = getDiplomadoByTitleOrSlug(rawDipTitulo);
+        // B. Preparar diplomado inicial y taller de regalo (sin fallback a ningún diplomado)
+        const rawDipTitulo = String(item.diplomado_1 || '').trim();
+        const dipData = rawDipTitulo ? getDiplomadoByTitleOrSlug(rawDipTitulo) : undefined;
         const dipTitulo = dipData?.titulo || rawDipTitulo.replace(/^DIPLOMADO EN\s+/i, '').trim().toUpperCase();
 
         const modulosList = dipData?.modulos && dipData.modulos.length > 0
@@ -183,14 +183,17 @@ export async function POST(request: Request) {
               { id: 'MÓDULO 03', codigo: 'MÓDULO 03', nombre: `MÓDULO 03 DE ${dipTitulo}`, completado: false }
             ];
 
-        const diplomadosJson = [
-          {
-            id: dipData?.slug || dipTitulo.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
-            titulo: dipTitulo,
-            avance: 0,
-            modulos: modulosList
-          }
-        ];
+        const diplomadosJson = dipTitulo
+          ? [
+              {
+                id: dipData?.slug || dipTitulo.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                codigo: (dipData as any)?.codigo || undefined,
+                titulo: dipTitulo,
+                avance: 0,
+                modulos: modulosList
+              }
+            ]
+          : [];
 
         const tallerRegalo = obtenerTallerParaDiplomado(dipTitulo);
         const cursosJson = [

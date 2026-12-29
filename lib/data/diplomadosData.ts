@@ -353,13 +353,14 @@ export function getDiplomadoBySlug(slug: string): DiplomadoCompleto | undefined 
   return ALL_DIPLOMADOS.find(d => d.slug === slugNorm || d.id === slugNorm);
 }
 
-export function getDiplomadoByTitleOrSlug(titleOrSlug: string): DiplomadoCompleto {
-  if (!titleOrSlug) return ALL_DIPLOMADOS[0];
+export function getDiplomadoByTitleOrSlug(titleOrSlug: string): DiplomadoCompleto | undefined {
+  if (!titleOrSlug) return undefined;
 
   const matchDirect = getDiplomadoBySlug(titleOrSlug);
   if (matchDirect) return matchDirect;
 
   const normTarget = titleOrSlug.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  if (!normTarget) return undefined;
 
   // 1. Match directo o parcial por título
   const found = ALL_DIPLOMADOS.find(d => {
@@ -368,13 +369,13 @@ export function getDiplomadoByTitleOrSlug(titleOrSlug: string): DiplomadoComplet
   });
   if (found) return found;
 
-  // 2. Coincidencia por palabras clave
-  if (normTarget.includes('derecho') || normTarget.includes('juridic')) return getDiplomadoBySlug('derecho-minero') || ALL_DIPLOMADOS[0];
-  if (normTarget.includes('seguridad') || normTarget.includes('ssoma') || normTarget.includes('salud')) return getDiplomadoBySlug('seguridad-y-salud-ocupacional-en-la-industria-y-mineria') || ALL_DIPLOMADOS[0];
-  if (normTarget.includes('geologia') || normTarget.includes('yacimiento') || normTarget.includes('exploracion')) return ALL_DIPLOMADOS.find(d => d.slug.includes('geologia')) || ALL_DIPLOMADOS[0];
-  if (normTarget.includes('ventilacion') || normTarget.includes('gases')) return ALL_DIPLOMADOS.find(d => d.slug.includes('ventilacion')) || ALL_DIPLOMADOS[0];
-  if (normTarget.includes('hseq') || normTarget.includes('iso')) return ALL_DIPLOMADOS.find(d => d.slug.includes('hseq')) || ALL_DIPLOMADOS[0];
-  if (normTarget.includes('planilla') || normTarget.includes('laboral')) return getDiplomadoBySlug('legislacion-laboral-y-elaboracion-de-planillas') || ALL_DIPLOMADOS[0];
+  // 2. Coincidencia por palabras clave (sin fallback silencioso a Derecho Minero)
+  if (normTarget.includes('derecho') || normTarget.includes('juridic')) return getDiplomadoBySlug('derecho-minero');
+  if (normTarget.includes('seguridad') || normTarget.includes('ssoma') || normTarget.includes('salud')) return getDiplomadoBySlug('seguridad-y-salud-ocupacional-en-la-industria-y-mineria');
+  if (normTarget.includes('geologia') || normTarget.includes('yacimiento') || normTarget.includes('exploracion')) return ALL_DIPLOMADOS.find(d => d.slug.includes('geologia'));
+  if (normTarget.includes('ventilacion') || normTarget.includes('gases')) return ALL_DIPLOMADOS.find(d => d.slug.includes('ventilacion'));
+  if (normTarget.includes('hseq') || normTarget.includes('iso')) return ALL_DIPLOMADOS.find(d => d.slug.includes('hseq'));
+  if (normTarget.includes('planilla') || normTarget.includes('laboral')) return getDiplomadoBySlug('legislacion-laboral-y-elaboracion-de-planillas');
 
-  return ALL_DIPLOMADOS[0];
+  return undefined;
 }

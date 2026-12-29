@@ -820,7 +820,7 @@ export default function AvanzaCertificateRenderer({
   const modClean = (modulo || '')
     .replace(/^(?:M[óo]dulo\s*(?:\d+|[IVX]+|ÚNICO)?)[:\-\s]*/i, '')
     .trim();
-  const rawModulo = modClean || modulo || 'LEGISLACIÓN MINERA Y MARCO LEGAL DEL SECTOR';
+  const rawModulo = modClean || modulo || '';
 
   const tituloProgramaLimpio = ajustarConectorSinHuerfana(rawPrograma);
   const tituloModuloLimpio = ajustarConectorSinHuerfana(rawModulo);

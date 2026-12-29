@@ -999,6 +999,7 @@ export async function PATCH(request: Request) {
 
           return {
             id: matchedSlug,
+            codigo: (matchedData as any)?.codigo || undefined,
             titulo: matchedTitle,
             avance: 0,
             fecha_inscripcion: new Date().toISOString().split('T')[0],
@@ -1598,7 +1599,9 @@ export async function PATCH(request: Request) {
 
               // Marcar también las clases del módulo en completadosMap para que el temario coincida con el 100%
               (target as any).completadosMap = (target as any).completadosMap || {};
-              const modKeyStd = String(target.modulos[idx].codigo || target.modulos[idx].id || `MÓDULO ${String(idx + 1).padStart(2, '0')}`);
+              const modKeyCanon = `MÓDULO ${String(modNum).padStart(2, '0')}`;
+              const modKeyStd = String(target.modulos[idx].codigo || target.modulos[idx].id || modKeyCanon);
+              (target as any).completadosMap[modKeyCanon] = true;
               (target as any).completadosMap[modKeyStd] = true;
               if (progCodigoFinal) {
                 const { data: lecsMod } = await admin

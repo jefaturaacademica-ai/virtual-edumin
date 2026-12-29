@@ -127,6 +127,7 @@ export default function ReproductorCursoPage() {
   const [loading, setLoading] = useState(true);
   const [slugNoEncontrado, setSlugNoEncontrado] = useState(false);
   const [completadosMap, setCompletadosMap] = useState<Record<string, boolean>>({});
+  const [notaManualAprobada, setNotaManualAprobada] = useState(false);
   const [encuestaCursoModal, setEncuestaCursoModal] = useState<{ modelo: EncuestaModelo; tipoPrograma: 'CURSO' | 'TALLER' } | null>(null);
   const encuestaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const programarEncuestaCurso = useCallback((modelo: EncuestaModelo, tipoPrograma: 'CURSO' | 'TALLER') => {
@@ -410,9 +411,16 @@ export default function ReproductorCursoPage() {
             setConfigExamenActivo(d.config);
           }
           if (d.intento && d.intento.nota !== undefined && d.intento.nota !== null) {
-            setNotaCurso(Number(d.intento.nota));
-            if (d.intento.detalles_examen) {
-              setDetallesCalificacionExamen(d.intento.detalles_examen);
+            const notaVal = Number(d.intento.nota);
+            setNotaCurso(notaVal);
+            const det = d.intento.detalles_examen;
+            if (det) {
+              setDetallesCalificacionExamen(det);
+            }
+            const aprobado = notaVal >= Number(d.config?.nota_minima ?? 12) || String(d.intento.estado || '').toUpperCase() === 'APROBADO';
+            const esManual = !det || (Array.isArray(det) && det.length === 0) || (typeof det === 'object' && Object.keys(det).length === 0);
+            if (aprobado && esManual) {
+              setNotaManualAprobada(true);
             }
           }
         }
@@ -487,7 +495,7 @@ export default function ReproductorCursoPage() {
             subtitulo: r.Docente ? `Docente: ${r.Docente}` : `Tema ${numTemaStr}`,
             duracion: 'Clase Completa',
             videoUrl: formatearUrlVideoEmbed(r.VideoUrl || ''),
-            completada: Boolean(completadosMap[parteId]),
+            completada: notaManualAprobada || Boolean(completadosMap[parteId]),
             resumen: resumenParsed,
             recursos: recursos
           };
@@ -569,7 +577,7 @@ export default function ReproductorCursoPage() {
         subtitulo: cursoCatalogo?.docente || 'Docente especializado',
         duracion: typeof item === 'object' && item.duracion ? item.duracion : 'Clase Completa',
         videoUrl: formatearUrlVideoEmbed(rawVideo),
-        completada: Boolean(completadosMap[parteId]),
+        completada: notaManualAprobada || Boolean(completadosMap[parteId]),
         resumen: null,
         recursos: recursos
       };
@@ -578,7 +586,7 @@ export default function ReproductorCursoPage() {
         id: `tema-${numTema}`,
         numeroTema: numTema,
         titulo: temaTituloFinal,
-        completado: Boolean(completadosMap[parteId]),
+        completado: notaManualAprobada || Boolean(completadosMap[parteId]),
         partes: [parte]
       };
     });
@@ -589,7 +597,7 @@ export default function ReproductorCursoPage() {
       docente: cursoCatalogo?.docente || '',
       temas: temas
     };
-  }, [leccionesTabla, cursoCatalogo, fallback, completadosMap]);
+  }, [leccionesTabla, cursoCatalogo, fallback, completadosMap, notaManualAprobada]);
 
   // Inicializar tema activo y parte seleccionada
   useEffect(() => {
@@ -631,7 +639,9 @@ export default function ReproductorCursoPage() {
 
   // Cálculo de avance porcentual del curso
   const totalPartesContadas = todasLasPartes.length;
-  const partesCompletadasContadas = todasLasPartes.filter(item => completadosMap[item.parte.id]).length;
+  const partesCompletadasContadas = notaManualAprobada
+    ? totalPartesContadas
+    : todasLasPartes.filter(item => completadosMap[item.parte.id]).length;
   const avancePorcentaje = totalPartesContadas > 0 
     ? Math.round((partesCompletadasContadas / totalPartesContadas) * 100) 
     : 0;

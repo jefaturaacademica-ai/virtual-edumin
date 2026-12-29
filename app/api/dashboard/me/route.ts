@@ -629,21 +629,6 @@ export async function GET(req: Request) {
     }
 
     let diplomados_json = parseDiplomadosFromProfile(profile);
-    if (esAdmin && diplomados_json.length === 0) {
-      const defaultDip = getDiplomadoByTitleOrSlug(profile.diplomado_1 || 'derecho-minero');
-      diplomados_json = [{
-        id: defaultDip.slug,
-        slug: defaultDip.slug,
-        titulo: defaultDip.titulo,
-        avance: 0,
-        modulos: defaultDip.modulos.map((m: any, mIdx: number) => ({
-          id: m.codigo || `MÓDULO ${(mIdx + 1).toString().padStart(2, '0')}`,
-          codigo: m.codigo || `MÓDULO ${(mIdx + 1).toString().padStart(2, '0')}`,
-          nombre: m.nombre || `MÓDULO ${(mIdx + 1).toString().padStart(2, '0')}`,
-          completado: false
-        }))
-      }];
-    }
     let contratoIndex = 0;
     parsedPagos = parsedPagos.map((pago: any) => {
       if (pago.is_cargo_extra) return pago;

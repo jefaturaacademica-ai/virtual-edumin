@@ -405,12 +405,12 @@ async function renderizarCertificadoAJpeg(data: CertificadoPdfData): Promise<{
     .replace(/^Diplomado de Alta Especialización en\s*/i, '')
     .replace(/^Diplomado en\s*/i, '')
     .trim();
-  const rawPrograma = progClean || data.programa || 'DERECHO MINERO';
+  const rawPrograma = progClean || data.programa || '';
 
   const modClean = (data.modulo || '')
     .replace(/^(?:M[óo]dulo\s*(?:\d+|[IVX]+|ÚNICO))[:\-\s]*/i, '')
     .trim();
-  const rawModulo = modClean || data.modulo || 'LEGISLACIÓN MINERA Y MARCO LEGAL DEL SECTOR';
+  const rawModulo = modClean || data.modulo || '';
 
   const tipoUpper = String(data.tipo).toUpperCase();
   const esModular = (tipoUpper === 'MODULAR' || tipoUpper === 'MIAMI') && Boolean(data.modulo);

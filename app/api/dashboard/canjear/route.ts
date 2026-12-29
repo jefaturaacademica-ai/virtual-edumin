@@ -84,7 +84,6 @@ export async function POST(request: Request) {
               id: id || slugify(titulo),
               codigo,
               titulo,
-              slug: slugify((esObj && raw.slug) || titulo || id),
               avance: 0,
               completado: false,
               fecha_inicio: hoy,
