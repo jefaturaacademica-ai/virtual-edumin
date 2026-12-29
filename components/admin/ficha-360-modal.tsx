@@ -19,7 +19,7 @@ import {
   FileText, Download, Award, Send, AlertTriangle, Check, Coins, Receipt, Wallet,
   User, UserCheck, Phone, Mail, Sparkles, BookOpen, Clock, ShieldAlert,
   ChevronRight, Layers, Lock, Unlock, Trash2, ChevronDown, ChevronUp,
-  ExternalLink, Copy, KeyRound, Eye, EyeOff, Activity, ShieldCheck
+  ExternalLink, Copy, KeyRound, Eye, EyeOff, Activity, ShieldCheck, Pencil
 } from 'lucide-react';
 
 interface Ficha360ModalProps {
@@ -261,6 +261,80 @@ export default function Ficha360Modal({
   const [cargandoTallerAccion, setCargandoTallerAccion] = useState(false);
   const [reiniciandoExamenKey, setReiniciandoExamenKey] = useState<string | null>(null);
   const [completandoAvanceKey, setCompletandoAvanceKey] = useState<string | null>(null);
+  const [notaManualTarget, setNotaManualTarget] = useState<{
+    tipoPrograma: 'diplomado' | 'curso' | 'taller';
+    programaTitulo: string;
+    programaCodigo?: string;
+    moduloCodigo?: string;
+    moduloNombre?: string;
+    moduloIndex?: number;
+    notaActual?: number | null;
+  } | null>(null);
+  const [notaManualValor, setNotaManualValor] = useState('');
+  const [notaManualFecha, setNotaManualFecha] = useState(() =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+  );
+  const [guardandoNotaManual, setGuardandoNotaManual] = useState(false);
+
+  const abrirModalNotaManual = (target: {
+    tipoPrograma: 'diplomado' | 'curso' | 'taller';
+    programaTitulo: string;
+    programaCodigo?: string;
+    moduloCodigo?: string;
+    moduloNombre?: string;
+    moduloIndex?: number;
+    notaActual?: number | null;
+  }) => {
+    setNotaManualTarget(target);
+    setNotaManualValor(target.notaActual !== undefined && target.notaActual !== null && target.notaActual > 0 ? String(target.notaActual) : '');
+    setNotaManualFecha(
+      new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+    );
+  };
+
+  const handleGuardarNotaManual = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!notaManualTarget) return;
+    const num = Number(notaManualValor);
+    if (notaManualValor.trim() === '' || !Number.isFinite(num) || num < 0 || num > 20) {
+      alert('Ingresa una nota válida entre 0 y 20.');
+      return;
+    }
+    try {
+      setGuardandoNotaManual(true);
+      const res = await fetch('/api/admin/estudiantes', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'asignar_nota_manual',
+          studentId: alumnoSeleccionado.id,
+          numero_documento: alumnoSeleccionado.numero_documento,
+          tipoPrograma: notaManualTarget.tipoPrograma,
+          diplomadoTitulo: notaManualTarget.tipoPrograma === 'diplomado' ? notaManualTarget.programaTitulo : undefined,
+          diplomadoCodigo: notaManualTarget.tipoPrograma === 'diplomado' ? notaManualTarget.programaCodigo : undefined,
+          moduloCodigo: notaManualTarget.moduloCodigo,
+          moduloNombre: notaManualTarget.moduloNombre,
+          moduloIndex: notaManualTarget.moduloIndex,
+          cursoTitulo: notaManualTarget.tipoPrograma !== 'diplomado' ? notaManualTarget.programaTitulo : undefined,
+          cursoCodigo: notaManualTarget.tipoPrograma !== 'diplomado' ? notaManualTarget.programaCodigo : undefined,
+          nota: num,
+          fechaExamen: notaManualFecha,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.error || 'No se pudo asignar la nota.');
+        return;
+      }
+      setNotaManualTarget(null);
+      alert(data.message || 'Nota asignada correctamente.');
+      onRefetchEstudiantes?.(true);
+    } catch (err: any) {
+      alert(`Error de conexión: ${err.message}`);
+    } finally {
+      setGuardandoNotaManual(false);
+    }
+  };
 
   // Catálogo oficial sincronizado con Supabase (diplomados con módulos reales, cursos y talleres)
   const [catalogoFetched, setCatalogoFetched] = useState<any[]>([]);
@@ -2661,6 +2735,25 @@ export default function Ficha360Modal({
                         </button>
                       )}
 
+                      {aplicaExamen && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            abrirModalNotaManual({
+                              tipoPrograma: kind,
+                              programaTitulo: titulo,
+                              programaCodigo: codigo,
+                              notaActual: notaNum,
+                            })
+                          }
+                          className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                          title="Asignar o actualizar la nota de este examen manualmente"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Asignar nota</span>
+                        </button>
+                      )}
+
                       {haRendido && (
                         <button
                           type="button"
@@ -3183,6 +3276,28 @@ export default function Ficha360Modal({
                                                 <CheckCircle2 className="w-3 h-3" />
                                               )}
                                               <span>{completandoAvanceKey === resetKey ? 'Marcando...' : 'Marcar 100%'}</span>
+                                            </button>
+                                          )}
+
+                                          {aplicaExamen && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                abrirModalNotaManual({
+                                                  tipoPrograma: 'diplomado',
+                                                  programaTitulo: nombreDipStr,
+                                                  programaCodigo: dipObj?.codigo || userDipInfo?.codigo,
+                                                  moduloCodigo: modCodigoKey,
+                                                  moduloNombre: nombreOficialModulo || modCodigoKey,
+                                                  moduloIndex: mIdx,
+                                                  notaActual: notaNum,
+                                                })
+                                              }
+                                              className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-[10px] px-2.5 py-1 rounded-md transition-colors flex items-center gap-1 cursor-pointer"
+                                              title="Asignar o actualizar la nota de este módulo manualmente"
+                                            >
+                                              <Pencil className="w-3 h-3" />
+                                              <span>Asignar nota</span>
                                             </button>
                                           )}
 
@@ -3747,6 +3862,93 @@ export default function Ficha360Modal({
 
         </div>
       </div>
+
+      {notaManualTarget && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !guardandoNotaManual) setNotaManualTarget(null);
+          }}
+          className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs"
+        >
+          <form
+            onSubmit={handleGuardarNotaManual}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Asignar nota manualmente
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {notaManualTarget.tipoPrograma === 'diplomado'
+                    ? `${notaManualTarget.moduloNombre || notaManualTarget.moduloCodigo} — ${notaManualTarget.programaTitulo}`
+                    : notaManualTarget.programaTitulo}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNotaManualTarget(null)}
+                disabled={guardandoNotaManual}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Nota (0 a 20) *
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="20"
+                  step="0.1"
+                  required
+                  value={notaManualValor}
+                  onChange={(e) => setNotaManualValor(e.target.value)}
+                  placeholder="Ej. 19.5"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-900 dark:text-white"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Fecha de examen
+                </label>
+                <input
+                  type="date"
+                  max="9999-12-31"
+                  value={notaManualFecha}
+                  onChange={(e) => setNotaManualFecha(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-900 dark:text-white"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setNotaManualTarget(null)}
+                disabled={guardandoNotaManual}
+                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={guardandoNotaManual}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition cursor-pointer disabled:opacity-50"
+              >
+                {guardandoNotaManual ? 'Guardando...' : 'Guardar nota'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       <HabilitarCertificadoModal
         abierto={modalHabilitarCertAbierto}

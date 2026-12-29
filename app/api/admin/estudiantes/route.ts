@@ -1457,6 +1457,201 @@ export async function PATCH(request: Request) {
       });
     }
 
+    if (action === 'asignar_nota_manual') {
+      const {
+        tipoPrograma = 'diplomado',
+        diplomadoTitulo,
+        diplomadoCodigo,
+        moduloCodigo,
+        moduloNombre,
+        moduloIndex,
+        cursoTitulo,
+        cursoCodigo,
+        nota,
+        fechaExamen,
+      } = body;
+
+      if (!studentId && !numero_documento) {
+        return NextResponse.json({ error: 'Se requiere studentId o numero_documento.' }, { status: 400 });
+      }
+
+      const notaNum = Number(nota);
+      if (nota === undefined || nota === null || nota === '' || !Number.isFinite(notaNum) || notaNum < 0 || notaNum > 20) {
+        return NextResponse.json({ error: 'Ingresa una nota válida entre 0 y 20.' }, { status: 400 });
+      }
+
+      let profileQuery = admin.from('profiles').select('*');
+      if (studentId) profileQuery = profileQuery.eq('id', studentId);
+      else profileQuery = profileQuery.eq('numero_documento', numero_documento);
+
+      const { data: profile, error: pErr } = await profileQuery.maybeSingle();
+      if (pErr || !profile) {
+        return NextResponse.json({ error: 'Perfil de estudiante no encontrado.' }, { status: 404 });
+      }
+
+      const fechaPeruHoy = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Lima',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).format(new Date());
+      const fechaSolo = typeof fechaExamen === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fechaExamen.trim())
+        ? fechaExamen.trim()
+        : fechaPeruHoy;
+      const fechaIso = `${fechaSolo}T12:00:00-05:00`;
+      const aprobado = notaNum >= 12;
+      const estadoNota = aprobado ? 'APROBADO' : 'DESAPROBADO';
+
+      const esDip = String(tipoPrograma).toLowerCase() === 'diplomado';
+      const modNum = esDip
+        ? (typeof moduloIndex === 'number' && moduloIndex >= 0
+            ? moduloIndex + 1
+            : (String(moduloCodigo || '').match(/\d+/) ? parseInt(String(moduloCodigo).match(/\d+/)![0], 10) : 1))
+        : 0;
+      const progCodigoFinal = esDip
+        ? String(diplomadoCodigo || '').trim()
+        : String(cursoCodigo || '').trim();
+      const progTituloFinal = esDip
+        ? String(diplomadoTitulo || '').trim()
+        : String(cursoTitulo || '').trim();
+      const modNombreFinal = esDip
+        ? String(moduloNombre || moduloCodigo || `MÓDULO ${String(modNum).padStart(2, '0')}`).trim()
+        : 'Examen del Curso';
+
+      const docAlumno = String(profile.numero_documento || numero_documento || '').trim();
+      const tipoProgDb = esDip ? 'diplomado' : String(tipoPrograma).toLowerCase();
+
+      // Buscar si ya existe registro en notas_modulos para este alumno + programa + módulo
+      let notaExistenteId: string | null = null;
+      const { data: existentes } = await admin
+        .from('notas_modulos')
+        .select('id, diplomado_numero, diplomado_nombre, modulo_numero, modulo_nombre')
+        .eq('numero_documento', docAlumno);
+
+      if (Array.isArray(existentes)) {
+        const progTitNorm = normKey(progTituloFinal);
+        const progCodNorm = normKey(progCodigoFinal);
+        const match = existentes.find((row: any) => {
+          const sameProg =
+            (progCodNorm && normKey(row.diplomado_numero) === progCodNorm) ||
+            (progTitNorm && normKey(row.diplomado_nombre) === progTitNorm);
+          if (!sameProg) return false;
+          if (!esDip) return true;
+          return Number(row.modulo_numero) === modNum;
+        });
+        if (match?.id) notaExistenteId = match.id;
+      }
+
+      if (notaExistenteId) {
+        const { error: uNotaErr } = await admin
+          .from('notas_modulos')
+          .update({
+            profile_id: profile.id,
+            nota: notaNum,
+            estado: estadoNota,
+            modulo_nombre: modNombreFinal,
+            fecha_inicio: fechaIso,
+            fecha_fin: fechaIso,
+            updated_at: fechaIso,
+          })
+          .eq('id', notaExistenteId);
+        if (uNotaErr) {
+          return NextResponse.json({ error: `Error actualizando nota: ${uNotaErr.message}` }, { status: 500 });
+        }
+      } else {
+        const { error: iNotaErr } = await admin
+          .from('notas_modulos')
+          .insert({
+            profile_id: profile.id,
+            numero_documento: docAlumno,
+            tipo_programa: tipoProgDb,
+            diplomado_numero: progCodigoFinal || null,
+            diplomado_nombre: progTituloFinal,
+            modulo_numero: modNum,
+            modulo_nombre: modNombreFinal,
+            nota: notaNum,
+            estado: estadoNota,
+            respuestas: {},
+            detalles_examen: [],
+            fecha_inicio: fechaIso,
+            fecha_fin: fechaIso,
+            created_at: fechaIso,
+            updated_at: fechaIso,
+          });
+        if (iNotaErr) {
+          return NextResponse.json({ error: `Error guardando nota: ${iNotaErr.message}` }, { status: 500 });
+        }
+      }
+
+      // Sincronizar dentro de profiles.diplomados o profiles.cursos
+      if (esDip) {
+        const dips = parseDiplomadosFromProfile(profile);
+        const target = dips.find((d: any) =>
+          (progCodigoFinal && normKey(d.codigo) === normKey(progCodigoFinal)) ||
+          (progTituloFinal && normKey(d.titulo) === normKey(progTituloFinal))
+        );
+        if (target && Array.isArray(target.modulos)) {
+          const idx = typeof moduloIndex === 'number' && moduloIndex >= 0 && moduloIndex < target.modulos.length
+            ? moduloIndex
+            : target.modulos.findIndex((m: any, i: number) => i + 1 === modNum || m.codigo === moduloCodigo || m.id === moduloCodigo);
+          if (idx >= 0) {
+            target.modulos[idx].nota = notaNum;
+            (target.modulos[idx] as any).rendido = true;
+            if (aprobado) {
+              target.modulos[idx].completado = true;
+              target.modulos[idx].fecha = fechaSolo;
+            }
+            const compCount = target.modulos.filter((m: any) => m.completado).length;
+            target.avance = Math.round((compCount / Math.max(1, target.modulos.length)) * 100);
+            (target as any).completado = target.avance === 100;
+          }
+          await admin.from('profiles').update({ diplomados: dips }).eq('id', profile.id);
+        }
+      } else {
+        const cursos = parseCursosFromProfile(profile);
+        const target = cursos.find((c: any) =>
+          (progCodigoFinal && normKey(c.codigo) === normKey(progCodigoFinal)) ||
+          (progTituloFinal && normKey(c.titulo) === normKey(progTituloFinal))
+        );
+        if (target) {
+          target.nota = notaNum;
+          (target as any).rendido = true;
+          if (aprobado) {
+            target.completado = true;
+            target.avance = 100;
+          }
+          await admin.from('profiles').update({ cursos }).eq('id', profile.id);
+        }
+      }
+
+      try {
+        await admin.from('audit_logs').insert({
+          usuario_email: 'admin@edumin.pe',
+          accion: 'ASIGNAR_NOTA_MANUAL',
+          detalles: {
+            profile_id: profile.id,
+            numero_documento: docAlumno,
+            tipo_programa: tipoProgDb,
+            programa: progTituloFinal,
+            modulo: esDip ? modNombreFinal : null,
+            nota: notaNum,
+            estado: estadoNota,
+            fecha_examen: fechaSolo,
+          },
+        });
+      } catch {
+        // ignore
+      }
+
+      return NextResponse.json({
+        success: true,
+        nota: notaNum,
+        estado: estadoNota,
+        fechaExamen: fechaSolo,
+        message: `Nota ${notaNum} (${estadoNota}) asignada correctamente.`,
+      });
+    }
+
     if (action === 'completar_avance_100') {
       const {
         tipoPrograma = 'diplomado',
