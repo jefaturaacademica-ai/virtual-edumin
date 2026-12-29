@@ -576,42 +576,46 @@ export default function PagosEstudiantePage() {
               ) : (
                 <>
                   {creditoActivo && (
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 text-xs">
-                      <div className="col-span-2 sm:col-span-1">
-                        <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">Programa / Pagaré</span>
-                        <strong className="text-slate-900 dark:text-white font-bold line-clamp-2">
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 text-xs">
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">
+                          Programa
+                        </span>
+                        <strong className="text-sm text-slate-900 dark:text-white font-bold leading-snug block">
                           {creditoActivo.programa || 'Programa asignado'}
                         </strong>
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
-                          {(creditoActivo.paquete_nombre || creditoActivo.paquete_id || creditoActivo.paquete) && (
-                            <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
-                              {creditoActivo.paquete_nombre || creditoActivo.paquete_id || creditoActivo.paquete}
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          {(creditoActivo.paquete_snapshot?.nombre || creditoActivo.paquete_nombre || creditoActivo.paquete_id || creditoActivo.paquete) && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/70">
+                              {creditoActivo.paquete_snapshot?.nombre || creditoActivo.paquete_nombre || creditoActivo.paquete_id || creditoActivo.paquete}
                             </span>
                           )}
                           {creditoActivo.nro_pagare && (
-                            <span className="text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
-                              • Pagaré: {creditoActivo.nro_pagare}
+                            <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                              Pagaré: <span className="font-semibold text-slate-700 dark:text-slate-300">{creditoActivo.nro_pagare}</span>
                             </span>
                           )}
                         </div>
                       </div>
-                      <div>
-                        <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">Monto total</span>
-                        <strong className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
-                          S/ {Number(creditoActivo.monto).toFixed(2)}
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">Total pagado</span>
-                        <strong className="text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                          S/ {Number(creditoActivo.total_pagado).toFixed(2)}
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">Saldo pendiente</span>
-                        <strong className={`text-sm font-bold tabular-nums ${creditoActivo.total_deuda > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                          S/ {Number(creditoActivo.total_deuda).toFixed(2)}
-                        </strong>
+                      <div className="grid grid-cols-3 gap-4 sm:gap-7 lg:shrink-0 lg:text-right border-t lg:border-t-0 lg:border-l border-slate-200/80 dark:border-slate-800 pt-3 lg:pt-0 lg:pl-6">
+                        <div>
+                          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">Monto total</span>
+                          <strong className="text-sm font-bold tabular-nums text-slate-900 dark:text-white whitespace-nowrap">
+                            S/ {Number(creditoActivo.monto).toFixed(2)}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">Total pagado</span>
+                          <strong className="text-sm font-bold tabular-nums text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                            S/ {Number(creditoActivo.total_pagado).toFixed(2)}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 block">Saldo pendiente</span>
+                          <strong className={`text-sm font-bold tabular-nums whitespace-nowrap ${creditoActivo.total_deuda > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                            S/ {Number(creditoActivo.total_deuda).toFixed(2)}
+                          </strong>
+                        </div>
                       </div>
                     </div>
                   )}
