@@ -40,7 +40,7 @@ import { esCookieInvitadoActiva } from '@/lib/invitado/sessionStore';
 import { useProfile } from '@/context/profile-context';
 import { DashboardLoader } from '@/components/dashboard/dashboard-loader';
 import { parseCursosFromProfile } from '@/lib/utils/profileParser';
-import { extraerPrefijoUuid } from '@/lib/utils/slugCatalogo';
+import { extraerPrefijoUuid, limpiarSufijoSlug } from '@/lib/utils/slugCatalogo';
 import { fetchWithClientCache, invalidateClientCache } from '@/lib/utils/clientCache';
 import {
   guardarEstadoExamenActivo,
@@ -226,7 +226,7 @@ export default function ReproductorCursoPage() {
 
         const cursos = profile?.cursos_json || (Array.isArray(profile?.cursos) ? profile.cursos : parseCursosFromProfile(profile));
         const normSlug = (s?: string) => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-        const targetNorm = normSlug(cursoId).replace(/-\d{6,10}$/, '');
+        const targetNorm = normSlug(limpiarSufijoSlug(cursoId));
         const targetNumeric = /^\d+$/.test(cursoId.trim()) ? cursoId.trim() : (cursoId.match(/^(?:cur|tal)-?(\d+)$/i)?.[1] || '');
         const curEnPerfil = Array.isArray(cursos)
           ? cursos.find((c: any) => {

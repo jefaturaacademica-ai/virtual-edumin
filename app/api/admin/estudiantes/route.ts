@@ -1632,7 +1632,8 @@ export async function PATCH(request: Request) {
             target.avance = Math.round((compCount / Math.max(1, target.modulos.length)) * 100);
             (target as any).completado = target.avance === 100;
           }
-          await admin.from('profiles').update({ diplomados: dips }).eq('id', profile.id);
+          const dipsSinSlug = dips.map(({ slug: _slug, ...rest }: any) => rest);
+          await admin.from('profiles').update({ diplomados: dipsSinSlug }).eq('id', profile.id);
         }
       } else {
         const cursos = parseCursosFromProfile(profile);

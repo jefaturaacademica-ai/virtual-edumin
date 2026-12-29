@@ -192,7 +192,7 @@ export default function ReproductorClasesPage() {
     if (leccionesTabla && leccionesTabla[0]?.CodigoDiplomado) {
       return leccionesTabla[0].CodigoDiplomado;
     }
-    const dipIdSinToken = diplomadoId.replace(/-\d{6,10}$/, '');
+    const dipIdSinToken = limpiarSufijoSlug(diplomadoId);
     if (/^dip-\d+$/i.test(dipIdSinToken)) {
       const num = dipIdSinToken.replace(/[^0-9]/g, '').padStart(2, '0');
       return `DIP-${num}`;
@@ -887,7 +887,7 @@ export default function ReproductorClasesPage() {
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-+|-+$/g, '');
-        const targetSlugNorm = normSlugDip(diplomadoId.replace(/-\d{6,10}$/, ''));
+        const targetSlugNorm = normSlugDip(limpiarSufijoSlug(diplomadoId));
         const dipEnPerfil = Array.isArray(diplomados)
           ? diplomados.find((d: any) =>
               normSlugDip(d.slug) === targetSlugNorm ||
@@ -935,7 +935,7 @@ export default function ReproductorClasesPage() {
       if (catData) {
         const todos = catData.diplomados || catData.cursos || catData.todos || [];
         const targetLower = diplomadoId.toLowerCase();
-        const targetSlugNorm = diplomadoId.replace(/-\d{6,10}$/, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const targetSlugNorm = limpiarSufijoSlug(diplomadoId).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
         const catItem = todos.find((c: any) =>
           (c.slug && String(c.slug).toLowerCase() === targetLower) ||
           (c.slug_codigo && targetLower.endsWith(`-${String(c.slug_codigo).toLowerCase()}`))
@@ -968,7 +968,7 @@ export default function ReproductorClasesPage() {
 
   // Generar datos combinados con el diplomado base
   const diplomadoActual = useMemo(() => {
-    const dipIdBase = diplomadoId.replace(/-\d{6,10}$/, '');
+    const dipIdBase = limpiarSufijoSlug(diplomadoId);
     const dip = getDiplomadoBySlug(dipIdBase);
     const tituloBase = dip?.titulo || dipIdBase.toUpperCase().replace(/-/g, ' ');
     
