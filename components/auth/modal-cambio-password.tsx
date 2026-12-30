@@ -202,38 +202,38 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/75 backdrop-blur-md animate-in fade-in duration-300">
-      <div className="relative w-full max-w-xl max-h-[92vh] overflow-y-auto overflow-x-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xl p-5 sm:p-6 text-slate-900 dark:text-slate-100">
-        {/* Glow decorativo de fondo recortado dentro del borde redondeado */}
-        <div className="absolute inset-0 overflow-hidden rounded-3xl pointer-events-none">
-          <div className="absolute -top-12 -right-12 w-48 h-48 bg-indigo-500/10 dark:bg-indigo-500/20 rounded-full blur-3xl" />
-        </div>
-
-        {/* Encabezado con título a la izquierda y Paso X de 2 a la derecha */}
-        <div className="relative flex items-center justify-between gap-3 mb-2">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="size-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-              {paso === 1 ? <UserCheck className="size-5" /> : <KeyRound className="size-5" />}
+      <div className="relative flex flex-col w-full max-w-xl max-h-[92vh] overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xl text-slate-900 dark:text-slate-100">
+        {/* Encabezado fijo con título a la izquierda y Paso X de 2 a la derecha */}
+        <div className="shrink-0 p-5 sm:p-6 pb-3">
+          <div className="relative flex items-center justify-between gap-3 mb-2">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="size-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                {paso === 1 ? <UserCheck className="size-5" /> : <KeyRound className="size-5" />}
+              </div>
+              <h2 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white leading-tight truncate">
+                {paso === 1
+                  ? (editNombres ? `¡Hola, ${editNombres.trim().split(' ')[0]}!` : 'Confirma tus datos')
+                  : 'Configura tu contraseña'}
+              </h2>
             </div>
-            <h2 className="text-lg sm:text-xl font-black tracking-tight text-slate-900 dark:text-white leading-tight truncate">
-              {paso === 1
-                ? (editNombres ? `¡Hola, ${editNombres.trim().split(' ')[0]}!` : 'Confirma tus datos')
-                : 'Configura tu contraseña'}
-            </h2>
+            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800 shrink-0">
+              Paso {paso} de 2
+            </span>
           </div>
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800 shrink-0">
-            Paso {paso} de 2
-          </span>
+
+          <p className="relative text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            {paso === 1
+              ? (
+                  <>
+                    Verifica tus datos por única vez. Así aparecerán en tus certificados oficiales; después podrás solicitar cambios desde <strong className="font-bold text-slate-800 dark:text-slate-200">Mi perfil</strong>.
+                  </>
+                )
+              : 'Tu cuenta fue configurada con tu número de documento como contraseña inicial. Si lo deseas, puedes establecer una nueva contraseña o mantener la actual.'}
+          </p>
         </div>
 
-        <p className="relative text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-          {paso === 1
-            ? (
-                <>
-                  Verifica tus datos por única vez. Así aparecerán en tus certificados oficiales; después podrás solicitar cambios desde <strong className="font-bold text-slate-800 dark:text-slate-200">Mi perfil</strong>.
-                </>
-              )
-            : 'Tu cuenta fue configurada con tu número de documento como contraseña inicial. Si lo deseas, puedes establecer una nueva contraseña o mantener la actual.'}
-        </p>
+        {/* Contenido con scroll interno */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 pb-5 sm:pb-6">
 
         {/* Mensaje de éxito */}
         {exitoMsg && (
@@ -503,6 +503,7 @@ export function ModalCambioPassword({ nombres, dni, onCompletado }: ModalCambioP
             </div>
           </form>
         )}
+        </div>
       </div>
     </div>
   );

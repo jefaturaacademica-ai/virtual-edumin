@@ -49,6 +49,36 @@ function formatoTipoDocumento(tipo?: string) {
   return 'DNI';
 }
 
+function calcularEstadoAcceso(fechaIso?: string | null): {
+  texto: string;
+  porVencer: boolean;
+} | null {
+  if (!fechaIso) return null;
+  const match = String(fechaIso).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+
+  const [, y, m, d] = match;
+  const fechaFormateada = `${d}/${m}/${y}`;
+
+  const ahora = new Date();
+  const hoyUtc = Date.UTC(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
+  const finUtc = Date.UTC(Number(y), Number(m) - 1, Number(d));
+  const diasRestantes = Math.round((finUtc - hoyUtc) / (1000 * 60 * 60 * 24));
+
+  if (diasRestantes < 0) return null;
+
+  if (diasRestantes === 0) {
+    return { texto: 'Vence hoy', porVencer: true };
+  }
+
+  if (diasRestantes <= 30) {
+    const unidad = diasRestantes === 1 ? 'día' : 'días';
+    return { texto: `Vence el ${fechaFormateada} (en ${diasRestantes} ${unidad})`, porVencer: true };
+  }
+
+  return { texto: `Acceso hasta el ${fechaFormateada}`, porVencer: false };
+}
+
 export default function PerfilEstudiante() {
   const { esOscuro } = useTheme();
 
@@ -63,6 +93,7 @@ export default function PerfilEstudiante() {
   } = useProfile();
 
   const [perfil, setPerfil] = useState<any>(null);
+  const [fechaFinAcceso, setFechaFinAcceso] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
 
   // Modales independientes
@@ -109,9 +140,11 @@ export default function PerfilEstudiante() {
 
   useEffect(() => {
     // Si existe caché en cliente, hidratar inmediatamente sin esperar el fetch
-    const cachedProf = getClientCachedData('/api/dashboard/me')?.profile;
+    const cachedMe = getClientCachedData('/api/dashboard/me');
+    const cachedProf = cachedMe?.profile;
     if (cachedProf) {
       setPerfil(cachedProf);
+      setFechaFinAcceso(cachedMe?.accesoRestringido?.fechaVencimiento || null);
       setCargando(false);
     }
 
@@ -120,6 +153,7 @@ export default function PerfilEstudiante() {
         const res = await fetch('/api/dashboard/me');
         if (res.ok) {
           const data = await res.json();
+          setFechaFinAcceso(data.accesoRestringido?.fechaVencimiento || null);
           const p = data.profile;
           if (p) {
             setPerfil(p);
@@ -468,17 +502,12 @@ export default function PerfilEstudiante() {
             {/* Información Principal: Rol -> Nombre -> Acciones */}
             <div className="min-w-0 flex-1 flex flex-col items-center sm:items-start text-center sm:text-left gap-2.5">
               
-              {/* 1. Arriba: Badge de Rol ("Estudiante") con rounded-md exactamente igual al sidebar */}
+              {/* 1. Arriba: Badge de Rol ("Estudiante") y Documento de identidad (igual que Admin) */}
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-emerald-300 bg-emerald-500/15 rounded-md border border-emerald-500/25">
                   <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
                   <span>Estudiante</span>
                 </span>
-                {(perfil?.paquete_nombre || paqueteContratado) && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-indigo-300 bg-indigo-500/15 rounded-md border border-indigo-500/25">
-                    <span>{perfil?.paquete_nombre || paqueteContratado}</span>
-                  </span>
-                )}
                 {perfil?.numero_documento && (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-200 bg-white/10 rounded-md border border-white/15">
                     <span>{perfil?.documento_formateado || `${formatoTipoDocumento(perfil?.tipo_documento)} - ${perfil.numero_documento}`}</span>
@@ -491,7 +520,35 @@ export default function PerfilEstudiante() {
                 {nombres} {apellidos}
               </h2>
 
-              {/* 3. Botones Auxiliares */}
+              {/* 3. Paquete y plazo de acceso (solo Estudiante) */}
+              {(() => {
+                const nombrePaquete = perfil?.paquete_nombre || paqueteContratado;
+                const estadoAcceso = calcularEstadoAcceso(fechaFinAcceso);
+                if (!nombrePaquete && !estadoAcceso) return null;
+                return (
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    {nombrePaquete && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-indigo-300 bg-indigo-500/15 rounded-md border border-indigo-500/25">
+                        <span>{nombrePaquete}</span>
+                      </span>
+                    )}
+                    {estadoAcceso && (
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold tabular-nums rounded-md border ${
+                          estadoAcceso.porVencer
+                            ? 'text-amber-300 bg-amber-500/15 border-amber-500/25'
+                            : 'text-sky-300 bg-sky-500/15 border-sky-500/25'
+                        }`}
+                      >
+                        <Calendar className="w-3.5 h-3.5 shrink-0" />
+                        <span>{estadoAcceso.texto}</span>
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* 4. Botones Auxiliares */}
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-1">
                 <button
                   onClick={() => setModalPasswordAbierto(true)}
