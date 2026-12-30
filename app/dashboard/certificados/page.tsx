@@ -478,6 +478,7 @@ function CertificadosContent() {
         // Si la sincronización emitió certificados nuevos, refrescar solo la lista de certificados sin bloquear la UI
         const syncRes = await syncPromise;
         const huboCambiosSync = Boolean(
+          (typeof syncRes?.emitidos === 'number' && syncRes.emitidos > 0) ||
           (Array.isArray(syncRes?.emitidos) && syncRes.emitidos.length > 0) ||
           (Array.isArray(syncRes?.actualizados) && syncRes.actualizados.length > 0) ||
           (typeof syncRes?.totalEmitidos === 'number' && syncRes.totalEmitidos > 0)
