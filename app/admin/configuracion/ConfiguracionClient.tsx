@@ -914,17 +914,17 @@ export default function ConfiguracionRolesPage({ initialTab }: { initialTab?: 'r
                               </tr>
                               <tr>
                                 <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">COMPLETO y otros personalizados</td>
-                                <td className="py-2.5 px-4">+1 diplomado y +1 curso por cuota (1, 2, 3...).</td>
+                                <td className="py-2.5 px-4">1 diplomado y 1 curso por cuota (1, 2, 3...).</td>
                                 <td className="py-2.5 px-4 font-semibold text-slate-800 dark:text-slate-200">Máx. 1 diplomado en curso</td>
                               </tr>
                               <tr>
                                 <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">FULL</td>
-                                <td className="py-2.5 px-4">+1 diplomado y +2 cursos por cuota (2, 4, 5...).</td>
+                                <td className="py-2.5 px-4">1 diplomado y 2 cursos por cuota (2, 4, 5...).</td>
                                 <td className="py-2.5 px-4 font-semibold text-slate-800 dark:text-slate-200">Máx. 1 diplomado en curso</td>
                               </tr>
                               <tr>
                                 <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">ILIMITADO y renovables</td>
-                                <td className="py-2.5 px-4">+2 diplomados y +3 cursos por cuota (ILIMITADO; otros +1 curso).</td>
+                                <td className="py-2.5 px-4">2 diplomados por cuota y 3 cursos por cuota (ILIMITADO; otros renovables: 1 curso por cuota).</td>
                                 <td className="py-2.5 px-4 font-semibold text-purple-700 dark:text-purple-300">Máx. 2 diplomados en curso</td>
                               </tr>
                             </tbody>
@@ -955,6 +955,10 @@ export default function ConfiguracionRolesPage({ initialTab }: { initialTab?: 'r
                               <tr>
                                 <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">Diploma general</td>
                                 <td className="py-2.5 px-4">Al aprobar todos los módulos del diplomado y no tener cuotas pendientes.</td>
+                              </tr>
+                              <tr>
+                                <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">Certificados de cursos</td>
+                                <td className="py-2.5 px-4">Al completar el curso y aprobar su examen (si aplica), sin restricción adicional por cuotas.</td>
                               </tr>
                               <tr>
                                 <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">Talleres de regalo</td>
