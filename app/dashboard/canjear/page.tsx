@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, Suspense } from 'react';
 import { 
   Sparkles, CheckCircle2, Search, RefreshCw, 
   GraduationCap, BookOpen, Info, Check, ArrowUpRight, 
@@ -8,7 +8,7 @@ import {
   Filter, ArrowUpDown
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { DashboardLoader } from '@/components/dashboard/dashboard-loader';
 import { EduminCreditsCalculation } from '@/lib/utils/credits';
 import { parsearResumenTexto, ResumenData, TemaClaveItem } from '@/lib/utils/resumenParser';
@@ -36,22 +36,20 @@ function getWhatsAppComprarCreditos(tipo: 'diplomado' | 'curso', titulo?: string
   return base + encodeURIComponent(msg);
 }
 
+function TabQuerySync({ onTab }: { onTab: (tab: 'diplomados' | 'cursos') => void }) {
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get('tab')?.toLowerCase();
+  useEffect(() => {
+    if (tabParam === 'cursos' || tabParam === 'diplomados') {
+      onTab(tabParam);
+    }
+  }, [tabParam, onTab]);
+  return null;
+}
+
 export default function CanjearBeneficiosPage() {
   const router = useRouter();
-  const [tabActual, setTabActual] = useState<'diplomados' | 'cursos'>(() => {
-    if (typeof window !== 'undefined') {
-      const t = new URLSearchParams(window.location.search).get('tab')?.toLowerCase();
-      if (t === 'diplomados' || t === 'cursos') return t;
-    }
-    return 'diplomados';
-  });
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      url.searchParams.set('tab', tabActual);
-      window.history.replaceState(null, '', url.toString());
-    }
-  }, [tabActual]);
+  const [tabActual, setTabActual] = useState<'diplomados' | 'cursos'>('diplomados');
 
   const cambiarTab = (nuevaTab: 'diplomados' | 'cursos') => {
     setTabActual(nuevaTab);
@@ -151,7 +149,7 @@ export default function CanjearBeneficiosPage() {
   // Carga inicial de datos de usuario y catálogo oficial
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const tabParam = params.get('tab');
+    const tabParam = params.get('tab')?.toLowerCase();
     if (tabParam === 'cursos' || tabParam === 'diplomados') {
       setTabActual(tabParam);
     }
@@ -502,6 +500,9 @@ export default function CanjearBeneficiosPage() {
 
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-slate-950 p-6 sm:p-10 lg:p-16 text-slate-900 dark:text-slate-100 pb-24 transition-colors duration-200">
+      <Suspense fallback={null}>
+        <TabQuerySync onTab={setTabActual} />
+      </Suspense>
       <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
         
         {/* Cabecera Unificada */}
