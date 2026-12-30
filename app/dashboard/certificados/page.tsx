@@ -687,10 +687,22 @@ function CertificadosContent() {
     ? `${perfilEstudiante.nombres || ''} ${perfilEstudiante.apellidos || ''}`.trim()
     : 'Estudiante EDUMIN';
 
-  const paqueteUsuario = perfilEstudiante?.paquete_adquirido || '';
-  const configPaqueteEstudiante = paqueteUsuario
-    ? (paquetesConfig[String(paqueteUsuario).toUpperCase()] || null)
-    : null;
+  const ultimoPagoContrato = useMemo(() => {
+    const reales = (pagosEstudiante || []).filter((p: any) => p && !p.is_cargo_extra);
+    return reales.length > 0 ? reales[reales.length - 1] : null;
+  }, [pagosEstudiante]);
+  const paqueteUsuario =
+    ultimoPagoContrato?.paquete_id ||
+    ultimoPagoContrato?.paquete ||
+    ultimoPagoContrato?.paquete_snapshot?.id ||
+    perfilEstudiante?.paquete_adquirido ||
+    '';
+  const configPaqueteEstudiante =
+    ultimoPagoContrato?.paquete_snapshot && typeof ultimoPagoContrato.paquete_snapshot === 'object'
+      ? ultimoPagoContrato.paquete_snapshot
+      : paqueteUsuario
+        ? (paquetesConfig[String(paqueteUsuario).toUpperCase().trim()] || null)
+        : null;
   const tieneActividadAcademica = Boolean(
     perfilEstudiante &&
     (

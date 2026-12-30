@@ -873,6 +873,7 @@ export async function GET(req: Request) {
         ...pago,
         paquete_id: rawRow?.paquete_id || pago.paquete_id || null,
         paquete_nombre: paqueteNombre,
+        paquete_snapshot: rawRow?.paquete_snapshot || null,
       };
     });
 
@@ -886,6 +887,7 @@ export async function GET(req: Request) {
         cuotas_pagadas: paymentState.cuotasPagadas,
         cuotas_totales: paymentState.cuotasTotales,
         tipo_pago: paymentState.tipoPago,
+        paquete_adquirido: effectivePkgKey || profile.paquete_adquirido || null,
         paquete_nombre: latestPkgCfg?.nombre || effectivePkgCfg?.nombre || profile.paquete_adquirido || null,
         diplomados_json,
         cursos_json
