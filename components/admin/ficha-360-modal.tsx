@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { formatearFechaVisual, resolverFechaVencimiento } from '@/lib/utils/fechasCuotas';
 import { HabilitarCertificadoModal } from '@/components/admin/habilitar-certificado-modal';
+import { SearchableProgramSelect } from '@/components/admin/searchable-program-select';
 import { PaqueteDefinicion } from '@/lib/types/paquetes';
 import { METODOS_PAGO } from '@/lib/utils/metodosPago';
 import { filtrarNumeroDocumento, normalizarTipoDocumento, validarNumeroDocumento } from '@/lib/utils/documento';
@@ -3018,24 +3019,25 @@ export default function Ficha360Modal({
                       </div>
 
                       <div className="flex flex-col sm:flex-row gap-3 items-center">
-                        <select
+                        <SearchableProgramSelect
                           value={nuevoDiplomadoSeleccionado}
-                          onChange={(e) => setNuevoDiplomadoSeleccionado(e.target.value)}
-                          className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold rounded-xl p-3 outline-none focus:border-indigo-500 transition-colors w-full"
-                        >
-                          <option value="">Seleccionar diplomado del catálogo</option>
-                          {titulosOficiales22.map((t, idx) => (
-                            <option
-                              key={idx}
-                              value={t}
-                              disabled={listDiplomadosExistentes.some(d => stripDipPrefix(d) === stripDipPrefix(t))}
-                            >
-                              {listDiplomadosExistentes.some(d => stripDipPrefix(d) === stripDipPrefix(t))
-                                ? `${t} (Ya asignado)`
-                                : `[DIP-${(idx + 1).toString().padStart(2, '0')}] ${t}`}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setNuevoDiplomadoSeleccionado}
+                          placeholder="Seleccionar diplomado del catálogo"
+                          searchPlaceholder="Buscar diplomado por nombre o código..."
+                          accent="indigo"
+                          options={titulosOficiales22.map((t, idx) => {
+                            const yaAsignado = listDiplomadosExistentes.some(
+                              d => stripDipPrefix(d) === stripDipPrefix(t)
+                            );
+                            return {
+                              value: t,
+                              label: t,
+                              badge: `DIP-${(idx + 1).toString().padStart(2, '0')}`,
+                              disabled: yaAsignado,
+                              disabledLabel: 'Ya asignado',
+                            };
+                          })}
+                        />
 
                         <button
                           type="button"
@@ -3355,24 +3357,25 @@ export default function Ficha360Modal({
                       </div>
 
                       <div className="flex flex-col sm:flex-row gap-3 items-center">
-                        <select
+                        <SearchableProgramSelect
                           value={nuevoCursoSeleccionado}
-                          onChange={(e) => setNuevoCursoSeleccionado(e.target.value)}
-                          className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold rounded-xl p-3 outline-none focus:border-emerald-500 transition-colors w-full"
-                        >
-                          <option value="">Seleccionar curso de especialización</option>
-                          {opcionesCursos76.map((c: any, idx: number) => (
-                            <option
-                              key={idx}
-                              value={c.titulo}
-                              disabled={listCursosExistentes.some(lc => normStr(lc) === normStr(c.titulo))}
-                            >
-                              {listCursosExistentes.some(lc => normStr(lc) === normStr(c.titulo))
-                                ? `${c.titulo} (Ya asignado)`
-                                : `[${c.codigo}] ${c.titulo}`}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setNuevoCursoSeleccionado}
+                          placeholder="Seleccionar curso de especialización"
+                          searchPlaceholder="Buscar curso por nombre o código..."
+                          accent="emerald"
+                          options={opcionesCursos76.map((c: any) => {
+                            const yaAsignado = listCursosExistentes.some(
+                              lc => normStr(lc) === normStr(c.titulo)
+                            );
+                            return {
+                              value: c.titulo,
+                              label: c.titulo,
+                              badge: c.codigo,
+                              disabled: yaAsignado,
+                              disabledLabel: 'Ya asignado',
+                            };
+                          })}
+                        />
 
                         <button
                           type="button"
@@ -3419,24 +3422,25 @@ export default function Ficha360Modal({
                       </div>
 
                       <div className="flex flex-col sm:flex-row gap-3 items-center">
-                        <select
+                        <SearchableProgramSelect
                           value={nuevoTallerSeleccionado}
-                          onChange={(e) => setNuevoTallerSeleccionado(e.target.value)}
-                          className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-bold rounded-xl p-3 outline-none focus:border-amber-500 transition-colors w-full"
-                        >
-                          <option value="">Seleccionar taller oficial</option>
-                          {opcionesTalleres.map((t: any, idx: number) => (
-                            <option
-                              key={idx}
-                              value={t.titulo}
-                              disabled={listTalleresExistentes.some(lt => normStr(lt) === normStr(t.titulo))}
-                            >
-                              {listTalleresExistentes.some(lt => normStr(lt) === normStr(t.titulo))
-                                ? `${t.titulo} (Ya asignado)`
-                                : `[${t.codigo}] ${t.titulo}`}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setNuevoTallerSeleccionado}
+                          placeholder="Seleccionar taller oficial"
+                          searchPlaceholder="Buscar taller por nombre o código..."
+                          accent="amber"
+                          options={opcionesTalleres.map((t: any) => {
+                            const yaAsignado = listTalleresExistentes.some(
+                              lt => normStr(lt) === normStr(t.titulo)
+                            );
+                            return {
+                              value: t.titulo,
+                              label: t.titulo,
+                              badge: t.codigo,
+                              disabled: yaAsignado,
+                              disabledLabel: 'Ya asignado',
+                            };
+                          })}
+                        />
 
                         <button
                           type="button"
