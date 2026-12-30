@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { validarApiKey } from '@/lib/auth/apiKeyValidator';
 import { buildDiplomadoEntry, parseJsonList } from '@/lib/api/enrollment-helpers';
+import { obtenerTallerParaDiplomado } from '@/lib/utils/tallerAsignado';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
     const admin = createAdminClient();
     const { data: profile, error: profErr } = await admin
       .from('profiles')
-      .select('id, diplomados')
+      .select('id, diplomados, cursos')
       .eq('numero_documento', numDoc)
       .maybeSingle();
 
@@ -70,9 +71,38 @@ export async function POST(request: Request) {
       );
     }
 
+    const cursosActuales = parseJsonList(profile.cursos, 'CURSOS_LIST|');
+    const talleresAgregados: string[] = [];
+
+    for (const dipTitulo of agregados) {
+      const tRegalo = obtenerTallerParaDiplomado(dipTitulo);
+      const yaTieneTaller = cursosActuales.some(
+        (c: any) =>
+          String(c?.id || '').toLowerCase() === tRegalo.id.toLowerCase() ||
+          String(c?.codigo || '').toUpperCase() === tRegalo.codigo.toUpperCase() ||
+          String(c?.titulo || '').trim().toUpperCase() === tRegalo.titulo.toUpperCase()
+      );
+      if (!yaTieneTaller) {
+        cursosActuales.push({
+          id: tRegalo.id,
+          codigo: tRegalo.codigo,
+          titulo: tRegalo.titulo,
+          categoria: tRegalo.categoria,
+          duracion: tRegalo.duracion,
+          horas: tRegalo.horas,
+          tipo: 'TALLER',
+          esRegalo: true,
+          completado: false,
+          avance: 0,
+          fecha_inscripcion: fechaHoy,
+        });
+        talleresAgregados.push(tRegalo.titulo);
+      }
+    }
+
     const { error: updErr } = await admin
       .from('profiles')
-      .update({ diplomados: dipActuales })
+      .update({ diplomados: dipActuales, cursos: cursosActuales })
       .eq('id', profile.id);
 
     if (updErr) throw updErr;
@@ -82,6 +112,7 @@ export async function POST(request: Request) {
       message: `Se matricularon ${agregados.length} diplomado(s) exitosamente`,
       numero_documento: numDoc,
       diplomados_agregados: agregados,
+      talleres_agregados: talleresAgregados,
     });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

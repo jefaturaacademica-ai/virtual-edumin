@@ -1057,24 +1057,22 @@ export async function PATCH(request: Request) {
       });
 
       // Sincronizar automáticamente los talleres de regalo incluidos con los diplomados asignados:
-      // Si se removió un diplomado o se cambió por otro, los talleres automáticos se actualizan
-      // para que correspondan exactamente a los diplomados activos del alumno (sin duplicar talleres viejos)
+      // Si se removió un diplomado o se cambió por otro, los talleres automáticos (esRegalo) se actualizan
+      // para que correspondan exactamente a los diplomados activos del alumno (sin duplicar talleres viejos),
+      // conservando los cursos reales y cualquier taller agregado manualmente (!esRegalo).
       const cursosActuales = parseCursosFromProfile(currentProfile);
-      const cursosLibresReales = cursosActuales.filter((c: any) => {
-        const esTaller = String(c.tipo || '').toUpperCase() === 'TALLER' || 
-          String(c.categoria || '').toLowerCase().includes('taller') ||
-          c.id === TALLER_SOFT_SKILLS.id || c.id === TALLER_SEGURIDAD_BASADA.id ||
-          c.codigo === TALLER_SOFT_SKILLS.codigo || c.codigo === TALLER_SEGURIDAD_BASADA.codigo ||
-          Boolean(c.esRegalo);
-        return !esTaller;
-      });
+      const cursosYManuales = cursosActuales.filter((c: any) => !Boolean(c?.esRegalo));
 
       const talleresRegaloActivos: any[] = [];
       diplomadosListJson.forEach(d => {
         const tit = d.titulo || d.slug;
         if (tit) {
           const tRegalo = obtenerTallerParaDiplomado(tit);
-          if (tRegalo && !talleresRegaloActivos.some(x => x.id === tRegalo.id || x.codigo === tRegalo.codigo)) {
+          if (
+            tRegalo &&
+            !talleresRegaloActivos.some(x => x.id === tRegalo.id || x.codigo === tRegalo.codigo) &&
+            !cursosYManuales.some((c: any) => c.id === tRegalo.id || c.codigo === tRegalo.codigo)
+          ) {
             talleresRegaloActivos.push({
               id: tRegalo.id,
               codigo: tRegalo.codigo,
@@ -1091,7 +1089,7 @@ export async function PATCH(request: Request) {
         }
       });
 
-      const cursosSincronizados = [...cursosLibresReales, ...talleresRegaloActivos];
+      const cursosSincronizados = [...cursosYManuales, ...talleresRegaloActivos];
       const cursosSerialized = cursosSincronizados;
 
       const { data: updated, error: updateErr } = await admin
