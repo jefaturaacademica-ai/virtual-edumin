@@ -894,72 +894,45 @@ export default function ConfiguracionRolesPage({ initialTab }: { initialTab?: 'r
                       )}
 
                       {pasoGuiaCreditos === 2 && (
-                        <div className="space-y-3 p-3">
-                          <p className="px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/60 dark:border-amber-900/50">
-                            Al contado (la 1.ª cuota es su primera y última cuota) se abre todo sin restricciones. En cuotas, los <strong>diplomados</strong> y los <strong>cursos</strong> se abren por separado en orden de matrícula:
+                        <>
+                          <p className="px-4 py-2.5 text-[11px] text-slate-600 dark:text-slate-300 border-b border-slate-100 dark:border-slate-800 bg-amber-50/50 dark:bg-amber-950/20">
+                            Al contado (la 1.ª cuota es la primera y última) se abre todo. En cuotas, las clases se abren en orden de matrícula según cada pago:
                           </p>
-
-                          {/* Tabla separada: Diplomados */}
-                          <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                            <div className="px-3.5 py-2 bg-slate-100/80 dark:bg-slate-800/60 text-[11px] font-bold text-slate-800 dark:text-slate-100">
-                              Diplomados (acceso a clases)
-                            </div>
-                            <table className="w-full text-left border-collapse text-xs">
-                              <thead>
-                                <tr className="bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 font-bold">
-                                  <th className="py-2 px-3.5">Tipo de paquete</th>
-                                  <th className="py-2 px-3.5">Se abre por cada cuota pagada</th>
-                                  <th className="py-2 px-3.5">Máximo en curso a la vez</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                                <tr>
-                                  <td className="py-2 px-3.5 font-bold text-slate-900 dark:text-white">COMPLETO, FULL y otros personalizados</td>
-                                  <td className="py-2 px-3.5">+1 diplomado por cuota pagada</td>
-                                  <td className="py-2 px-3.5 font-semibold text-slate-800 dark:text-slate-200">Máx. 1 en curso</td>
-                                </tr>
-                                <tr>
-                                  <td className="py-2 px-3.5 font-bold text-slate-900 dark:text-white">ILIMITADO y paquetes renovables</td>
-                                  <td className="py-2 px-3.5">+2 diplomados por cuota pagada</td>
-                                  <td className="py-2 px-3.5 font-semibold text-purple-700 dark:text-purple-300">Máx. 2 en curso</td>
-                                </tr>
-                              </tbody>
-                            </table>
-                          </div>
-
-                          {/* Tabla separada: Cursos libres */}
-                          <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                            <div className="px-3.5 py-2 bg-slate-100/80 dark:bg-slate-800/60 text-[11px] font-bold text-slate-800 dark:text-slate-100">
-                              Cursos libres (acceso a clases)
-                            </div>
-                            <table className="w-full text-left border-collapse text-xs">
-                              <thead>
-                                <tr className="bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 font-bold">
-                                  <th className="py-2 px-3.5">Tipo de paquete</th>
-                                  <th className="py-2 px-3.5">Se abre por cada cuota pagada</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                                <tr>
-                                  <td className="py-2 px-3.5 font-bold text-slate-900 dark:text-white">COMPLETO y otros personalizados</td>
-                                  <td className="py-2 px-3.5">+1 curso por cuota pagada (1, 2, 3...)</td>
-                                </tr>
-                                <tr>
-                                  <td className="py-2 px-3.5 font-bold text-slate-900 dark:text-white">FULL</td>
-                                  <td className="py-2 px-3.5">+2 cursos por cuota pagada (2, 4, 5...)</td>
-                                </tr>
-                                <tr>
-                                  <td className="py-2 px-3.5 font-bold text-slate-900 dark:text-white">ILIMITADO</td>
-                                  <td className="py-2 px-3.5">+3 cursos por cuota pagada (3, 6, 9...)</td>
-                                </tr>
-                              </tbody>
-                            </table>
-                          </div>
-
-                          <p className="px-1 text-[10px] text-slate-500 dark:text-slate-400">
-                            Los diplomados que excedan el máximo en curso aparecen como <strong>Por iniciar</strong> y se abren automáticamente cuando culmina un diplomado pendiente.
+                          <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                              <tr className="bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                                <th className="py-2.5 px-4">Tipo de paquete</th>
+                                <th className="py-2.5 px-4">Clases que se abren por cada cuota pagada</th>
+                                <th className="py-2.5 px-4">Máximo en paralelo</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                              <tr>
+                                <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">Contado o sin deuda</td>
+                                <td className="py-2.5 px-4">Acceso a todas las clases de los programas que eligió.</td>
+                                <td className="py-2.5 px-4 text-slate-400">Según paquete</td>
+                              </tr>
+                              <tr>
+                                <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">COMPLETO y otros personalizados</td>
+                                <td className="py-2.5 px-4">+1 diplomado y +1 curso por cuota (1, 2, 3...).</td>
+                                <td className="py-2.5 px-4 font-semibold text-slate-800 dark:text-slate-200">Máx. 1 diplomado en curso</td>
+                              </tr>
+                              <tr>
+                                <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">FULL</td>
+                                <td className="py-2.5 px-4">+1 diplomado y +2 cursos por cuota (2, 4, 5...).</td>
+                                <td className="py-2.5 px-4 font-semibold text-slate-800 dark:text-slate-200">Máx. 1 diplomado en curso</td>
+                              </tr>
+                              <tr>
+                                <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">ILIMITADO y renovables</td>
+                                <td className="py-2.5 px-4">+2 diplomados y +3 cursos por cuota (ILIMITADO; otros +1 curso).</td>
+                                <td className="py-2.5 px-4 font-semibold text-purple-700 dark:text-purple-300">Máx. 2 diplomados en curso</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                          <p className="px-4 py-2 text-[10px] text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/30">
+                            Los diplomados que superen el máximo en curso aparecen como <strong>Por iniciar</strong> y se abren automáticamente al culminar uno pendiente.
                           </p>
-                        </div>
+                        </>
                       )}
 
                       {pasoGuiaCreditos === 3 && (
