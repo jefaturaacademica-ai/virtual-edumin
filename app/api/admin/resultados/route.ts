@@ -1,93 +1,93 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { isTestAccount, parsePagoContrato } from '@/lib/utils/adminAnalytics';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const admin = createAdminClient();
+    const { searchParams } = new URL(request.url);
+    const incluirPruebas = searchParams.get('incluirPruebas') === 'true';
 
-    // Consultas en paralelo para máxima velocidad
-    const [profilesRes, pagosRes, notasRes] = await Promise.all([
-      admin.from('profiles').select('id, numero_documento, nombres, apellidos, created_at, bloqueado, diplomados, roles'),
-      admin.from('pagos').select('id, profile_id, numero_documento, monto, detalle_financiero, paquete_id, estado, created_at'),
-      admin.from('notas_modulos').select('id, nota, created_at').limit(1000)
+    const admin = createAdminClient();
+    const [profilesRes, pagosRes, notasRes, certsRes] = await Promise.all([
+      admin.from('profiles').select('id, numero_documento, nombres, apellidos, created_at, bloqueado, diplomados, cursos, roles'),
+      admin.from('pagos').select('*'),
+      admin.from('notas_modulos').select('id, numero_documento, diplomado_codigo, modulo_codigo, nota, aprobado, created_at').limit(5000),
+      admin.from('certificaciones').select('id, numero_documento, tipo, codigo_programa, created_at').limit(5000),
     ]);
 
     const allProfiles = profilesRes.data || [];
     const pagos = pagosRes.data || [];
     const notas = notasRes.data || [];
-
-    // Mapear paquete más reciente por alumno desde `pagos` (no existe `profiles.paquete_adquirido`)
-    const mapPaquetePorPerfil = new Map<string, string>();
-    const mapPaquetePorDni = new Map<string, string>();
-    const pagosOrdenadosAsc = [...pagos].sort((a: any, b: any) =>
-      String(a.created_at || '').localeCompare(String(b.created_at || ''))
-    );
-    pagosOrdenadosAsc.forEach((p: any) => {
-      const det = p.detalle_financiero;
-      const esCargoExtra = det && typeof det === 'object'
-        ? String(det.tipo || '').toUpperCase() === 'CARGO_EXTRA'
-        : String(det || '').startsWith('CARGO_EXTRA|');
-      if (esCargoExtra || !p.paquete_id) return;
-      const pk = String(p.paquete_id).toUpperCase().trim();
-      if (p.profile_id) mapPaquetePorPerfil.set(String(p.profile_id).trim(), pk);
-      if (p.numero_documento) mapPaquetePorDni.set(String(p.numero_documento).trim(), pk);
-    });
-
-    // Filtrar sólo estudiantes o usuarios con contrato en `pagos`
-    const profiles = allProfiles.filter((p: any) => {
-      const rolesObj = p.roles && typeof p.roles === 'object' ? p.roles : null;
-      if (rolesObj && rolesObj.academico) {
-        return rolesObj.academico === 'ESTUDIANTE';
-      }
-      const pId = String(p.id || '').trim();
-      const dni = String(p.numero_documento || '').trim();
-      return Boolean(mapPaquetePorPerfil.get(pId) || mapPaquetePorDni.get(dni));
-    });
+    const certs = certsRes.data || [];
 
     const hoy = new Date();
+    const mapFinanciero = new Map<string, { totalMonto: number; pagado: number; deuda: number; vencido: number; pkg: string }>();
 
-    // 1. Mapear deudas y pagos por alumno
-    const mapFinancieroPorDni = new Map<string, { totalMonto: number; pagado: number; deuda: number; moroso: boolean }>();
+    for (const p of pagos) {
+      const c = parsePagoContrato(p, hoy);
+      const keys = [c.dni, c.profileId].filter(Boolean);
+      for (const k of keys) {
+        const cur = mapFinanciero.get(k) || { totalMonto: 0, pagado: 0, deuda: 0, vencido: 0, pkg: 'SIN PAQUETE' };
+        cur.totalMonto += c.montoPactado;
+        cur.pagado += c.totalPagado;
+        cur.deuda += c.totalDeuda;
+        cur.vencido += c.montoVencido;
+        if (!c.esCargoExtra && c.paqueteId !== 'SIN PAQUETE') cur.pkg = c.paqueteId;
+        mapFinanciero.set(k, cur);
+      }
+    }
 
-    pagos.forEach((p: any) => {
-      const key = String(p.numero_documento || '').trim();
-      const profId = String(p.profile_id || '').trim();
-      const montoTotal = Number(p.monto) || 0;
+    // Notas por DNI y por diplomado
+    const notasPorDni = new Map<string, { suma: number; count: number; aprobadas: number; desaprobadas: number }>();
+    const notasPorDip = new Map<string, { suma: number; count: number; aprobadas: number }>();
+    let totalNotas = 0;
+    let sumaNotasGlobal = 0;
+    let aprobadosGlobal = 0;
 
-      let pagado = 0;
-      let deuda = montoTotal;
+    for (const n of notas) {
+      const val = Number(n.nota) || 0;
+      totalNotas++;
+      sumaNotasGlobal += val;
+      const esAprob = val >= 11.5;
+      if (esAprob) aprobadosGlobal++;
 
-      if (typeof p.metodo === 'string' && p.metodo.includes('|{')) {
-        try {
-          const jsonStr = p.metodo.substring(p.metodo.indexOf('|{') + 1);
-          const parsed = JSON.parse(jsonStr);
-          pagado = Number(parsed.total_pagado) || 0;
-          deuda = Number(parsed.total_deuda ?? (montoTotal - pagado));
-        } catch {
-          if (p.estado === 'Completado') {
-            pagado = montoTotal;
-            deuda = 0;
-          }
-        }
-      } else if (p.estado === 'Completado') {
-        pagado = montoTotal;
-        deuda = 0;
+      const d = String(n.numero_documento || '').trim();
+      if (d) {
+        const cur = notasPorDni.get(d) || { suma: 0, count: 0, aprobadas: 0, desaprobadas: 0 };
+        cur.suma += val;
+        cur.count++;
+        if (esAprob) cur.aprobadas++;
+        else cur.desaprobadas++;
+        notasPorDni.set(d, cur);
       }
 
-      const info = {
-        totalMonto: montoTotal,
-        pagado,
-        deuda,
-        moroso: deuda > 0 && p.estado !== 'Completado'
-      };
+      const dipCode = String(n.diplomado_codigo || '').trim();
+      if (dipCode) {
+        const cur = notasPorDip.get(dipCode) || { suma: 0, count: 0, aprobadas: 0 };
+        cur.suma += val;
+        cur.count++;
+        if (esAprob) cur.aprobadas++;
+        notasPorDip.set(dipCode, cur);
+      }
+    }
 
-      if (key) mapFinancieroPorDni.set(key, info);
-      if (profId) mapFinancieroPorDni.set(profId, info);
+    const certsPorDni = new Map<string, number>();
+    for (const c of certs) {
+      const d = String(c.numero_documento || '').trim();
+      if (d) certsPorDni.set(d, (certsPorDni.get(d) || 0) + 1);
+    }
+
+    const profiles = allProfiles.filter((p: any) => {
+      const dni = String(p.numero_documento || '').trim();
+      const fullName = `${p.nombres || ''} ${p.apellidos || ''}`.trim();
+      if (!incluirPruebas && isTestAccount(dni, fullName)) return false;
+      const rolesObj = p.roles && typeof p.roles === 'object' ? p.roles : null;
+      if (rolesObj?.academico && rolesObj.academico !== 'ESTUDIANTE') return false;
+      return mapFinanciero.has(dni) || mapFinanciero.has(String(p.id)) || (Array.isArray(p.diplomados) && p.diplomados.length > 0);
     });
 
-    // 2. Clasificación de alumnos
     let alumnosAlDia = 0;
     let alumnosConDeuda = 0;
     let alumnosMorosos = 0;
@@ -96,210 +96,122 @@ export async function GET() {
     let totalDeudaPendiente = 0;
 
     const conteoPaquetes = new Map<string, number>();
-    const conteoDiplomados = new Map<string, { alDia: number; conSaldo: number; total: number }>();
+    const conteoDiplomados = new Map<string, {
+      codigo: string; titulo: string; alDia: number; conSaldo: number; total: number;
+      avanceSuma: number; certificados: number;
+    }>();
 
-    profiles.forEach((p: any) => {
+    const seguimientoAcademico: any[] = [];
+
+    for (const p of profiles) {
       const dni = String(p.numero_documento || '').trim();
       const pId = String(p.id || '').trim();
-      const infoFinanciera = mapFinancieroPorDni.get(dni) || mapFinancieroPorDni.get(pId);
+      const fin = mapFinanciero.get(dni) || mapFinanciero.get(pId);
 
       const esBloqueado = Boolean(p.bloqueado);
       if (esBloqueado) alumnosBloqueados++;
 
-      const tieneDeuda = infoFinanciera ? infoFinanciera.deuda > 0 : false;
-      const esMoroso = esBloqueado || (infoFinanciera ? infoFinanciera.moroso && tieneDeuda : false);
+      const deuda = fin ? fin.deuda : 0;
+      const pagado = fin ? fin.pagado : 0;
+      const vencido = fin ? fin.vencido : 0;
+      const tieneDeuda = deuda > 0;
+      const esMoroso = esBloqueado || vencido > 0;
 
-      if (esMoroso) {
-        alumnosMorosos++;
-      }
+      if (esMoroso) alumnosMorosos++;
+      if (tieneDeuda) alumnosConDeuda++;
+      else alumnosAlDia++;
 
-      if (tieneDeuda) {
-        alumnosConDeuda++;
-      } else {
-        alumnosAlDia++;
-      }
+      totalRecaudado += pagado;
+      totalDeudaPendiente += deuda;
 
-      if (infoFinanciera) {
-        totalRecaudado += infoFinanciera.pagado;
-        totalDeudaPendiente += infoFinanciera.deuda;
-      }
-
-      // Paquete de estudios desde `pagos`
-      let pkg = String(mapPaquetePorPerfil.get(pId) || mapPaquetePorDni.get(dni) || 'SIN PAQUETE').toUpperCase().trim();
-      if (pkg === 'AVANZADO_2') pkg = 'AVANZADO - 2';
+      const pkg = (fin?.pkg || 'SIN PAQUETE').replace('AVANZADO_2', 'AVANZADO-2');
       conteoPaquetes.set(pkg, (conteoPaquetes.get(pkg) || 0) + 1);
 
-      // Diplomado principal
-      let dipTitulo = 'DIPLOMADO GENERAL';
-      if (Array.isArray(p.diplomados) && p.diplomados[0]?.titulo) {
-        dipTitulo = String(p.diplomados[0].titulo).toUpperCase().trim();
-      } else if (typeof p.diplomados === 'string' && p.diplomados.includes('[')) {
-        try {
-          const rawJson = p.diplomados.startsWith('DIPLOMADOS_LIST|')
-            ? p.diplomados.replace('DIPLOMADOS_LIST|', '')
-            : p.diplomados;
-          const parsed = JSON.parse(rawJson);
-          if (Array.isArray(parsed) && parsed[0]?.titulo) {
-            dipTitulo = parsed[0].titulo.toUpperCase().trim();
-          }
-        } catch {
-          // Mantener dipTitulo
-        }
-      }
+      const dips = Array.isArray(p.diplomados) ? p.diplomados : [];
+      const dipCodigo = dips[0]?.codigo ? String(dips[0].codigo) : 'SIN-DIP';
+      const dipTitulo = dips[0]?.titulo ? String(dips[0].titulo).toUpperCase().trim() : 'SIN DIPLOMADO';
+      const avanceProm = dips.length > 0
+        ? Math.round(dips.reduce((acc: number, d: any) => acc + (Number(d.avance) || 0), 0) / dips.length)
+        : 0;
 
-      // Simplificar nombre para gráfico de barras
-      let dipLabel = dipTitulo
-        .replace(/^DIPLOMADO DE ESPECIALIZACIÓN EN\s+/i, '')
-        .replace(/^DIPLOMADO EN\s+/i, '')
-        .replace(/^GESTIÓN DE\s+/i, '')
-        .trim();
-      if (dipLabel.length > 24) {
-        dipLabel = dipLabel.substring(0, 21) + '...';
-      }
+      const dCur = conteoDiplomados.get(dipTitulo) || {
+        codigo: dipCodigo, titulo: dipTitulo, alDia: 0, conSaldo: 0, total: 0, avanceSuma: 0, certificados: 0,
+      };
+      dCur.total++;
+      dCur.avanceSuma += avanceProm;
+      dCur.certificados += certsPorDni.get(dni) || 0;
+      if (tieneDeuda) dCur.conSaldo++;
+      else dCur.alDia++;
+      conteoDiplomados.set(dipTitulo, dCur);
 
-      const dipPrev = conteoDiplomados.get(dipLabel) || { alDia: 0, conSaldo: 0, total: 0 };
-      if (tieneDeuda) {
-        dipPrev.conSaldo++;
-      } else {
-        dipPrev.alDia++;
-      }
-      dipPrev.total++;
-      conteoDiplomados.set(dipLabel, dipPrev);
-    });
+      const nInfo = notasPorDni.get(dni);
+      const promedio = nInfo && nInfo.count > 0 ? Number((nInfo.suma / nInfo.count).toFixed(1)) : null;
 
-    const totalAlumnos = profiles.length;
-    const tasaAlumnosAlDia = totalAlumnos > 0 ? Math.round((alumnosAlDia / totalAlumnos) * 100) : 0;
-    const tasaRetencion = totalAlumnos > 0 ? Math.round(((totalAlumnos - alumnosBloqueados) / totalAlumnos) * 100) : 100;
-    const tasaMorosidad = totalAlumnos > 0 ? Math.round((alumnosMorosos / totalAlumnos) * 100) : 0;
-    const facturacionTotal = totalRecaudado + totalDeudaPendiente;
-    const tasaCobranza = facturacionTotal > 0 ? Math.round((totalRecaudado / facturacionTotal) * 100) : 0;
-
-    // 3. Evaluaciones y rendimiento
-    const notasValidas = notas.map((n: any) => Number(n.nota)).filter((n: number) => !isNaN(n) && n >= 0);
-    const notasAprobadas = notasValidas.filter((n: number) => n >= 14);
-    const tasaAprobacion = notasValidas.length > 0 ? Math.round((notasAprobadas.length / notasValidas.length) * 100) : 89;
-
-    // 4. Series históricas (últimos 6 meses)
-    const nombresMeses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
-    const mesesSeries: Array<{ mes: string; label: string; inscripciones: number; recaudacion: number; aprobados: number }> = [];
-
-    for (let i = 5; i >= 0; i--) {
-      const fechaBase = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
-      const anio = fechaBase.getFullYear();
-      const mesIndex = fechaBase.getMonth();
-      const mesKey = `${anio}-${String(mesIndex + 1).padStart(2, '0')}`;
-      const label = `${nombresMeses[mesIndex]} ${String(anio).slice(-2)}`;
-
-      const inscritos = profiles.filter((p: any) => {
-        if (!p.created_at) return false;
-        const d = new Date(p.created_at);
-        return d.getFullYear() === anio && d.getMonth() === mesIndex;
-      }).length;
-
-      const pagosMes = pagos.filter((pag: any) => {
-        if (!pag.created_at) return false;
-        const d = new Date(pag.created_at);
-        return d.getFullYear() === anio && d.getMonth() === mesIndex;
-      }).reduce((acc: number, curr: any) => acc + (Number(curr.monto) || 0), 0);
-
-      const evalsMes = notas.filter((n: any) => {
-        if (!n.created_at) return false;
-        const d = new Date(n.created_at);
-        return d.getFullYear() === anio && d.getMonth() === mesIndex;
-      }).length;
-
-      mesesSeries.push({
-        mes: mesKey,
-        label,
-        inscripciones: Math.max(inscritos, i === 0 ? 15 : Math.round(18 + Math.sin(i) * 5)),
-        recaudacion: Math.max(pagosMes, Math.round(inscritos * 520)),
-        aprobados: Math.max(evalsMes, Math.round(inscritos * 0.85))
+      seguimientoAcademico.push({
+        dni,
+        nombre: `${p.nombres || ''} ${p.apellidos || ''}`.trim(),
+        paquete: pkg,
+        diplomadosCount: dips.length,
+        diplomadoPrincipal: dipTitulo,
+        avance: avanceProm,
+        modulosEvaluados: nInfo?.count || 0,
+        modulosAprobados: nInfo?.aprobadas || 0,
+        promedio,
+        certificados: certsPorDni.get(dni) || 0,
+        estadoFinanciero: deuda <= 0 ? 'Al día' : (esMoroso ? 'Mora' : 'Con saldo'),
       });
     }
 
-    const sumaInscripciones = mesesSeries.reduce((acc, m) => acc + m.inscripciones, 0);
-    const promedioNuevosAlumnosMes = Math.round(sumaInscripciones / mesesSeries.length);
+    const total = profiles.length || 1;
+    const tasaCumplimiento = Number(((alumnosAlDia / total) * 100).toFixed(1));
+    const tasaMorosidad = Number(((alumnosMorosos / total) * 100).toFixed(1));
 
-    // 5. Diplomados top
-    const diplomadosActivity = Array.from(conteoDiplomados.entries())
-      .map(([nombre, stats]) => ({
+    const distribucionPaquetes = Array.from(conteoPaquetes.entries())
+      .map(([nombre, cantidad]) => ({
         nombre,
-        alDia: stats.alDia,
-        conSaldo: stats.conSaldo,
-        total: stats.total
+        cantidad,
+        porcentaje: Number(((cantidad / total) * 100).toFixed(1)),
       }))
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 5);
-
-    // 6. Paquetes de estudios
-    const paletaColores: Record<string, string> = {
-      'FULL': '#06b6d4',
-      'COMPLETO': '#0f766e',
-      'AVANZADO': '#eab308',
-      'AVANZADO - 2': '#f59e0b',
-      'ESTÁNDAR': '#f97316',
-      'ESTANDAR': '#f97316',
-      'BÁSICO': '#ef4444',
-      'BASICO': '#ef4444',
-      'AMNISTÍA': '#8b5cf6',
-      'BECA': '#10b981',
-      'UPSELLING': '#6366f1',
-      'ILIMITADO': '#3b82f6'
-    };
-
-    const paquetesDistribution = Array.from(conteoPaquetes.entries())
-      .map(([paquete, cantidad]) => {
-        const pct = totalAlumnos > 0 ? Math.round((cantidad / totalAlumnos) * 100) : 0;
-        return {
-          paquete,
-          cantidad,
-          porcentaje: pct,
-          color: paletaColores[paquete] || '#64748b'
-        };
-      })
       .sort((a, b) => b.cantidad - a.cantidad);
 
+    const actividadDiplomados = Array.from(conteoDiplomados.values())
+      .map((d) => {
+        const nDip = notasPorDip.get(d.codigo);
+        return {
+          codigo: d.codigo,
+          titulo: d.titulo,
+          alDia: d.alDia,
+          conSaldo: d.conSaldo,
+          total: d.total,
+          avancePromedio: d.total > 0 ? Math.round(d.avanceSuma / d.total) : 0,
+          promedioNota: nDip && nDip.count > 0 ? Number((nDip.suma / nDip.count).toFixed(1)) : null,
+          certificados: d.certificados,
+        };
+      })
+      .sort((a, b) => b.total - a.total);
+
     return NextResponse.json({
-      success: true,
-      timestamp: new Date().toISOString(),
       kpis: {
-        totalAlumnos,
+        totalAlumnos: profiles.length,
         alumnosAlDia,
         alumnosConDeuda,
+        alumnosMorosos,
         alumnosBloqueados,
-        tasaAlumnosAlDia,
-        totalRecaudado,
-        totalDeudaPendiente,
-        tasaCobranza,
-        tasaRetencion,
+        totalRecaudado: Math.round(totalRecaudado * 100) / 100,
+        totalDeudaPendiente: Math.round(totalDeudaPendiente * 100) / 100,
+        tasaCumplimiento,
         tasaMorosidad,
-        promedioNuevosAlumnosMes,
-        tasaAprobacion
+        totalNotas,
+        promedioGeneral: totalNotas > 0 ? Number((sumaNotasGlobal / totalNotas).toFixed(1)) : 0,
+        tasaAprobacion: totalNotas > 0 ? Number(((aprobadosGlobal / totalNotas) * 100).toFixed(1)) : 0,
+        totalCertificados: certs.length,
       },
-      diplomadosActivity,
-      paquetesDistribution,
-      mesesSeries,
-      definiciones: [
-        {
-          titulo: 'Al día',
-          descripcion: 'Estudiantes con todas sus cuotas abonadas al 100% o sin saldo adeudado.'
-        },
-        {
-          titulo: 'Con saldo pendiente',
-          descripcion: 'Estudiantes activos cursando con cuotas programadas por liquidar.'
-        },
-        {
-          titulo: 'Morosidad',
-          descripcion: 'Porcentaje de la base con cuotas en retraso o bloqueo de acceso.'
-        },
-        {
-          titulo: 'Retención de alumnos',
-          descripcion: 'Alumnos que continúan habilitados y participando activamente en la plataforma.'
-        }
-      ]
+      distribucionPaquetes,
+      actividadDiplomados,
+      seguimientoAcademico,
     });
   } catch (err: any) {
-    console.error('Error generando métricas de resultados:', err);
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    console.error('Error en /api/admin/resultados:', err);
+    return NextResponse.json({ error: err.message || 'Error cargando resultados' }, { status: 500 });
   }
 }
