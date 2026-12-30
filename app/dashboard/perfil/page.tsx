@@ -516,7 +516,7 @@ export default function PerfilEstudiante() {
               </div>
 
               {/* 2. El Nombre Completo */}
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight text-balance">
                 {nombres} {apellidos}
               </h2>
 
@@ -534,13 +534,12 @@ export default function PerfilEstudiante() {
                     )}
                     {estadoAcceso && (
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold tabular-nums rounded-md border ${
+                        className={`inline-flex items-center px-2.5 py-1 text-xs font-semibold tabular-nums rounded-md border ${
                           estadoAcceso.porVencer
                             ? 'text-amber-300 bg-amber-500/15 border-amber-500/25'
                             : 'text-sky-300 bg-sky-500/15 border-sky-500/25'
                         }`}
                       >
-                        <Calendar className="w-3.5 h-3.5 shrink-0" />
                         <span>{estadoAcceso.texto}</span>
                       </span>
                     )}
