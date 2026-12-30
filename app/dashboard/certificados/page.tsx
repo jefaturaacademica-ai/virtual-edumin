@@ -2828,7 +2828,7 @@ function CertificadosContent() {
                         </div>
                       ) : (
                         <p className={`text-xs leading-relaxed ${esOscuro ? 'text-slate-400' : 'text-slate-600'}`}>
-                          Certificación académica internacional expedida desde EE.UU. con validez global en tu programa de alta especialización.
+                          Certificación académica internacional expedida desde EE. UU. con validez global en tu programa de alta especialización.
                         </p>
                       )}
                     </div>
@@ -3048,7 +3048,7 @@ function CertificadosContent() {
                             San Ignacio University (Miami, Florida)
                           </h3>
                           <p className={`text-xs leading-relaxed ${esOscuro ? 'text-slate-400' : 'text-slate-600'}`}>
-                            Certificación académica internacional expedida desde EE.UU. con validez global en tu programa de alta especialización.
+                            Certificación académica internacional expedida desde EE. UU. con validez global en tu programa de alta especialización.
                           </p>
                         </div>
                         <a
