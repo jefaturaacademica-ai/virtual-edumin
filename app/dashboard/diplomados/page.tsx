@@ -525,7 +525,8 @@ export default function DiplomadosPage() {
                     .filter((dip) => !esDiplomadoCompletadoHelper(dip))
                     .findIndex((dip) => dip.id === diplomado.id);
                   const estaBloqueadoPorCuota = (indexEnrolado !== -1 ? indexEnrolado : dIdx) >= diplomadosHabilitados;
-                  const estaEnEspera = !estaBloqueadoPorCuota && (esIlimitado || esRenovableDiplomados) && !esCompletado && enProgresoOrden >= 2;
+                  const maxDiplomadosEnParalelo = (esIlimitado || esRenovableDiplomados) ? 2 : 1;
+                  const estaEnEspera = !estaBloqueadoPorCuota && !esCompletado && enProgresoOrden >= maxDiplomadosEnParalelo;
                   const estaBloqueadoAcceso = estaBloqueadoPorCuota || estaEnEspera;
                   const estaAbierto = diplomadosAbiertos[diplomado.id] !== false;
 

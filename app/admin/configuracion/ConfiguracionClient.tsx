@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   CreditCard, ShieldCheck, Users, BookOpen, Settings, LogOut,
   Activity, CheckCircle2, AlertCircle, Search, UserCheck, Layers, Award, Save, RefreshCw, Server,
-  GraduationCap, Eye, ExternalLink, Database, Sparkles, Check, Plus, Trash2, Info, ArrowRightLeft, Edit3, X, Upload, History, Image as ImageIcon
+  GraduationCap, Eye, ExternalLink, Database, Sparkles, Check, Plus, Trash2, Info, ArrowRightLeft, Edit3, X, Upload, History, Image as ImageIcon, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { createBrowserClient } from '@supabase/ssr';
 import { useRouter } from 'next/navigation';
@@ -41,6 +41,8 @@ export default function ConfiguracionRolesPage({ initialTab }: { initialTab?: 'r
   const [busquedaPaquete, setBusquedaPaquete] = useState('');
   const [filtroTipoPaquete, setFiltroTipoPaquete] = useState<'todos' | 'base' | 'personalizados' | 'solo_cursos'>('todos');
   const [paqueteEditandoId, setPaqueteEditandoId] = useState<string | null>(null);
+  const [mostrarResumenCreditos, setMostrarResumenCreditos] = useState(false);
+  const [pasoGuiaCreditos, setPasoGuiaCreditos] = useState<1 | 2 | 3>(1);
 
   // Modal / Formulario para crear un nuevo paquete personalizado
   const [mostrarModalNuevoPaquete, setMostrarModalNuevoPaquete] = useState(false);
@@ -782,6 +784,216 @@ export default function ConfiguracionRolesPage({ initialTab }: { initialTab?: 'r
                     <Plus className="w-4 h-4" /> Crear paquete personalizado
                   </button>
                 </div>
+              </div>
+
+              {/* Resumen visual: cómo funcionan los paquetes por cuotas */}
+              <div className="bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/80 dark:border-indigo-900/70 rounded-3xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setMostrarResumenCreditos((prev) => !prev)}
+                  className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <Info className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                        Cómo funcionan los créditos y el acceso a clases según las cuotas
+                      </h4>
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                        Resumen de qué puede canjear el alumno, qué clases se le abren y cuándo obtiene sus certificados.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 inline-flex items-center gap-1 shrink-0">
+                    {mostrarResumenCreditos ? 'Ocultar' : 'Ver guía'}
+                    {mostrarResumenCreditos ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </span>
+                </button>
+
+                {mostrarResumenCreditos && (
+                  <div className="px-5 pb-5 pt-3 border-t border-indigo-200/60 dark:border-indigo-900/60 space-y-3">
+                    {/* Selector interactivo 1 - 2 - 3 */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                      {(
+                        [
+                          { id: 1, titulo: 'Canje de créditos', sub: 'Elegir sus cursos y diplomados', color: 'indigo' },
+                          { id: 2, titulo: 'Acceso a clases', sub: 'Avanzar según cuotas pagadas', color: 'amber' },
+                          { id: 3, titulo: 'Certificados', sub: 'Cuándo se habilitan para descarga', color: 'emerald' },
+                        ] as const
+                      ).map((paso) => {
+                        const activo = pasoGuiaCreditos === paso.id;
+                        return (
+                          <button
+                            key={paso.id}
+                            type="button"
+                            onClick={() => setPasoGuiaCreditos(paso.id)}
+                            className={`rounded-2xl p-3 border text-left transition cursor-pointer flex items-center gap-2.5 ${
+                              activo
+                                ? 'bg-white dark:bg-slate-900 border-indigo-500 shadow-sm ring-1 ring-indigo-500/20'
+                                : 'bg-white/60 dark:bg-slate-900/40 border-indigo-100 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-900'
+                            }`}
+                          >
+                            <span
+                              className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                                activo
+                                  ? paso.color === 'indigo'
+                                    ? 'bg-indigo-600 text-white'
+                                    : paso.color === 'amber'
+                                      ? 'bg-amber-500 text-white'
+                                      : 'bg-emerald-600 text-white'
+                                  : 'bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                              }`}
+                            >
+                              {paso.id}
+                            </span>
+                            <div className="min-w-0">
+                              <div className={`font-bold truncate ${activo ? 'text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300'}`}>
+                                {paso.titulo}
+                              </div>
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                                {paso.sub}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Contenido resumido según el paso elegido */}
+                    <div className="bg-white dark:bg-slate-900/90 rounded-2xl border border-indigo-100 dark:border-slate-800 overflow-hidden">
+                      {pasoGuiaCreditos === 1 && (
+                        <>
+                          <p className="px-4 py-2.5 text-[11px] text-slate-600 dark:text-slate-300 border-b border-slate-100 dark:border-slate-800 bg-indigo-50/40 dark:bg-indigo-950/20">
+                            Cada paquete de abajo tiene definidos sus <strong>créditos de diplomados</strong> y <strong>créditos de cursos</strong>. En todos los paquetes el alumno puede canjear sus créditos desde su 1.ᵉʳ pago:
+                          </p>
+                          <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                              <tr className="bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                                <th className="py-2.5 px-4">Tipo de paquete</th>
+                                <th className="py-2.5 px-4">Créditos disponibles para canjear</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                              <tr>
+                                <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">Sin pagos (0 cuotas)</td>
+                                <td className="py-2.5 px-4">0 créditos hasta registrar su 1.ᵉʳ pago.</td>
+                              </tr>
+                              <tr>
+                                <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">COMPLETO, FULL y otros personalizados</td>
+                                <td className="py-2.5 px-4">El 100% de sus créditos (diplomados y cursos de su paquete) desde la 1.ª cuota pagada.</td>
+                              </tr>
+                              <tr>
+                                <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">ILIMITADO y paquetes renovables</td>
+                                <td className="py-2.5 px-4">El 100% de sus créditos desde la 1.ª cuota pagada. Al canjear todos sus diplomados, se renueva un bloque igual.</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </>
+                      )}
+
+                      {pasoGuiaCreditos === 2 && (
+                        <div className="space-y-3 p-3">
+                          <p className="px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/60 dark:border-amber-900/50">
+                            Al contado (la 1.ª cuota es su primera y última cuota) se abre todo sin restricciones. En cuotas, los <strong>diplomados</strong> y los <strong>cursos</strong> se abren por separado en orden de matrícula:
+                          </p>
+
+                          {/* Tabla separada: Diplomados */}
+                          <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+                            <div className="px-3.5 py-2 bg-slate-100/80 dark:bg-slate-800/60 text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                              Diplomados (acceso a clases)
+                            </div>
+                            <table className="w-full text-left border-collapse text-xs">
+                              <thead>
+                                <tr className="bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                                  <th className="py-2 px-3.5">Tipo de paquete</th>
+                                  <th className="py-2 px-3.5">Se abre por cada cuota pagada</th>
+                                  <th className="py-2 px-3.5">Máximo en curso a la vez</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                                <tr>
+                                  <td className="py-2 px-3.5 font-bold text-slate-900 dark:text-white">COMPLETO, FULL y otros personalizados</td>
+                                  <td className="py-2 px-3.5">+1 diplomado por cuota pagada</td>
+                                  <td className="py-2 px-3.5 font-semibold text-slate-800 dark:text-slate-200">Máx. 1 en curso</td>
+                                </tr>
+                                <tr>
+                                  <td className="py-2 px-3.5 font-bold text-slate-900 dark:text-white">ILIMITADO y paquetes renovables</td>
+                                  <td className="py-2 px-3.5">+2 diplomados por cuota pagada</td>
+                                  <td className="py-2 px-3.5 font-semibold text-purple-700 dark:text-purple-300">Máx. 2 en curso</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+
+                          {/* Tabla separada: Cursos libres */}
+                          <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+                            <div className="px-3.5 py-2 bg-slate-100/80 dark:bg-slate-800/60 text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                              Cursos libres (acceso a clases)
+                            </div>
+                            <table className="w-full text-left border-collapse text-xs">
+                              <thead>
+                                <tr className="bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                                  <th className="py-2 px-3.5">Tipo de paquete</th>
+                                  <th className="py-2 px-3.5">Se abre por cada cuota pagada</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                                <tr>
+                                  <td className="py-2 px-3.5 font-bold text-slate-900 dark:text-white">COMPLETO y otros personalizados</td>
+                                  <td className="py-2 px-3.5">+1 curso por cuota pagada (1, 2, 3...)</td>
+                                </tr>
+                                <tr>
+                                  <td className="py-2 px-3.5 font-bold text-slate-900 dark:text-white">FULL</td>
+                                  <td className="py-2 px-3.5">+2 cursos por cuota pagada (2, 4, 5...)</td>
+                                </tr>
+                                <tr>
+                                  <td className="py-2 px-3.5 font-bold text-slate-900 dark:text-white">ILIMITADO</td>
+                                  <td className="py-2 px-3.5">+3 cursos por cuota pagada (3, 6, 9...)</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+
+                          <p className="px-1 text-[10px] text-slate-500 dark:text-slate-400">
+                            Los diplomados que excedan el máximo en curso aparecen como <strong>Por iniciar</strong> y se abren automáticamente cuando culmina un diplomado pendiente.
+                          </p>
+                        </div>
+                      )}
+
+                      {pasoGuiaCreditos === 3 && (
+                        <>
+                          <p className="px-4 py-2.5 text-[11px] text-slate-600 dark:text-slate-300 border-b border-slate-100 dark:border-slate-800 bg-emerald-50/50 dark:bg-emerald-950/20">
+                            Cuando el alumno termina sus clases y aprueba el examen correspondiente, sus certificados se habilitan así:
+                          </p>
+                          <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                              <tr className="bg-slate-50 dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                                <th className="py-2.5 px-4">Tipo de certificado</th>
+                                <th className="py-2.5 px-4">Cuándo se habilita</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                              <tr>
+                                <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">Certificados modulares</td>
+                                <td className="py-2.5 px-4">En cuotas: 1 por cada cuota pagada (en orden de aprobación). Al contado o sin deuda: todos.</td>
+                              </tr>
+                              <tr>
+                                <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">Diploma general</td>
+                                <td className="py-2.5 px-4">Al aprobar todos los módulos del diplomado y no tener cuotas pendientes.</td>
+                              </tr>
+                              <tr>
+                                <td className="py-2.5 px-4 font-bold text-slate-900 dark:text-white">Talleres de regalo</td>
+                                <td className="py-2.5 px-4">Al completar el taller, sin restricción por cuotas.</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Barra de búsqueda y filtros rápidos */}

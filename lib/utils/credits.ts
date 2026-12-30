@@ -123,6 +123,7 @@ export function calculateEduminCredits(params: {
     }
   } else if (tieneConfigPersonalizada || !esPaqueteBase) {
     // Paquete personalizado (incluyendo paquetes solo de cursos con 0 diplomados) o configuración dinámica desde BD
+    // Igual que COMPLETO/FULL: desde la 1.ª cuota pagada se libera el 100% de los créditos base para canjear.
     const baseDip = Math.max(0, Number(params.creditosDiplomadosBase ?? 1));
     const baseCur = Math.max(0, Number(params.creditosCursosBase ?? 3));
     dipContratados = baseDip;
@@ -131,14 +132,9 @@ export function calculateEduminCredits(params: {
     if (cuotasPagadas === 0) {
       dipLiberados = 0;
       curLiberados = 0;
-    } else if (esContado) {
+    } else {
       dipLiberados = baseDip;
       curLiberados = baseCur;
-    } else {
-      dipLiberados = Math.min(baseDip, cuotasPagadas * 1);
-      curLiberados = baseCur > 0
-        ? Math.min(baseCur, Math.max(1, Math.ceil((baseCur * cuotasPagadas) / cuotasTotales)))
-        : 0;
     }
   }
 
@@ -308,7 +304,8 @@ export function getCursosHabilitadosPorCuotas(params: {
   } else if (paquete === 'ILIMITADO') {
     return Math.min(totalMax, cuotasPagadas * 3);
   }
-  return totalMax > 0 ? Math.min(totalMax, Math.max(1, Math.ceil((totalMax * cuotasPagadas) / cuotasTotales))) : 0;
+  // Otros paquetes personalizados: igual que COMPLETO (+1 curso por cuota pagada).
+  return Math.min(totalMax, cuotasPagadas * 1);
 }
 
 /**
