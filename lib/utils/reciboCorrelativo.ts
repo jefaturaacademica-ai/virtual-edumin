@@ -55,29 +55,33 @@ export function obtenerSiguienteCorrelativo(
   auditLogs: any[] = [],
   anio: number = new Date().getFullYear()
 ): string {
-  let maxCorrelativo = 0;
+  const numeros = new Set<number>();
+
+  const evaluar = (valor: any, filtrarAnio: boolean = true) => {
+    const num = parsearNumeroCorrelativo(valor, filtrarAnio ? anio : undefined);
+    if (num && num > 0) {
+      numeros.add(num);
+    }
+  };
 
   pagosRegistrados.forEach((pago) => {
     if (!pago) return;
 
     // 1. Campo nro_recibo en tabla pagos
     if (pago.nro_recibo) {
-      const num = parsearNumeroCorrelativo(pago.nro_recibo, anio);
-      if (num && num > maxCorrelativo) maxCorrelativo = num;
+      evaluar(pago.nro_recibo, true);
     }
 
     // 2. Campo comprobante (si es formato REC-)
     if (pago.comprobante && typeof pago.comprobante === 'string' && pago.comprobante.startsWith('REC-')) {
-      const num = parsearNumeroCorrelativo(pago.comprobante, anio);
-      if (num && num > maxCorrelativo) maxCorrelativo = num;
+      evaluar(pago.comprobante, true);
     }
 
     // 3. Sub-recibos por cuota (cuotas_recibos)
     if (pago.cuotas_recibos && typeof pago.cuotas_recibos === 'object') {
       Object.values(pago.cuotas_recibos).forEach((cr: any) => {
         if (cr?.nro_recibo) {
-          const num = parsearNumeroCorrelativo(cr.nro_recibo);
-          if (num && num > maxCorrelativo) maxCorrelativo = num;
+          evaluar(cr.nro_recibo, true);
         }
       });
     }
@@ -87,20 +91,17 @@ export function obtenerSiguienteCorrelativo(
     if (det.data) {
       const parsed = det.data;
       if (det.esCargoExtra && parsed.nro_recibo) {
-        const num = parsearNumeroCorrelativo(parsed.nro_recibo, anio);
-        if (num && num > maxCorrelativo) maxCorrelativo = num;
+        evaluar(parsed.nro_recibo, true);
       }
       if (parsed.cuotas_recibos && typeof parsed.cuotas_recibos === 'object') {
         Object.values(parsed.cuotas_recibos).forEach((cr: any) => {
           if (cr?.nro_recibo) {
-            const num = parsearNumeroCorrelativo(cr.nro_recibo, anio);
-            if (num && num > maxCorrelativo) maxCorrelativo = num;
+            evaluar(cr.nro_recibo, true);
           }
         });
       }
       if (parsed.ultimo_pago?.nro_recibo) {
-        const num = parsearNumeroCorrelativo(parsed.ultimo_pago.nro_recibo, anio);
-        if (num && num > maxCorrelativo) maxCorrelativo = num;
+        evaluar(parsed.ultimo_pago.nro_recibo, true);
       }
     }
   });
@@ -112,10 +113,21 @@ export function obtenerSiguienteCorrelativo(
       if (!d) return;
       const r = d.nro_recibo || d.recibo || (typeof d.comprobante === 'string' && d.comprobante.startsWith('REC-') ? d.comprobante : null);
       if (r) {
-        const num = parsearNumeroCorrelativo(r, anio);
-        if (num && num > maxCorrelativo) maxCorrelativo = num;
+        evaluar(r, true);
       }
     });
+  }
+
+  // Ignorar saltos anómalos (ej. recibos de migración/prueba como 80xxx o 90xxx)
+  // avanzando sobre la secuencia real (tolerancia máxima de 1000 respecto al último número válido).
+  const ordenados = Array.from(numeros).sort((a, b) => a - b);
+  let maxCorrelativo = 0;
+  for (const num of ordenados) {
+    if (maxCorrelativo === 0 || num - maxCorrelativo <= 1000) {
+      maxCorrelativo = num;
+    } else {
+      break;
+    }
   }
 
   return formatearNroRecibo(maxCorrelativo + 1, anio);
