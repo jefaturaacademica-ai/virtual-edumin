@@ -349,9 +349,27 @@ export async function POST(request: Request) {
         const modeloDip = resolverModeloCertificado(modelosConfig, 'DIPLOMA', targetDip.titulo, codDip);
 
         const { obtenerConfiguracionPaquetes } = await import('@/lib/services/paquetesService');
-        const paquetesMap = await obtenerConfiguracionPaquetes().catch(() => ({} as Record<string, any>));
-        const pkgCfg = paquetesMap[String(profile.paquete_adquirido || 'COMPLETO').toUpperCase().trim()];
-        const incluyeModularesPaquete = pkgCfg ? pkgCfg.incluyeModulares !== false : true;
+        const [{ data: pagosPerfil }, paquetesMap] = await Promise.all([
+          admin
+            .from('pagos')
+            .select('paquete_id, paquete_snapshot, detalle_financiero, created_at')
+            .eq('profile_id', profile.id)
+            .order('created_at', { ascending: false }),
+          obtenerConfiguracionPaquetes().catch(() => ({} as Record<string, any>)),
+        ]);
+        const contratoVigente = (pagosPerfil || []).find((p: any) => {
+          const det = p.detalle_financiero;
+          if (det && typeof det === 'object') return String(det.tipo || '').toUpperCase() !== 'CARGO_EXTRA';
+          return !String(det || '').startsWith('CARGO_EXTRA|');
+        });
+        const snapVigente = contratoVigente?.paquete_snapshot && typeof contratoVigente.paquete_snapshot === 'object'
+          ? contratoVigente.paquete_snapshot
+          : null;
+        const pkgIdVigente = String(contratoVigente?.paquete_id || '').toUpperCase().trim();
+        const pkgCfg = pkgIdVigente ? paquetesMap[pkgIdVigente] : null;
+        const incluyeModularesPaquete = snapVigente?.incluyeModulares !== undefined
+          ? Boolean(snapVigente.incluyeModulares)
+          : (pkgCfg ? pkgCfg.incluyeModulares !== false : true);
 
         // A. Revisar cada módulo completado (por examen aprobado o por clases 100% si no aplica examen)
         for (let mIdx = 0; mIdx < targetDip.modulos.length; mIdx++) {

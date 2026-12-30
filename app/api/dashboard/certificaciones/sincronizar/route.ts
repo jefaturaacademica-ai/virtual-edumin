@@ -87,7 +87,8 @@ export async function POST() {
     }
 
     const dni = String(profile.numero_documento).trim();
-    const [{ data: notasRows }, { data: certsExistentes }, { modelos }] = await Promise.all([
+    const { obtenerConfiguracionPaquetes } = await import('@/lib/services/paquetesService');
+    const [{ data: notasRows }, { data: certsExistentes }, { modelos }, { data: pagosPerfil }, paquetesMap] = await Promise.all([
       admin
         .from('notas_modulos')
         .select('id, diplomado_numero, diplomado_nombre, tipo_programa, modulo_numero, modulo_nombre, nota, estado, fecha_fin, updated_at, created_at')
@@ -97,7 +98,27 @@ export async function POST() {
         .select('id, codigo_verificacion, tipo, programa_titulo, modulo_titulo')
         .or(`profile_id.eq.${profile.id},numero_documento.eq.${dni}`),
       obtenerModelosCertificados(admin).catch(() => ({ modelos: [] as any[] })),
+      admin
+        .from('pagos')
+        .select('paquete_id, paquete_snapshot, detalle_financiero, created_at')
+        .eq('profile_id', profile.id)
+        .order('created_at', { ascending: false }),
+      obtenerConfiguracionPaquetes().catch(() => ({} as Record<string, any>)),
     ]);
+
+    const contratoVigente = (pagosPerfil || []).find((p: any) => {
+      const det = p.detalle_financiero;
+      if (det && typeof det === 'object') return String(det.tipo || '').toUpperCase() !== 'CARGO_EXTRA';
+      return !String(det || '').startsWith('CARGO_EXTRA|');
+    });
+    const snapVigente = contratoVigente?.paquete_snapshot && typeof contratoVigente.paquete_snapshot === 'object'
+      ? contratoVigente.paquete_snapshot
+      : null;
+    const pkgIdVigente = String(contratoVigente?.paquete_id || '').toUpperCase().trim();
+    const pkgCfgVigente = pkgIdVigente ? paquetesMap[pkgIdVigente] : null;
+    const incluyeModularesPaquete = snapVigente?.incluyeModulares !== undefined
+      ? Boolean(snapVigente.incluyeModulares)
+      : (pkgCfgVigente ? pkgCfgVigente.incluyeModulares !== false : true);
 
     const aprobadas = (notasRows || []).filter(
       (n: any) => String(n.estado || '').toUpperCase() === 'APROBADO' || Number(n.nota) >= 12
@@ -118,6 +139,7 @@ export async function POST() {
       const fechaEmision = toPeruYMD(row.fecha_fin || row.updated_at || row.created_at);
 
       if (tipoProg === 'diplomado' || Number(row.modulo_numero) > 0) {
+        if (!incluyeModularesPaquete) continue;
         const dipMatch = diplomadosList.find((d: any) =>
           (row.diplomado_numero && normKey(d.codigo) === normKey(row.diplomado_numero)) ||
           (row.diplomado_nombre && normKey(d.titulo) === normKey(row.diplomado_nombre))

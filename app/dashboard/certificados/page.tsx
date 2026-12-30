@@ -802,9 +802,10 @@ function CertificadosContent() {
 
   // 2. CERTIFICADOS MODULARES DINÁMICOS DESDE SUPABASE
   // Regla global: 1ra cuota = 1er modular aprobado, 2da cuota = 2do modular aprobado, ..., sin deuda = todos.
+  // Si el paquete no incluye certificados modulares, los módulos aprobados sin emitir se muestran en estado "Adicional" para incentivar su compra.
   const certificadosModulares = useMemo(() => {
     if (!perfilEstudiante) return [];
-    if (configPaqueteEstudiante?.incluyeModulares === false) return [];
+    const incluyeModularesPaquete = configPaqueteEstudiante?.incluyeModulares !== false;
 
     const rawDiplomados = parseDiplomadosFromProfile(perfilEstudiante);
     const acumulados: any[] = [];
@@ -833,8 +834,34 @@ function CertificadosContent() {
             ))
           );
 
-          // Solo mostrar certificados modulares realmente emitidos en `certificaciones`
-          if (!certDb) return;
+          // Si aún no está emitido en `certificaciones`:
+          // - Si el paquete NO incluye modulares, mostrar tarjeta en estado "Adicional" para compra.
+          // - Si sí incluye modulares, solo mostrar los ya emitidos.
+          if (!certDb) {
+            if (!incluyeModularesPaquete) {
+              const modKeyFallback = `${normalizarProgKey(d.titulo)}::${String(m.nombre || codModStd).toLowerCase().trim()}`;
+              if (!codigosVistos.has(modKeyFallback)) {
+                codigosVistos.add(modKeyFallback);
+                const fechaOrdenRaw = (m as any).fecha_examen || m.fecha || null;
+                acumulados.push({
+                  id: counter++,
+                  diplomadoIdx: dIdx,
+                  moduloIdx: mIdx,
+                  modulo: modNombre,
+                  moduloNombreSolo: m.nombre || m.codigo || `MÓDULO ${(mIdx + 1).toString().padStart(2, '0')}`,
+                  diplomado: limpiarTituloDiplomado(d.titulo),
+                  nota: evalMod.nota,
+                  horas: m.horas || formatearHorasModulo(mIdx, d.modulos.length, (d as any).horas || 325),
+                  modelo_id: (m as any).modelo_id || 'certificado-modular',
+                  fecha: m.fecha || '',
+                  fechaOrdenMs: parseFechaCertificadoMs(fechaOrdenRaw),
+                  codigo: '',
+                  esAdicional: true,
+                });
+              }
+            }
+            return;
+          }
 
           const codFinal = certDb.codigo_verificacion;
           codigosVistos.add(codFinal);
@@ -899,6 +926,14 @@ function CertificadosContent() {
     });
 
     return ordenadosPorFinalizacion.map((item, rank) => {
+      if (item.esAdicional) {
+        return {
+          ...item,
+          ordenDesbloqueo: rank + 1,
+          cuotaRequerida: rank + 1,
+          bloqueadoPorCuota: false,
+        };
+      }
       const habilitadoPorCuota =
         estaDiplomadoPagadoEnCreditos(item.diplomado) || rank < reglasCertificados.limiteModularesPorCuota;
       return {
@@ -1548,8 +1583,8 @@ function CertificadosContent() {
   };
 
   const totalModularesCount = Object.values(modularesPorDiplomado).flat().length;
-  const modularesHabilitadosCount = certificadosModulares.filter(c => !c.bloqueadoPorCuota).length;
-  const modularesBloqueadosCount = totalModularesCount - modularesHabilitadosCount;
+  const modularesHabilitadosCount = certificadosModulares.filter(c => !c.esAdicional && !c.bloqueadoPorCuota).length;
+  const modularesBloqueadosCount = certificadosModulares.filter(c => !c.esAdicional && c.bloqueadoPorCuota).length;
   const totalCursosCount = certificadosCursos.length;
 
   // Mostrar en Diplomas generales todos los diplomados matriculados del estudiante (incluyendo recién inscritos en progreso)
@@ -2010,6 +2045,10 @@ function CertificadosContent() {
                           const whatsappCuotaModUrl = `https://wa.me/51980694497?text=${encodeURIComponent(
                             `Hola EDUMIN, aprobé "${cert.modulo}" en ${cert.diplomado} y deseo orientación para pagar mi cuota ${cert.cuotaRequerida} y habilitar este certificado modular.`
                           )}`;
+                          const whatsappAdicionalModUrl = `https://wa.me/51980694497?text=${encodeURIComponent(
+                            `Hola, aprobé "${cert.modulo}" en ${cert.diplomado} y deseo información de costos para adquirir este certificado modular.`
+                          )}`;
+                          const esModAdicional = Boolean(cert.esAdicional);
                           const modeloMod = resolverModeloParaCertificado({
                             tipo: 'Modular',
                             titulo: cert.modulo,
@@ -2056,30 +2095,41 @@ function CertificadosContent() {
                               <CertificadoMiniatura
                                 tipo="MODULAR"
                                 orientacion={modeloMod.orientacion}
-                                estudiante={nombreEstudianteCompleto || 'ESTUDIANTE EDUMIN'}
+                                estudiante={esModAdicional ? '' : (nombreEstudianteCompleto || 'ESTUDIANTE EDUMIN')}
                         tipoDocumento={perfilEstudiante?.tipo_documento || undefined}
                         numeroDocumento={(perfilEstudiante?.numero_documento || perfilEstudiante?.dni || '').trim() || undefined}
                                 programa={cert.diplomado}
                                 modulo={cert.modulo}
-                                horas={cert.horas}
-                                fecha={cert.fecha}
-                                codigo={cert.codigo}
+                                horas={esModAdicional ? '' : cert.horas}
+                                fecha={esModAdicional ? '' : cert.fecha}
+                                codigo={esModAdicional ? '' : cert.codigo}
                                 imagenFondoUrl={modeloMod.imagenFondoUrl}
                                 diseno={modeloMod.disenoCoordenadas}
-                                incluyeQr={modeloMod.incluyeQr !== false}
+                                incluyeQr={esModAdicional ? false : modeloMod.incluyeQr !== false}
+                                difuminado={esModAdicional}
                                 bloqueadoPorCuota={cert.bloqueadoPorCuota}
-                                overlayVisible={Boolean(cert.bloqueadoPorCuota) && tarjetaOverlayId === overlayKeyMod}
-                                overlayMensaje={cert.bloqueadoPorCuota ? 'Se habilitará automáticamente al completar el pago de tus cuotas.' : undefined}
+                                overlayVisible={(esModAdicional || Boolean(cert.bloqueadoPorCuota)) && tarjetaOverlayId === overlayKeyMod}
+                                overlayMensaje={
+                                  esModAdicional
+                                    ? 'No está incluido en tu paquete, pero puedes adquirirlo aparte.'
+                                    : cert.bloqueadoPorCuota
+                                      ? 'Se habilitará automáticamente al completar el pago de tus cuotas.'
+                                      : undefined
+                                }
                                 onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyMod ? null : prev)}
-                                onOverlayToggle={cert.bloqueadoPorCuota ? () => setTarjetaOverlayId(prev => prev === overlayKeyMod ? null : overlayKeyMod) : undefined}
-                                onPreview={cert.bloqueadoPorCuota ? undefined : abrirPreviewMod}
+                                onOverlayToggle={(esModAdicional || cert.bloqueadoPorCuota) ? () => setTarjetaOverlayId(prev => prev === overlayKeyMod ? null : overlayKeyMod) : undefined}
+                                onPreview={(esModAdicional || cert.bloqueadoPorCuota) ? undefined : abrirPreviewMod}
                                 esOscuro={esOscuro}
                               />
 
                               <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                                 <div className="space-y-2.5">
                                   <div className="flex items-center justify-between gap-2">
-                                    {cert.bloqueadoPorCuota ? (
+                                    {esModAdicional ? (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-600 text-white shadow-xs">
+                                        <Award className="size-3 shrink-0" /> Adicional
+                                      </span>
+                                    ) : cert.bloqueadoPorCuota ? (
                                       <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-600 text-white shadow-xs">
                                         <Lock className="size-3 shrink-0" /> Bloqueado
                                       </span>
@@ -2100,17 +2150,33 @@ function CertificadosContent() {
                                     {cert.modulo}
                                   </h3>
 
-                                  <div className={`text-[11px] space-y-1 ${esOscuro ? 'text-slate-400' : 'text-slate-500'}`}>
-                                    {filasMod.map((fila) => (
-                                      <div key={fila.label} className="grid grid-cols-[78px_minmax(0,1fr)] gap-x-2 items-baseline">
-                                        <span className={`font-bold ${esOscuro ? 'text-slate-300' : 'text-slate-700'}`}>{fila.label}:</span>
-                                        <span className={fila.mono ? 'tabular-nums truncate' : 'truncate'}>{fila.value}</span>
-                                      </div>
-                                    ))}
-                                  </div>
+                                  {esModAdicional ? (
+                                    <p className={`text-xs leading-relaxed ${esOscuro ? 'text-slate-400' : 'text-slate-600'}`}>
+                                      Acreditación modular para validar tus conocimientos, nota obtenida y horas académicas en este módulo.
+                                    </p>
+                                  ) : (
+                                    <div className={`text-[11px] space-y-1 ${esOscuro ? 'text-slate-400' : 'text-slate-500'}`}>
+                                      {filasMod.map((fila) => (
+                                        <div key={fila.label} className="grid grid-cols-[78px_minmax(0,1fr)] gap-x-2 items-baseline">
+                                          <span className={`font-bold ${esOscuro ? 'text-slate-300' : 'text-slate-700'}`}>{fila.label}:</span>
+                                          <span className={fila.mono ? 'tabular-nums truncate' : 'truncate'}>{fila.value}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
 
-                                {cert.bloqueadoPorCuota ? (
+                                {esModAdicional ? (
+                                  <a
+                                    href={whatsappAdicionalModUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="w-full bg-slate-600 hover:bg-slate-700 text-white font-bold py-2.5 px-3.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 text-xs cursor-pointer"
+                                  >
+                                    <span>Adquirir certificación</span>
+                                    <ArrowRight className="w-3.5 h-3.5" />
+                                  </a>
+                                ) : cert.bloqueadoPorCuota ? (
                                   <a
                                     href={whatsappCuotaModUrl}
                                     target="_blank"
