@@ -103,11 +103,7 @@ export function evaluarVigenciaAccesoEstudiante(
     };
   }
 
-  const snapshotDuracion = Number(profile.cupos_creditos?.paquete_snapshot?.duracionMeses || 0);
-  const duracionPrincipal =
-    snapshotDuracion > 0
-      ? snapshotDuracion
-      : resolverDuracionMesesPaquete(profile.paquete_adquirido, paquetesCatalogo, 12);
+  const duracionPrincipal = 12;
 
   const fechasFin: string[] = [];
 

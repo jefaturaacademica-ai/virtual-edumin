@@ -360,16 +360,16 @@ export function derivePaymentStateForCredits(params: {
     return { cuotasPagadas: 5, cuotasTotales: 5, tipoPago: 'CONTADO' };
   }
 
-  const paquete = String(profile?.paquete_adquirido || 'COMPLETO').toUpperCase();
-  const defaultCuotasTotales = paquete === 'ILIMITADO' ? 5 : 3;
-
   const creditosRows = (pagos || []).filter(
     (p: any) => p && !p.is_cargo_extra && !parsearDetalleFinanciero(p.detalle_financiero ?? p.metodo).esCargoExtra
   );
+  const ultimoContratoPago = creditosRows[creditosRows.length - 1];
+  const paquete = String(ultimoContratoPago?.paquete_id || ultimoContratoPago?.paquete_snapshot?.id || 'COMPLETO').toUpperCase();
+  const defaultCuotasTotales = paquete === 'ILIMITADO' ? 5 : 3;
 
   const profileEsContado =
     profile?.tipo_pago === 'CONTADO' ||
-    String(profile?.paquete_adquirido || '').toUpperCase().includes('CONTADO');
+    paquete.includes('CONTADO');
 
   if (creditosRows.length > 0) {
     let totalCuotasAplicables = 0;

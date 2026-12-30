@@ -162,9 +162,7 @@ export function evaluarEstadoDeuda(profile?: any, pagos: any[] = []): Evaluacion
     profile.prorroga_hasta && !esFechaVencida(profile.prorroga_hasta)
   );
 
-  const esContado = 
-    profile.tipo_pago === 'CONTADO' ||
-    String(profile.paquete_adquirido || '').toUpperCase().includes('CONTADO');
+  const esContado = profile?.tipo_pago === 'CONTADO';
 
   let sumaPagado = 0;
   let sumaDeuda = 0;
@@ -254,7 +252,8 @@ export function evaluarEstadoDeuda(profile?: any, pagos: any[] = []): Evaluacion
 
   // Estimación si no existen cuotas estructuradas en `pagos` pero el perfil tiene un plan en cuotas
   if (cuotasTotalActivas === 0) {
-    const pkgUpper = String(profile.paquete_adquirido || '').toUpperCase();
+    const ultimoContrato = (pagos || []).filter((p: any) => p && !p.is_cargo_extra).slice(-1)[0];
+    const pkgUpper = String(ultimoContrato?.paquete_id || ultimoContrato?.paquete_snapshot?.id || '').toUpperCase();
     const cuotasTotalesSugeridas = esContado ? 1 : (pkgUpper === 'ILIMITADO' ? 5 : 3);
     const cuotasTot = Math.max(1, Number(profile.cuotas_totales || cuotasTotalesSugeridas));
     

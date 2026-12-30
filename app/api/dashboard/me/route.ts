@@ -677,28 +677,17 @@ export async function GET(req: Request) {
     cursos_json = await enriquecerCursosConTipoCatalogo(admin, cursos_json);
     await enriquecerConNotasModulos(admin, profile.numero_documento, diplomados_json, cursos_json);
 
-    // Cálculo centralizado de Créditos EDUMIN desde `profiles.cupos_creditos` y configuración de paquetes
+    // Cálculo centralizado de Créditos EDUMIN desde `pagos` (no existe `profiles.paquete_adquirido`)
     const { obtenerConfiguracionPaquetes } = await import('@/lib/services/paquetesService');
     const paquetesMap = await obtenerConfiguracionPaquetes().catch(() => ({} as Record<string, any>));
-    const pkgKey = String(profile.paquete_adquirido || '').toUpperCase().trim();
-    const pkgCfg = resolverConfigPaqueteEstudiante(profile, paquetesMap);
-
-    const cupos = parseCuposCreditosFromProfile(profile, pkgCfg ? {
-      diplomadosRenovables: pkgCfg.diplomadosRenovables,
-      creditosDiplomadosBase: pkgCfg.creditosDiplomados,
-      creditosCursosBase: pkgCfg.creditosCursos,
-    } : undefined);
-    const tieneDatosEstudiante = Boolean(
-      profile.paquete_adquirido || 
-      (profile.diplomados && profile.diplomados !== '[]' && profile.diplomados !== '') ||
-      cupos.diplomados.adicionales > 0 ||
-      cupos.cursos.adicionales > 0
-    );
 
     const contratosPagos = (rawPagos || []).filter(
       (pag: any) => {
         const rawDet = pag?.detalle_financiero ?? pag?.metodo;
-        return pag && !pag.is_cargo_extra && !(typeof rawDet === 'string' && rawDet.startsWith('CARGO_EXTRA|'));
+        const esCargo = rawDet && typeof rawDet === 'object'
+          ? String(rawDet.tipo || '').toUpperCase() === 'CARGO_EXTRA'
+          : (typeof rawDet === 'string' && rawDet.startsWith('CARGO_EXTRA|'));
+        return pag && !pag.is_cargo_extra && !esCargo;
       }
     );
     const ultimoContrato = contratosPagos[contratosPagos.length - 1];
@@ -706,9 +695,21 @@ export async function GET(req: Request) {
       ultimoContrato?.paquete_id || ultimoContrato?.paquete_snapshot?.id || ''
     ).toUpperCase().trim();
 
+    const cupos = parseCuposCreditosFromProfile(profile, ultimoContrato?.paquete_snapshot ? {
+      diplomadosRenovables: Boolean(ultimoContrato.paquete_snapshot.diplomadosRenovables),
+      creditosDiplomadosBase: Number(ultimoContrato.paquete_snapshot.creditosDiplomados ?? 0),
+      creditosCursosBase: Number(ultimoContrato.paquete_snapshot.creditosCursos ?? 0),
+    } : undefined);
+    const tieneDatosEstudiante = Boolean(
+      contratosPagos.length > 0 ||
+      (profile.diplomados && profile.diplomados !== '[]' && profile.diplomados !== '') ||
+      cupos.diplomados.adicionales > 0 ||
+      cupos.cursos.adicionales > 0
+    );
+
     const effectivePkgKey = pkgKeyDesdePagos || (esAdmin && !tieneDatosEstudiante ? 'ILIMITADO' : '');
     const effectivePkgCfg = effectivePkgKey
-      ? (paquetesMap[effectivePkgKey] || ultimoContrato?.paquete_snapshot || null)
+      ? (ultimoContrato?.paquete_snapshot || paquetesMap[effectivePkgKey] || null)
       : null;
 
     // Si el estudiante tiene 1 o más contratos/paquetes en `pagos`, usar sus créditos reales de cursos y diplomados

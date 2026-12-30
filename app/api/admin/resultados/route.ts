@@ -18,13 +18,32 @@ export async function GET() {
     const pagos = pagosRes.data || [];
     const notas = notasRes.data || [];
 
-    // Filtrar sólo estudiantes o usuarios con paquete adquirido
+    // Mapear paquete más reciente por alumno desde `pagos` (no existe `profiles.paquete_adquirido`)
+    const mapPaquetePorPerfil = new Map<string, string>();
+    const mapPaquetePorDni = new Map<string, string>();
+    const pagosOrdenadosAsc = [...pagos].sort((a: any, b: any) =>
+      String(a.created_at || '').localeCompare(String(b.created_at || ''))
+    );
+    pagosOrdenadosAsc.forEach((p: any) => {
+      const det = p.detalle_financiero;
+      const esCargoExtra = det && typeof det === 'object'
+        ? String(det.tipo || '').toUpperCase() === 'CARGO_EXTRA'
+        : String(det || '').startsWith('CARGO_EXTRA|');
+      if (esCargoExtra || !p.paquete_id) return;
+      const pk = String(p.paquete_id).toUpperCase().trim();
+      if (p.profile_id) mapPaquetePorPerfil.set(String(p.profile_id).trim(), pk);
+      if (p.numero_documento) mapPaquetePorDni.set(String(p.numero_documento).trim(), pk);
+    });
+
+    // Filtrar sólo estudiantes o usuarios con contrato en `pagos`
     const profiles = allProfiles.filter((p: any) => {
       const rolesObj = p.roles && typeof p.roles === 'object' ? p.roles : null;
       if (rolesObj && rolesObj.academico) {
         return rolesObj.academico === 'ESTUDIANTE';
       }
-      return Boolean(p.paquete_adquirido);
+      const pId = String(p.id || '').trim();
+      const dni = String(p.numero_documento || '').trim();
+      return Boolean(mapPaquetePorPerfil.get(pId) || mapPaquetePorDni.get(dni));
     });
 
     const hoy = new Date();
@@ -105,8 +124,8 @@ export async function GET() {
         totalDeudaPendiente += infoFinanciera.deuda;
       }
 
-      // Paquete de estudios
-      let pkg = String(p.paquete_adquirido || 'BÁSICO').toUpperCase().trim();
+      // Paquete de estudios desde `pagos`
+      let pkg = String(mapPaquetePorPerfil.get(pId) || mapPaquetePorDni.get(dni) || 'SIN PAQUETE').toUpperCase().trim();
       if (pkg === 'AVANZADO_2') pkg = 'AVANZADO - 2';
       conteoPaquetes.set(pkg, (conteoPaquetes.get(pkg) || 0) + 1);
 

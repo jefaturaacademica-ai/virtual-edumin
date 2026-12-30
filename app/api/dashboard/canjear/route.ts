@@ -195,7 +195,7 @@ export async function POST(request: Request) {
     const creditosPagos = sumarCreditosDesdePagos(rawPagos);
 
     const eduminCredits = calculateEduminCredits({
-      paqueteAdquirido: creditosPagos.paquetePrincipalId || profile.paquete_adquirido || 'COMPLETO',
+      paqueteAdquirido: creditosPagos.paquetePrincipalId || 'COMPLETO',
       cuotasPagadas: paymentState.cuotasPagadas,
       cuotasTotales: paymentState.cuotasTotales,
       tipoPago: paymentState.tipoPago,
@@ -296,7 +296,7 @@ export async function POST(request: Request) {
       }
 
       const updatedCredits = calculateEduminCredits({
-        paqueteAdquirido: creditosPagos.paquetePrincipalId || profile.paquete_adquirido || 'COMPLETO',
+        paqueteAdquirido: creditosPagos.paquetePrincipalId || 'COMPLETO',
         cuotasPagadas: paymentState.cuotasPagadas,
         cuotasTotales: paymentState.cuotasTotales,
         tipoPago: paymentState.tipoPago,
@@ -430,7 +430,7 @@ export async function POST(request: Request) {
     }
 
     const updatedCredits = calculateEduminCredits({
-      paqueteAdquirido: creditosPagos.paquetePrincipalId || profile.paquete_adquirido || 'COMPLETO',
+      paqueteAdquirido: creditosPagos.paquetePrincipalId || 'COMPLETO',
       cuotasPagadas: paymentState.cuotasPagadas,
       cuotasTotales: paymentState.cuotasTotales,
       tipoPago: paymentState.tipoPago,

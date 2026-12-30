@@ -22,11 +22,8 @@ export async function GET() {
       // Determinar Rol Administrativo (máximo 1)
       const rolAdministrativo: string | null = rolesObj?.administrativo || null;
 
-      // Determinar Rol Académico (máximo 1)
-      const rolAcademico: string | null =
-        rolesObj && rolesObj.academico !== undefined
-          ? (rolesObj.academico || null)
-          : (u.paquete_adquirido ? 'ESTUDIANTE' : null);
+      // Determinar Rol Académico (máximo 1) exclusivamente desde `profiles.roles`
+      const rolAcademico: string | null = rolesObj?.academico || null;
 
       // Lista limpia de nombres de roles activos para visualización
       const rolesActivos: string[] = [];

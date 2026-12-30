@@ -449,10 +449,10 @@ export function parseCuposCreditosFromProfile(
     creditosCursosBase?: number;
   }
 ): CuposCreditosJSON {
-  const pkg = String(profile?.paquete_adquirido || '').toUpperCase().trim();
+  const pkg = '';
   const defaultDip = Math.max(0, Number(options?.creditosDiplomadosBase ?? 0));
   const defaultCur = Math.max(0, Number(options?.creditosCursosBase ?? 0));
-  const esRenovable = options?.diplomadosRenovables ?? (pkg === 'ILIMITADO' || Boolean(profile?.cupos_creditos?.diplomados_renovables));
+  const esRenovable = options?.diplomadosRenovables ?? Boolean(profile?.cupos_creditos?.diplomados_renovables);
 
   const parsedDipCount = parseDiplomadosFromProfile(profile).length;
   const parsedCursosRealesCount = filtrarCursosReales(parseCursosFromProfile(profile)).length;
@@ -467,7 +467,7 @@ export function parseCuposCreditosFromProfile(
       : Math.max(0, Number(existing.diplomados?.canjeados ?? 0));
 
     // Regla de renovación automática de diplomados en bloques sucesivos (ej. ILIMITADO o paquetes con diplomadosRenovables)
-    const bloqueBase = Math.max(0, Number(options?.creditosDiplomadosBase ?? (pkg === 'ILIMITADO' ? 3 : defaultDip)));
+    const bloqueBase = Math.max(0, Number(options?.creditosDiplomadosBase ?? defaultDip));
     if (esRenovable && bloqueBase > 0 && canjeadosDip >= bloqueBase) {
       const tramosExtras = Math.floor((canjeadosDip - bloqueBase) / bloqueBase) + 1;
       asignadosDip = Math.max(asignadosDip, bloqueBase + tramosExtras * bloqueBase);
@@ -494,7 +494,7 @@ export function parseCuposCreditosFromProfile(
   }
 
   let fallbackDip = Math.max(0, Number(profile?.cupos_diplomados ?? defaultDip));
-  const bloqueBaseFallback = Math.max(0, Number(options?.creditosDiplomadosBase ?? (pkg === 'ILIMITADO' ? 3 : defaultDip)));
+  const bloqueBaseFallback = Math.max(0, Number(options?.creditosDiplomadosBase ?? defaultDip));
   if (esRenovable && bloqueBaseFallback > 0 && parsedDipCount >= bloqueBaseFallback) {
     const tramosExtras = Math.floor((parsedDipCount - bloqueBaseFallback) / bloqueBaseFallback) + 1;
     fallbackDip = Math.max(fallbackDip, bloqueBaseFallback + tramosExtras * bloqueBaseFallback);
@@ -527,7 +527,7 @@ export function buildUpdatedCuposCreditos(
   }
 ): CuposCreditosJSON {
   const current = parseCuposCreditosFromProfile(profile);
-  const pkg = String(profile?.paquete_adquirido || 'COMPLETO').toUpperCase();
+  const pkg = 'COMPLETO';
 
   let nextDipAsignados = updates.diplomadosAsignados !== undefined 
     ? Math.max(0, updates.diplomadosAsignados) 
@@ -537,9 +537,9 @@ export function buildUpdatedCuposCreditos(
     ? Math.max(0, updates.diplomadosCanjeados) 
     : current.diplomados.canjeados;
 
-  // Si es paquete ILIMITADO o con diplomados renovables y se canjearon los créditos del bloque, renovar en bloques sucesivos
-  const esRenovable = pkg === 'ILIMITADO' || Boolean(profile?.cupos_creditos?.diplomados_renovables);
-  const bloqueBase = Math.max(1, Number(pkg === 'ILIMITADO' ? 3 : current.diplomados.asignados || 1));
+  // Si es paquete con diplomados renovables y se canjearon los créditos del bloque, renovar en bloques sucesivos
+  const esRenovable = Boolean(profile?.cupos_creditos?.diplomados_renovables);
+  const bloqueBase = Math.max(1, Number(current.diplomados.asignados || 1));
   if (esRenovable && nextDipCanjeados >= bloqueBase) {
     const tramosExtras = Math.floor((nextDipCanjeados - bloqueBase) / bloqueBase) + 1;
     nextDipAsignados = Math.max(nextDipAsignados, bloqueBase + tramosExtras * bloqueBase);
@@ -571,7 +571,7 @@ export function resolverConfigPaqueteEstudiante(
   profile: any,
   paquetesMap: Record<string, any>
 ): any {
-  const pkgKey = String(profile?.paquete_adquirido || 'COMPLETO').toUpperCase().trim();
+  const pkgKey = 'COMPLETO';
   const snapshot = profile?.cupos_creditos?.paquete_snapshot;
   if (snapshot && typeof snapshot === 'object') {
     return snapshot;
@@ -586,7 +586,7 @@ export function resolverConfigPaqueteEstudiante(
       nombre: pkgKey,
       creditosDiplomados: Math.max(0, Number(existing.diplomados?.asignados ?? 0)),
       creditosCursos: Math.max(0, Number(existing.cursos?.asignados ?? 0)),
-      diplomadosRenovables: pkgKey === 'ILIMITADO' || Boolean(existing.diplomados_renovables),
+      diplomadosRenovables: Boolean(existing.diplomados_renovables),
       incluyeModulares: true,
       certCip: false,
       certInternacional: false,
