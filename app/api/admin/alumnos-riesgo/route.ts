@@ -137,7 +137,6 @@ export async function PATCH(request: Request) {
       auditAction = bloqueado ? 'BLOQUEAR_ALUMNO_SISTEMA' : 'DESBLOQUEAR_ALUMNO_SISTEMA';
     } else if (action === 'prorroga') {
       updateData.bloqueado = false;
-      if (prorroga_hasta) updateData.prorroga_hasta = String(prorroga_hasta).split('T')[0];
       auditAction = 'OTORGAR_PRORROGA_TEMPORAL';
     }
 

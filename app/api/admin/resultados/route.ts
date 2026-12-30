@@ -13,8 +13,8 @@ export async function GET(request: Request) {
     const [profilesRes, pagosRes, notasRes, certsRes] = await Promise.all([
       admin.from('profiles').select('id, numero_documento, nombres, apellidos, created_at, bloqueado, diplomados, cursos, roles'),
       admin.from('pagos').select('*'),
-      admin.from('notas_modulos').select('id, numero_documento, diplomado_codigo, modulo_codigo, nota, aprobado, created_at').limit(5000),
-      admin.from('certificaciones').select('id, numero_documento, tipo, codigo_programa, created_at').limit(5000),
+      admin.from('notas_modulos').select('id, numero_documento, diplomado_numero, modulo_numero, nota, estado, created_at').limit(5000),
+      admin.from('certificaciones').select('id, numero_documento, tipo, programa_titulo, created_at').limit(5000),
     ]);
 
     const allProfiles = profilesRes.data || [];
@@ -63,7 +63,7 @@ export async function GET(request: Request) {
         notasPorDni.set(d, cur);
       }
 
-      const dipCode = String(n.diplomado_codigo || '').trim();
+      const dipCode = String(n.diplomado_numero || '').trim();
       if (dipCode) {
         const cur = notasPorDip.get(dipCode) || { suma: 0, count: 0, aprobadas: 0 };
         cur.suma += val;

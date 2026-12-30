@@ -11,10 +11,10 @@ export async function GET(request: Request) {
 
     const admin = createAdminClient();
     const [profilesRes, pagosRes, notasRes, certsRes, logsRes] = await Promise.all([
-      admin.from('profiles').select('id, numero_documento, nombres, apellidos, email, telefono, bloqueado, prorroga_hasta, diplomados, cursos, roles, created_at'),
+      admin.from('profiles').select('id, numero_documento, nombres, apellidos, email, telefono, bloqueado, diplomados, cursos, roles, created_at'),
       admin.from('pagos').select('*'),
-      admin.from('notas_modulos').select('numero_documento, diplomado_codigo, modulo_codigo, nota, created_at').limit(5000),
-      admin.from('certificaciones').select('numero_documento, tipo, codigo_programa, codigo_certificado, created_at').limit(5000),
+      admin.from('notas_modulos').select('numero_documento, diplomado_numero, modulo_numero, nota, created_at').limit(5000),
+      admin.from('certificaciones').select('numero_documento, tipo, programa_titulo, codigo_verificacion, created_at').limit(5000),
       admin.from('audit_logs').select('accion, detalles, created_at').in('accion', ['SEGUIMIENTO_COBRANZA', 'SEGUIMIENTO_ACADEMICO']).order('created_at', { ascending: false }).limit(500),
     ]);
 
