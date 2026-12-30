@@ -1903,7 +1903,7 @@ function CertificadosContent() {
                         incluyeQr={modeloDip.incluyeQr !== false}
                         bloqueadoPorCuota={true}
                         overlayVisible={tarjetaOverlayId === overlayKeyDipBloq}
-                        overlayMensaje="Se habilitará automáticamente al completar el pago de tus cuotas."
+                        overlayMensaje="Este certificado se habilitará automáticamente en tu perfil cuando completes el pago de tus cuotas."
                         onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyDipBloq ? null : prev)}
                         onOverlayToggle={() => setTarjetaOverlayId(prev => prev === overlayKeyDipBloq ? null : overlayKeyDipBloq)}
                         esOscuro={esOscuro}
@@ -1968,7 +1968,7 @@ function CertificadosContent() {
                       incluyeQr={false}
                       difuminado={true}
                       overlayVisible={tarjetaOverlayId === overlayKeyDipProg}
-                      overlayMensaje="Aprueba todos los módulos del diplomado para habilitar tu diploma."
+                      overlayMensaje="Aprueba todos los módulos y evaluaciones del diplomado para habilitar la emisión de tu diploma."
                       onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyDipProg ? null : prev)}
                       onOverlayToggle={() => setTarjetaOverlayId(prev => prev === overlayKeyDipProg ? null : overlayKeyDipProg)}
                       esOscuro={esOscuro}
@@ -2123,9 +2123,9 @@ function CertificadosContent() {
                                 overlayVisible={(esModAdicional || Boolean(cert.bloqueadoPorCuota)) && tarjetaOverlayId === overlayKeyMod}
                                 overlayMensaje={
                                   esModAdicional
-                                    ? 'No está incluido en tu paquete, pero puedes adquirirlo aparte.'
+                                    ? 'Este certificado modular no está incluido en tu paquete, pero puedes adquirirlo de forma adicional.'
                                     : cert.bloqueadoPorCuota
-                                      ? 'Se habilitará automáticamente al completar el pago de tus cuotas.'
+                                      ? 'Este certificado se habilitará automáticamente en tu perfil cuando completes el pago de tus cuotas.'
                                       : undefined
                                 }
                                 onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyMod ? null : prev)}
@@ -2164,7 +2164,7 @@ function CertificadosContent() {
 
                                   {esModAdicional ? (
                                     <p className={`text-xs leading-relaxed ${esOscuro ? 'text-slate-400' : 'text-slate-600'}`}>
-                                      Acreditación modular para validar tus conocimientos, nota obtenida y horas académicas en este módulo.
+                                      Acreditación modular oficial que valida tus conocimientos, la nota obtenida y las horas académicas logradas en este módulo.
                                     </p>
                                   ) : (
                                     <div className={`text-[11px] space-y-1 ${esOscuro ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -2485,25 +2485,25 @@ function CertificadosContent() {
                 const cipPorSolicitar = !cipEmitido && !cipPendiente && Boolean(slot.incluidoCip) && !dipEnProgresoSlot && !dipBloqueadoPorCuotaSlot;
                 const overlayKeyCip = `cip-${dipSlot?.id || slotIdx}`;
                 const overlayMsgCip = cipPendiente
-                  ? 'Tu solicitud fue recibida y está en validación para su emisión.'
+                  ? 'Tu solicitud fue recibida correctamente y se encuentra en validación académica para su emisión.'
                   : !slot.incluidoCip
-                    ? 'No está incluida en tu paquete, pero puedes adquirirla aparte.'
+                    ? 'Esta certificación no está incluida en tu paquete, pero puedes adquirirla como opción adicional.'
                     : dipEnProgresoSlot
-                      ? 'Aprueba todos los módulos del diplomado para poder solicitarla.'
+                      ? 'Aprueba todos los módulos y evaluaciones del diplomado para poder solicitar esta certificación.'
                       : dipBloqueadoPorCuotaSlot
-                        ? 'Se habilitará automáticamente al completar el pago de tus cuotas.'
+                        ? 'Este certificado se habilitará automáticamente en tu perfil cuando completes el pago de tus cuotas.'
                         : undefined;
 
                 const miamiPorSolicitar = !miamiEmitido && !miamiPendiente && Boolean(slot.incluidoMiami) && !dipEnProgresoSlot && !dipBloqueadoPorCuotaSlot;
                 const overlayKeyMiami = `miami-${dipSlot?.id || slotIdx}`;
                 const overlayMsgMiami = miamiPendiente
-                  ? 'Tu solicitud fue recibida y está en validación para su emisión.'
+                  ? 'Tu solicitud fue recibida correctamente y se encuentra en validación académica para su emisión.'
                   : !slot.incluidoMiami
-                    ? 'No está incluida en tu paquete, pero puedes adquirirla aparte.'
+                    ? 'Esta certificación no está incluida en tu paquete, pero puedes adquirirla como opción adicional.'
                     : dipEnProgresoSlot
-                      ? 'Aprueba todos los módulos del diplomado para poder solicitarla.'
+                      ? 'Aprueba todos los módulos y evaluaciones del diplomado para poder solicitar esta certificación.'
                       : dipBloqueadoPorCuotaSlot
-                        ? 'Se habilitará automáticamente al completar el pago de tus cuotas.'
+                        ? 'Este certificado se habilitará automáticamente en tu perfil cuando completes el pago de tus cuotas.'
                         : undefined;
 
                 return (
@@ -2607,7 +2607,7 @@ function CertificadosContent() {
                         </div>
                       ) : (
                         <p className={`text-xs leading-relaxed ${esOscuro ? 'text-slate-400' : 'text-slate-600'}`}>
-                          Acreditación respaldada institucionalmente por el CIP para validar tus horas lectivas y especialización profesional.
+                          Acreditación respaldada institucionalmente por el CIP para validar tus horas lectivas y tu especialización profesional.
                         </p>
                       )}
                     </div>
@@ -2975,7 +2975,7 @@ function CertificadosContent() {
                         incluyeQr={false}
                         difuminado={true}
                         overlayVisible={tarjetaOverlayId === overlayKeyCipExtra}
-                        overlayMensaje="Ya usaste el beneficio CIP incluido, pero puedes adquirir otro."
+                        overlayMensaje="Ya utilizaste el beneficio CIP de tu paquete, pero puedes adquirir una nueva certificación aparte."
                         onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyCipExtra ? null : prev)}
                         onOverlayToggle={() => setTarjetaOverlayId(prev => prev === overlayKeyCipExtra ? null : overlayKeyCipExtra)}
                         esOscuro={esOscuro}
@@ -2991,7 +2991,7 @@ function CertificadosContent() {
                             Colegio de Ingenieros del Perú (CIP)
                           </h3>
                           <p className={`text-xs leading-relaxed ${esOscuro ? 'text-slate-400' : 'text-slate-600'}`}>
-                            Acreditación respaldada institucionalmente por el CIP para validar tus horas lectivas y especialización profesional.
+                            Acreditación respaldada institucionalmente por el CIP para validar tus horas lectivas y tu especialización profesional.
                           </p>
                         </div>
                         <a
@@ -3032,7 +3032,7 @@ function CertificadosContent() {
                         incluyeQr={false}
                         difuminado={true}
                         overlayVisible={tarjetaOverlayId === overlayKeyMiamiExtra}
-                        overlayMensaje="Ya usaste tu beneficio internacional, pero puedes adquirir otro."
+                        overlayMensaje="Ya utilizaste el beneficio internacional de tu paquete, pero puedes adquirir otro de forma aparte."
                         onOverlayAutoHide={() => setTarjetaOverlayId(prev => prev === overlayKeyMiamiExtra ? null : prev)}
                         onOverlayToggle={() => setTarjetaOverlayId(prev => prev === overlayKeyMiamiExtra ? null : overlayKeyMiamiExtra)}
                         esOscuro={esOscuro}
@@ -3115,7 +3115,7 @@ function CertificadosContent() {
                         Programa DreamBuilder
                       </h3>
                       <p className={`text-xs leading-relaxed ${esOscuro ? 'text-slate-400' : 'text-slate-600'}`}>
-                        Acreditación en gestión empresarial y emprendimiento internacional respaldada por la Universidad de Arizona y Freeport-McMoRan.
+                        Acreditación en gestión empresarial y emprendimiento internacional respaldada por Universidad de Arizona y Freeport-McMoRan.
                       </p>
                     </div>
 
