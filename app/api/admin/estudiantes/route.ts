@@ -429,6 +429,8 @@ export async function GET(request?: Request) {
       const parsedDiplomados = parseDiplomadosFromProfile(p);
       let credDipBasePagos = 0;
       let credCurBasePagos = 0;
+      let credDipAdicPagos = 0;
+      let credCurAdicPagos = 0;
       let dipRenovablesPagos = false;
       let tieneCreditosEnPagos = false;
       for (const pag of rawPagosAlumno) {
@@ -437,8 +439,14 @@ export async function GET(request?: Request) {
         const snap = pag.paquete_snapshot && typeof pag.paquete_snapshot === 'object' ? pag.paquete_snapshot : null;
         if (credCol && (credCol.diplomados !== undefined || credCol.cursos !== undefined)) {
           tieneCreditosEnPagos = true;
-          credDipBasePagos += Math.max(0, Number(credCol.diplomados ?? 0));
-          credCurBasePagos += Math.max(0, Number(credCol.cursos ?? 0));
+          const adicDip = Math.max(0, Number(credCol.diplomados_adicionales ?? 0));
+          const adicCur = Math.max(0, Number(credCol.cursos_adicionales ?? 0));
+          const totalDip = Math.max(0, Number(credCol.diplomados ?? 0));
+          const totalCur = Math.max(0, Number(credCol.cursos ?? 0));
+          credDipAdicPagos += adicDip;
+          credCurAdicPagos += adicCur;
+          credDipBasePagos += Math.max(0, totalDip - adicDip);
+          credCurBasePagos += Math.max(0, totalCur - adicCur);
           if (credCol.diplomados_renovables) dipRenovablesPagos = true;
         } else if (snap && (snap.creditosDiplomados !== undefined || snap.creditosCursos !== undefined)) {
           tieneCreditosEnPagos = true;
@@ -456,6 +464,10 @@ export async function GET(request?: Request) {
         creditosCursosBase: 0,
         diplomadosRenovables: false,
       });
+      if (tieneCreditosEnPagos) {
+        cupos.diplomados.adicionales = credDipAdicPagos;
+        cupos.cursos.adicionales = credCurAdicPagos;
+      }
       const parsedCursos = parseCursosFromProfile(p);
       const notasAlumno = notasPorDni.get(String(p.numero_documento || '').trim()) || [];
 
@@ -904,52 +916,73 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: 'Perfil de estudiante no encontrado.' }, { status: 404 });
       }
 
-      const diplomadosListJson = parseDiplomadosFromProfile(currentProfile);
       const extraDip = Math.max(0, Number(creditos_extra_diplomados) || 0);
       const extraCur = Math.max(0, Number(creditos_extra_cursos) || 0);
 
-      const nuevosCuposCreditos = buildUpdatedCuposCreditos(currentProfile, {
-        diplomadosAdicionales: extraDip,
-        cursosAdicionales: extraCur,
-      });
-
       const { data: pagosCredList } = await admin
         .from('pagos')
-        .select('id, creditos, detalle_financiero')
+        .select('id, creditos, paquete_snapshot, detalle_financiero')
         .eq('profile_id', currentProfile.id)
         .order('created_at', { ascending: false });
 
-      const ultimoContratoCred = (pagosCredList || []).find((p: any) => {
+      const contratosReales = (pagosCredList || []).filter((p: any) => {
         const det = p.detalle_financiero;
         if (det && typeof det === 'object') return String(det.tipo || '').toUpperCase() !== 'CARGO_EXTRA';
         return !String(det || '').startsWith('CARGO_EXTRA|');
       });
 
-      if (ultimoContratoCred?.id) {
-        const curCred = (ultimoContratoCred.creditos && typeof ultimoContratoCred.creditos === 'object') ? ultimoContratoCred.creditos : {};
-        await admin.from('pagos').update({
-          creditos: {
-            ...curCred,
-            diplomados: Number(curCred.diplomados ?? 0) + Number(extraDip || 0),
-            cursos: Number(curCred.cursos ?? 0) + Number(extraCur || 0),
-          }
-        }).eq('id', ultimoContratoCred.id);
+      const ultimoContratoCred = contratosReales[0];
+      if (!ultimoContratoCred?.id) {
+        return NextResponse.json({ error: 'El estudiante no tiene un contrato de paquete en pagos para asignar créditos adicionales.' }, { status: 400 });
       }
 
-      const { data: updated, error: updateErr } = await admin
-        .from('profiles')
-        .update({
-          diplomados: diplomadosListJson
-        })
-        .eq('id', currentProfile.id)
-        .select()
-        .single();
-
-      if (updateErr) {
-        return NextResponse.json({ error: `Error al actualizar créditos adicionales: ${updateErr.message}` }, { status: 500 });
+      // Descontar adicionales ya guardados en otros contratos para que el total del alumno sea idempotente
+      let otrosAdicDip = 0;
+      let otrosAdicCur = 0;
+      for (const p of contratosReales.slice(1)) {
+        const c = (p.creditos && typeof p.creditos === 'object') ? p.creditos : {};
+        otrosAdicDip += Math.max(0, Number(c.diplomados_adicionales ?? 0));
+        otrosAdicCur += Math.max(0, Number(c.cursos_adicionales ?? 0));
       }
 
-      return NextResponse.json({ success: true, estudiante: updated });
+      const curCred = (ultimoContratoCred.creditos && typeof ultimoContratoCred.creditos === 'object') ? ultimoContratoCred.creditos : {};
+      const snap = (ultimoContratoCred.paquete_snapshot && typeof ultimoContratoCred.paquete_snapshot === 'object') ? ultimoContratoCred.paquete_snapshot : null;
+
+      const prevAdicDip = Math.max(0, Number(curCred.diplomados_adicionales ?? 0));
+      const prevAdicCur = Math.max(0, Number(curCred.cursos_adicionales ?? 0));
+
+      const baseDip = snap?.creditosDiplomados !== undefined
+        ? Math.max(0, Number(snap.creditosDiplomados))
+        : Math.max(0, Number(curCred.diplomados ?? 0) - prevAdicDip);
+      const baseCur = snap?.creditosCursos !== undefined
+        ? Math.max(0, Number(snap.creditosCursos))
+        : Math.max(0, Number(curCred.cursos ?? 0) - prevAdicCur);
+
+      const adicDipEnUltimo = Math.max(0, extraDip - otrosAdicDip);
+      const adicCurEnUltimo = Math.max(0, extraCur - otrosAdicCur);
+
+      const nuevosCreditos = {
+        ...curCred,
+        diplomados: baseDip + adicDipEnUltimo,
+        cursos: baseCur + adicCurEnUltimo,
+        diplomados_adicionales: adicDipEnUltimo,
+        cursos_adicionales: adicCurEnUltimo,
+      };
+
+      const { error: pagoUpdErr } = await admin
+        .from('pagos')
+        .update({ creditos: nuevosCreditos })
+        .eq('id', ultimoContratoCred.id);
+
+      if (pagoUpdErr) {
+        return NextResponse.json({ error: `Error al actualizar créditos adicionales: ${pagoUpdErr.message}` }, { status: 500 });
+      }
+
+      return NextResponse.json({
+        success: true,
+        estudiante: currentProfile,
+        creditos: nuevosCreditos,
+      });
     }
 
     if (action === 'update_diplomados') {
